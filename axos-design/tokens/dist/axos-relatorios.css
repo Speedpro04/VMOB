@@ -1,0 +1,5 @@
+[data-product="axos-relatorios"] {
+  --axos-layout-lp-max-width: 1140px;
+  --axos-theme-print-paper: #FFFFFF;
+  --axos-theme-print-ink: #111111;
+}

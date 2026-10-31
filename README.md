@@ -1,1 +1,27 @@
 # VMOB
+
+Repositorio do produto **VMob** (antigo Vale Car) — plataforma regional de mobilidade e logística da **Axos Hub / Atlas Corporation** para o Vale do Paraíba e Litoral Norte.
+
+## O que tem aqui
+
+| Caminho | Conteúdo |
+|---------|----------|
+| `VMob [atualizado].pdf` | PRD v3.0 — Documento Mestre de Requisitos de Produto (estratégia, finanças, operação, compliance e arquitetura). Edição: outubro de 2026. |
+| `axos-design/` | Sistema de design da Axos extraído do `axos-design.zip`. Contém tokens, CSS, marca, produtos e templates, incluindo `products/v-mob/` com os ativos visuais da VMob (cinza claro `#DADADA`, laranja `#FF751F`, fundo verde-petróleo `#032834`). |
+
+## Como usar
+
+- O PDF na raiz é a referência de produto (PRD). Use-o para validar escopo, tarifas, jornada do motorista, fundo de 5% e arquitetura técnica antes de implementar.
+- A pasta `axos-design/` é a identidade visual como dados. Siga `axos-design/tokens/axos.tokens.json` (base) e `axos-design/tokens/products/v-mob.tokens.json` (sobrescrita da VMob). O CSS gerado fica em `axos-design/tokens/dist/v-mob.css` e se aplica com `data-product="v-mob"`.
+
+## Detalhes da marca (VMob)
+
+```css
+[data-product="v-mob"] {
+  --axos-color-brand-gray: #DADADA;       /* V do wordmark */
+  --axos-color-brand-orange: #FF751F;     /* Mob do wordmark / ação principal */
+  --axos-color-bg: #032834;               /* fundo verde-petróleo escuro */
+}
+```
+
+Mais detalhes: `axos-design/README.md`, `axos-design/CLAUDE.md` e `axos-design/docs/qualidade-checklist.md`.

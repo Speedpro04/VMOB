@@ -127,7 +127,7 @@ Use nos mockups para a tela parecer real e correta.
 | Fórmula | km x valor do km + minutos x valor do minuto + espera excedente |
 | Exemplo | 6 km em 12 min de carro, horário fraco: R$ 13,80 (motorista R$ 10,35) |
 | Divisão | 75% motorista, 20% plataforma, 5% Fundo de Segurança e Proteção |
-| Cidades | Piloto em Taubaté; depois Jacareí, São José dos Campos, Caçapava, Pindamonhangaba; Caraguatatuba e Ubatuba |
+| Cidades | Piloto em Taubaté; área completa: Jacareí, São José dos Campos, Caçapava, Taubaté, Pindamonhangaba, Aparecida e Guaratinguetá. O Litoral Norte do PRD saiu da área |
 
 ## Pontos em aberto no PRD
 

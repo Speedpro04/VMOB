@@ -1,12 +1,13 @@
 # VMOB
 
-Repositorio do produto **VMob** (antigo Vale Car) — plataforma regional de mobilidade e logística da **Axos Hub / Atlas Corporation** para o Vale do Paraíba e Litoral Norte.
+Repositorio do produto **VMob** (antigo Vale Car) — plataforma regional de mobilidade e logística da **Axos Hub / Atlas Corporation** para o Vale do Paraíba: Jacareí, São José dos Campos, Caçapava, Taubaté, Pindamonhangaba, Aparecida e Guaratinguetá. O Litoral Norte, citado no PRD v3.0, saiu da área em novembro de 2026.
 
 ## O que tem aqui
 
 | Caminho | Conteúdo |
 |---------|----------|
 | `VMob [atualizado].pdf` | PRD v3.0 — Documento Mestre de Requisitos de Produto (estratégia, finanças, operação, compliance e arquitetura). Edição: outubro de 2026. |
+| `docs/vmob-volta.md` | Proposta da funcionalidade que procura a corrida de volta do motorista entre cidades. |
 | `axos-design/` | Sistema de design da Axos extraído do `axos-design.zip`. Contém tokens, CSS, marca, produtos e templates, incluindo `products/v-mob/` com os ativos visuais da VMob (cinza claro `#DADADA`, laranja `#FF751F`, fundo verde-petróleo `#032834`). |
 
 ## Como usar

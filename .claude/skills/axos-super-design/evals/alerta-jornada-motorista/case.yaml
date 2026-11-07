@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: alerta-jornada-motorista
+expected_outcome: |
+  Tela do alerta de jornada que orienta concluir a última corrida, sem atrapalhar a condução.

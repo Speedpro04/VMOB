@@ -1,0 +1,73 @@
+# Tokens da VMob
+
+Leia ao criar ou revisar qualquer tela da VMob. Os valores completos ficam em `assets/v-mob.proposta.tokens.json`; aqui está como usá-los.
+
+## O que está aprovado e o que é proposta
+
+| Status | Tokens |
+|---|---|
+| Aprovado (out/2026) | `brand-gray #DADADA`, `brand-orange #FF751F`, `bg #032834` |
+| Herdado da base Axos | `text #E8EEF5`, fontes, raio de 5px, espaços de 4 a 32px, pesos 400/500/600 |
+| **Proposta, sem aprovação** | Superfícies, bordas, `text-muted`, `on-brand`, estados do laranja, cores de status, escala de tipo, tamanhos de toque, tempos de movimento |
+
+Por que a proposta existe: a camada da VMob só define três cores. Sem ela, `surface #0D2D4D` e `border #1B3F66` vêm da base azul e quase somem no verde-petróleo (1,11:1 e 1,44:1), e `danger #E5484D` reprova no AA para texto (3,95:1).
+
+## Onde cada cor pode ser usada
+
+Contraste medido com `scripts/audit-contrast.mjs`.
+
+| Token | Sobre `bg` | Sobre `surface` | Sobre `surface-raised` |
+|---|---|---|---|
+| `text` | Sim | Sim | Sim |
+| `text-muted` | Sim | Sim | Sim |
+| `brand-orange` como texto | Sim | Sim | **Não**: 3,59:1, só ícone ou texto grande |
+| `danger`, `success`, `warning`, `info` | Sim | Sim | Sim |
+
+**Botão principal:** fundo `brand-orange`, texto `on-brand`. Texto branco sobre o laranja dá 2,69:1 e reprova; o verde-petróleo dá 5,76:1.
+
+**Vermelho e laranja são próximos.** Como o laranja é a ação principal, erro nunca se comunica só pela cor. Junte sempre ícone e texto. A mesma regra vale para qualquer status, por causa de daltonismo.
+
+## Camadas
+
+```
+bg              mapa e fundo da tela
+surface         folha inferior, card, barra
+surface-raised  campo, chip, item selecionado dentro da folha
+```
+
+Não passe de três níveis. Se precisar de um quarto, a tela está com informação demais.
+
+## Tipografia
+
+Archivo. A escala parte da escala dos modelos do FigCraft, com o peso limitado a 600.
+
+| Estilo | Tamanho/altura | Peso | Uso |
+|---|---|---|---|
+| `display` | 32/40 | 600 | Preço fechado, ganho da corrida, tempo restante |
+| `title-l` | 24/32 | 600 | Título de tela |
+| `title-m` | 20/28 | 600 | Título de seção ou folha |
+| `title-s` | 17/24 | 600 | Título de item |
+| `body-m` | 15/22 | 400 | Texto corrido |
+| `body-s` | 13/18 | 400 | Apoio |
+| `label-m` | 14/20 | 500 | Botão, rótulo, aba |
+| `label-s` | 12/16 | 500 | Metadado; menor tamanho permitido |
+
+Valores em dinheiro, distância e tempo usam numerais tabulares (`font-variant-numeric: tabular-nums`). Assim um contador não faz o texto em volta tremer.
+
+Para quem dirige, use no mínimo `title-s` em informação lida com o carro em movimento.
+
+## Espaço e movimento
+
+- Espaços: 4, 8, 12, 16, 24, 32 (base) e 40, 48 (proposta). Margem lateral de tela: 16px.
+- Movimento: 120ms para toque, 200ms para folhas, 320ms para mudança de etapa. Sem animação decorativa, e respeite a preferência de reduzir movimento do sistema.
+
+## Mapa
+
+Use estilo escuro do Mapbox, conforme o PRD, com os tons puxados para o verde-petróleo. A rota em `brand-orange` é o único elemento forte do mapa. O mapa de calor do motorista usa `warning` e `brand-orange` com transparência, e deve deixar nomes de ruas legíveis.
+
+## Para aprovar a proposta
+
+1. Mova os valores aprovados para `axos-design/tokens/products/v-mob.tokens.json`.
+2. Remova o item de `_pendente`.
+3. Rode `node scripts/build-tokens.mjs` e a auditoria de contraste.
+4. Registre em `docs/melhorias/registro.md`.

@@ -64,6 +64,7 @@ A VMob (antigo Vale Car) é uma plataforma regional de mobilidade e logística p
 - Domínio: vmob.online.
 - MEI: o alerta foi refeito com os novos tetos de R$ 110 mil em 2027 e R$ 140 mil a partir de 2028.
 - Regulação: os itens 5.5, 10.6 e 13.1 foram atualizados com o que foi encontrado em novembro de 2026.
+- Piloto: o item 2.2 agora registra os canais de aquisição de passageiros, com a verba em aberto.
 - Pontos em aberto: o capítulo 15 ganhou novos itens, inclusive os levantados na revisão de novembro de 2026.
 
 ### O que mudou na versão 3.0
@@ -138,6 +139,13 @@ O lançamento é gradual. O piloto valida o produto em uma cidade com um grupo c
 - Suporte: equipe CLT dedicada com supervisor, acompanhando os motoristas iniciais.
 - Conformidade: cadastro e taxas municipais alinhados à regulação da Prefeitura de Taubaté (modelo OTTV).
 - Duração: 30 ou 60 dias (decisão pendente).
+- Aquisição de passageiros: anúncios em redes sociais, cartazes em pontos de ônibus e, talvez, rádio. A corrida segue o preço estipulado no item 3.4, sem desconto de lançamento.
+
+> **ATENÇÃO.** A [Lei 5.352/2017](https://taubate.sp.gov.br/anexos/leis/2017/5352.pdf) de Taubaté exige autorização prévia da Prefeitura para publicidade em cada ponto de ônibus. O programa Adote um Ponto de Ônibus, criado por essa lei, concede a exploração de publicidade a quem assina um termo de cooperação com a Prefeitura, com isenção das taxas de publicidade. Falta confirmar se o programa continua ativo e quais obrigações traz.
+
+> **SUGESTÃO.** Dar um QR Code a cada canal, para medir o que traz passageiro de verdade, e deixar o rádio para depois, porque é o canal mais difícil de medir. Lançar por etapas, começando por poucos polos, como universidades e zonas comerciais, e ampliar conforme os carros derem conta. Sem desconto, o motivo para trocar de app precisa ser outro, como o suporte humano e os 75% do motorista. Comparar a tarifa com a da Uber e da 99 em Taubaté, simulando as mesmas rotas em horários diferentes: se ela sair mais barata, o preço vira o melhor argumento.
+
+> **EM ABERTO.** Falta definir a verba de aquisição. Cada passageiro ativo deixa cerca de R$ 9,50 por mês para a plataforma (4 corridas x R$ 2,38, antes de taxas de pagamento e seguro). A R$ 20 por passageiro (hipótese), o gasto se paga em cerca de 2 meses, desde que a pessoa continue usando. Nesse custo, os 22.500 passageiros do cenário do piloto sairiam por R$ 450 mil, ou R$ 225 mil com 15 corridas por motorista por dia, e o modelo financeiro não tem linha de marketing.
 
 ### 2.3 Critérios de avanço entre fases
 
@@ -782,7 +790,7 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 | 28 | Pix antes ou depois da corrida. O Pix não tem pré-autorização como o cartão, e o documento do VMob Pay cita os dois momentos | 3 e 12 | Decidir junto com cancelamento e devolução |
 | 29 | Fluxo principal da corrida: estados, tempos limite e oferta ao motorista | 12 | Especificar antes do código |
 | 30 | Recursos de segurança: SOS, compartilhamento de viagem, PIN de embarque e verificação facial. O único botão de emergência descrito é o do guincho | 1 e 13 | Definir o mínimo para o piloto |
-| 31 | Demanda e aquisição de passageiros. O piloto supõe 3.000 corridas por dia: com 4 corridas por mês por passageiro (hipótese), são cerca de 22.500 passageiros ativos, 7% da população de Taubaté; com 500 motoristas na mesma cidade, 29% | 2 e 4 | Criar plano e orçamento; medir retenção, pedidos atendidos e custo de aquisição no item 2.3 |
+| 31 | Demanda e aquisição de passageiros. O piloto supõe 3.000 corridas por dia: com 4 corridas por mês por passageiro (hipótese), são cerca de 22.500 passageiros ativos, 7% da população de Taubaté; com 500 motoristas na mesma cidade, 29% | 2 e 4 | Definir a verba dos canais do item 2.2; medir retenção, pedidos atendidos e custo de aquisição no item 2.3 |
 | 32 | Sensibilidade financeira. Com 16,33% sobre o bruto, a margem por corrida cai de R$ 2,38 para R$ 0,52, o piloto perde cerca de R$ 23 mil por mês e R$ 1 milhão pede 2.734 motoristas, acima do teto. Os custos fixos são iguais em todos os cenários e não têm linha de marketing, e um posto de suporte 24x7 exige cerca de 4 pessoas | 4 e 9 | Resolver o ponto 1 e modelar custos por tamanho antes de fixar metas |
 | 33 | Renda líquida do motorista. Com gasolina a R$ 6,40, 12 km/l e 35% de km vazio (hipóteses), 20 corridas por dia deixam cerca de R$ 2.950 por mês antes de carro, manutenção e INSS | 4 | Recrutar com o valor líquido |
 | 34 | Exigência de MEI: a lei federal pede inscrição no INSS, não um CNPJ, e a reforma tributária criou o nanoempreendedor, com regra própria para motorista de aplicativo | 6 | Perguntar ao contador se a exigência ainda compensa |
@@ -811,6 +819,7 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 | Corrida em dinheiro | Não tratada | Motorista recebe 100% em mãos; débito de 25% no saldo (7/11/2026) |
 | Domínio | A definir | vmob.online (7/11/2026) |
 | Foco da Corporation | Voltada ao Litoral Norte | Novo foco em aberto (7/11/2026) |
+| Aquisição de passageiros | Não tratada | Anúncios em redes sociais, cartazes em pontos de ônibus e, talvez, rádio; corrida pelo preço estipulado, sem desconto de lançamento (8/11/2026) |
 
 ## Anexos
 
@@ -863,6 +872,7 @@ As contas do modelo financeiro e as tarifas não mudaram.
 | 1.1, 1.2, 1.4 e 11.3 | Litoral Norte removido; sete cidades | Decisão |
 | 1.3, 3.1, 12.1, 12.2, 12.3 e 12.6 | Carteira, split, saques e fundo passam ao VMob Pay; o n8n deixa o split | Decisão |
 | 2.1 | Fases 3 e 4 refeitas para as sete cidades e a Corporation | Decisão; a ordem segue em aberto |
+| 2.2 | Canais de aquisição de passageiros, preço sem desconto, regra dos pontos de ônibus e verba em aberto | Decisão; fato externo; revisão |
 | 3.1 | Corrida paga em dinheiro | Decisão; documentos do VMob Pay |
 | 3.5 | Parâmetros de Aparecida e Guaratinguetá; ARTESP e pedágio nos pontos em aberto | Decisão; revisão |
 | 4.1 | Custo do VMob Pay citado como fora do modelo | Consequência da decisão |
@@ -890,5 +900,6 @@ São reportagens, escritórios de advocacia e páginas oficiais. Elas não subst
 - **Passageiro em moto:** [Correio da Manhã](https://www.correiodamanha.com.br/nacional/sao-paulo/2026/10/327009-stf-rejeita-recurso-da-uber-e-mantem-suspensao-de-mototaxi-por-aplicativo-em-sp.html), [Conjur](https://www.conjur.com.br/?p=871666), [Lei 4.925/2014 de Taubaté](https://taubate.sp.gov.br/anexos/leis/2014/4925%20SERVICOS%20DE%20MOTOTAXI.pdf)
 - **Pedágio:** [Motiva RioSP](https://rodovias.motiva.com.br/riosp/noticias/2026/agosto/pedagios-da-via-dutra-e-da-rio-santos-terao-novos-valores-a-part/)
 - **Transporte intermunicipal:** [Diário do Transporte](https://diariodotransporte.com.br/2021/03/04/tjsp-nega-recurso-de-parceira-da-buser-que-tentava-impedir-artesp-de-autuar-onibus-intermediados-por-aplicativo/), [ABC do ABC](https://abcdoabc.com.br/artesp-autua-veiculos-em-operacao-articulada-de-fiscalizacao-do-transporte-intermunicipal/)
+- **Pontos de ônibus em Taubaté:** [Lei 5.352/2017](https://taubate.sp.gov.br/anexos/leis/2017/5352.pdf), [Decreto 14.392/2018](https://taubate.sp.gov.br/anexos/decretos/2018/14392%20REGULAMENTA%20LEI%205352-17.pdf)
 - **População:** [IBGE, estimativas de 2025](https://ftp.ibge.gov.br/Estimativas_de_Populacao/Estimativas_2025/POP2025_20260828.pdf)
 - **Gasolina:** [ANP, síntese semanal de julho de 2026](https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/arq-sintese-semanal/2026/sintese-precos-30.pdf)

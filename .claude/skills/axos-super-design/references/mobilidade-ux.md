@@ -1,6 +1,6 @@
 # UX de mobilidade para a VMob
 
-Leia ao desenhar telas de VMob, VMob Driver, VMob Express Parceiro ou Corporation. Tudo que está aqui vem do PRD v3.0, salvo o que está marcado como recomendação. Quando houver dúvida sobre uma regra, confira o PDF `VMob [atualizado].pdf`.
+Leia ao desenhar telas de VMob, VMob Driver, VMob Express Parceiro ou Corporation. Tudo que está aqui vem do PRD, salvo o que está marcado como recomendação. Quando houver dúvida sobre uma regra, confira `docs/prd.md`.
 
 ## Sumário
 
@@ -127,7 +127,7 @@ Use nos mockups para a tela parecer real e correta.
 | Fórmula | km x valor do km + minutos x valor do minuto + espera excedente |
 | Exemplo | 6 km em 12 min de carro, horário fraco: R$ 13,80 (motorista R$ 10,35) |
 | Divisão | 75% motorista, 20% plataforma, 5% Fundo de Segurança e Proteção |
-| Cidades | Piloto em Taubaté; área completa: Jacareí, São José dos Campos, Caçapava, Taubaté, Pindamonhangaba, Aparecida e Guaratinguetá. O Litoral Norte do PRD saiu da área |
+| Cidades | Piloto em Taubaté; área completa: Jacareí, São José dos Campos, Caçapava, Taubaté, Pindamonhangaba, Aparecida e Guaratinguetá. O Litoral Norte saiu da área |
 
 ## Pontos em aberto no PRD
 

@@ -1,0 +1,16 @@
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Dependências e builds
+node_modules/
+dist/
+build/
+.expo/
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

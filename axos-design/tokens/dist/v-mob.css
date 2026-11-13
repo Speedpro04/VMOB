@@ -1,5 +1,6 @@
 [data-product="v-mob"] {
-  --axos-color-brand-gray: #DADADA;
-  --axos-color-brand-orange: #FF751F;
-  --axos-color-bg: #032834;
+  --axos-color-brand-white: #FFFFFF;
+  --axos-color-brand-orange: #D9500A;
+  --axos-color-action: #FF751F;
+  --axos-color-bg: #0A1B44;
 }

@@ -7,8 +7,7 @@ Leia para painel administrativo, marketing, material impresso, ícones, logos ou
 | Produto | Camada visual |
 |---|---|
 | `v-mob` | Camada própria: `tokens/products/v-mob.tokens.json` |
-| `axos-relatorios` | Camada própria, com grafite, verde e vermelho ainda pendentes |
-| `central-atendimento`, `solara-connect`, `solara-estetica`, `solara-render`, `yachts-atlas` | Base Axos, até terem camada própria |
+| `v-mob-pay` | Base Axos, até ter camada própria |
 
 Produto novo que precise de paleta própria ganha `tokens/products/<produto>.tokens.json` com **só o que difere da base**. Em web, a camada entra com `data-product="<produto>"`.
 
@@ -32,7 +31,11 @@ Para o painel da VMob, os indicadores do PRD (capítulo 13.2) são o ponto de pa
 - Não use a camada de marketing dentro de telas de produto.
 - Antes de embutir fonte em PDF distribuído, confirme a licença.
 
-Na marca VMob, o wordmark tem o V em cinza claro `#DADADA` e o Mob em laranja `#FF751F`, sobre o verde-petróleo `#032834`. A pasta `brand/logos` ainda está vazia; não redesenhe o logo por conta própria. Use texto como substituto provisório e diga isso na entrega. O slogan é "O Vale em movimento!".
+**Logo oficial da VMob (definida em 12/11/2026):** `axos-design/brand/logos/vmob-logo-oficial.jpg`. Silhueta de carro hatch em traço branco envolvendo o wordmark: "V" em branco e "MOB" em laranja, ambos em sans-serif bold geométrica, sobre azul-marinho. Abaixo, a linha "Vale Mobilidade Urbana" em branco, entre um traço branco à esquerda e um traço laranja à direita. Use esse arquivo como está; não redesenhe, não recolora e não troque a fonte do logo.
+
+Desde 12/11/2026 os tokens da VMob seguem a logo: `bg #0A1B44` (marinho), `brand-white #FFFFFF` (V) e `brand-orange #D9500A` (MOB), amostrados do JPEG. A ação no app usa `action #FF751F`, porque o laranja da logo reprova no AA para texto e botão (veja `vmob-tokens.md`). A paleta antiga (V `#DADADA`, fundo verde-petróleo `#032834`) foi aposentada. Falta uma versão vetorial (SVG) e uma versão sobre fundo claro; peça ao dono da marca antes de produzir peça final que precise delas.
+
+O slogan de campanha continua "O Vale em movimento!". "Vale Mobilidade Urbana" é o descritor que faz parte do logo.
 
 ## Ícones
 

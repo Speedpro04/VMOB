@@ -1,6 +1,6 @@
 ---
 name: axos-super-design
-description: Sistema completo de design da Axos Hub para criar, revisar e melhorar telas, apps, painéis, componentes, protótipos, ícones, logos, landing pages, artes e documentos visuais dos produtos Axos (VMob, VMob Driver, VMob Express Parceiro, VMob-Pay, Solara, Yachts Atlas, Axos Relatórios). Use sempre que o pedido envolver UI, UX, layout, cor, tipografia, tokens, identidade visual, mockup, wireframe, tela de app, design system, acessibilidade ou contraste, mesmo que o usuário não diga "design" e mesmo em pedidos curtos como "faz a tela de corrida", "melhora esse botão", "deixa mais bonito" ou "monta o painel". Inclui padrões de apps de mobilidade, auditoria automática de contraste e de regras da marca, exportação de tokens para React Native e Flutter e o uso das ferramentas ArtCraft (FigCraft, VectorCraft, PhotoCraft, DesignCraft).
+description: Sistema completo de design da Axos Hub para criar, revisar e melhorar telas, apps, painéis, componentes, protótipos, ícones, logos, landing pages, artes e documentos visuais dos produtos Axos (VMob, VMob Driver, VMob Express Parceiro e VMob-Pay). Use sempre que o pedido envolver UI, UX, layout, cor, tipografia, tokens, identidade visual, mockup, wireframe, tela de app, design system, acessibilidade ou contraste, mesmo que o usuário não diga "design" e mesmo em pedidos curtos como "faz a tela de corrida", "melhora esse botão", "deixa mais bonito" ou "monta o painel". Inclui padrões de apps de mobilidade, auditoria automática de contraste e de regras da marca, exportação de tokens para React Native e Flutter e o uso das ferramentas ArtCraft (FigCraft, VectorCraft, PhotoCraft, DesignCraft).
 ---
 
 # Axos Super Design
@@ -13,7 +13,7 @@ Esta skill junta as regras da marca Axos, o método de qualidade do repositório
 |---|---|---|
 | Tela ou fluxo de VMob, Driver, Express, Corporation | Produto VMob | `references/vmob-tokens.md` e `references/mobilidade-ux.md` |
 | Painel administrativo, SaaS, dashboard | Painel | `references/paineis-e-marca.md` |
-| Landing page, marketing, redes sociais, material impresso, laudo | Marca | `references/paineis-e-marca.md` |
+| Landing page, marketing, redes sociais, material impresso | Marca | `references/paineis-e-marca.md` |
 | Ícone ou logo | Marca e vetor | `references/paineis-e-marca.md` |
 | Trabalho em arquivo `.figcraft` ou uso de FigCraft, VectorCraft, PhotoCraft, DesignCraft | Ferramenta | `references/artcraft.md` |
 | Revisão de tela ou código existente | Depende do produto | Rode a auditoria da seção 6 primeiro; ela mostra onde olhar |
@@ -114,7 +114,7 @@ Erro precisa ser corrigido antes da entrega. Aviso exige julgamento: se ele for 
 | Arquivo editável de telas e componentes | FigCraft |
 | Logo, ícone, ilustração | VectorCraft ou SVG escrito à mão seguindo a especificação de ícones |
 | Mockup e tratamento de imagem | PhotoCraft |
-| PDF, laudo, material impresso | DesignCraft |
+| PDF, material impresso | DesignCraft |
 
 As ferramentas ArtCraft estão em alpha e precisam estar instaladas. Confira com `command -v figcraft-cli`. Se não estiver instalada, siga com HTML/CSS ou SVG e diga isso na entrega; instalar ferramenta não é pré-requisito para entregar uma tela.
 
@@ -132,7 +132,7 @@ As ferramentas ArtCraft estão em alpha e precisam estar instaladas. Confira com
 Antes de dizer que terminou, confirme:
 
 - [ ] Só usa tokens; valores de proposta estão sinalizados
-- [ ] Dark mode, sem emojis, poucas cores, um botão laranja por tela
+- [ ] Dark mode, sem emojis, poucas cores, um botão laranja (`action`) por tela
 - [ ] `audit-contrast` e `scan-ui` sem erros
 - [ ] Resultado renderizado e conferido em 1x e 2x
 - [ ] Estados de carregando, vazio, erro e sem conexão resolvidos

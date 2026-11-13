@@ -1,6 +1,6 @@
 ---
 name: axos-design
-description: Regras de design da Axos Hub. Use em qualquer tela, arte, logo, template ou documento visual dos produtos Axos (paineis, SaaS, marketing, laudos).
+description: Regras de design da Axos Hub. Use em qualquer tela, arte, logo, template ou documento visual da VMob e do VMob-Pay (apps, paineis, marketing).
 ---
 
 # Axos Design

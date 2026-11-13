@@ -35,7 +35,7 @@ function checkLine(line, ctx, report) {
     // Ignora ancoras e ids de HTML, como href="#abc".
     if (/(href|xlink:href)=["']$/.test(code.slice(0, match.index))) continue;
     const hex = expandHex(match[0]);
-    // A declaracao do proprio token, como --axos-color-bg: #032834, e o lugar certo para o hex.
+    // A declaracao do proprio token, como --axos-color-bg: #0A1B44, e o lugar certo para o hex.
     if (/--axos-[\w-]+\s*:/.test(code) && ctx.declared.has(hex)) continue;
     if (ctx.palette.has(hex)) report('aviso', 'token-por-nome', `${match[0]} existe nos tokens; referencie pelo nome`);
     else report('erro', 'cor-fora-dos-tokens', `${match[0]} nao existe nos tokens`);

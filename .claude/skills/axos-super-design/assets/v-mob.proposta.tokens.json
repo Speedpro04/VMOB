@@ -1,51 +1,142 @@
 {
-  "_nota": "PROPOSTA para os itens pendentes de tokens/products/v-mob.tokens.json. Ainda sem aprovacao do fundador. Mesmo formato do repositorio: depois de aprovar, mova os valores para a camada do produto e rode node scripts/build-tokens.mjs.",
+  "_nota": "PROPOSTA para os itens pendentes de tokens/products/v-mob.tokens.json, refeita em 12/11/2026 para o fundo azul-marinho da logo oficial. Ainda sem aprovacao do fundador. Depois de aprovar, mova os valores para a camada do produto e rode node scripts/build-tokens.mjs.",
   "color": {
-    "surface":             { "value": "#0A3A47", "uso": "cards e folhas sobre o fundo" },
-    "surface-raised":      { "value": "#124B5A", "uso": "elementos sobre uma folha: campos, chips, item selecionado" },
-    "border":              { "value": "#2B6474", "uso": "divisores e bordas decorativas" },
-    "border-strong":       { "value": "#6D9CAA", "uso": "bordas funcionais: campos e controles (3:1)" },
-    "text-muted":          { "value": "#A9C0CC", "uso": "texto secundario" },
-    "on-brand":            { "value": "#032834", "uso": "texto e icone sobre o laranja; branco reprova no AA" },
-    "brand-orange-hover":  { "value": "#FF8A3D", "uso": "acao principal em foco ou hover" },
-    "brand-orange-pressed":{ "value": "#E8640F", "uso": "acao principal pressionada" },
-    "danger":              { "value": "#FF9A9E", "uso": "erro e acao destrutiva; a base reprova no AA sobre o verde-petroleo" },
-    "success":             { "value": "#4CD08F", "uso": "confirmacao" },
-    "warning":             { "value": "#F7C04A", "uso": "alerta de jornada, prazo fiscal, chuva" },
-    "info":                { "value": "#7CC4E8", "uso": "informacao neutra" }
+    "surface": {
+      "value": "#172E66",
+      "uso": "cards e folhas sobre o fundo"
+    },
+    "surface-raised": {
+      "value": "#22407F",
+      "uso": "elementos sobre uma folha: campos, chips, item selecionado"
+    },
+    "border": {
+      "value": "#35528F",
+      "uso": "divisores e bordas decorativas"
+    },
+    "border-strong": {
+      "value": "#8499CC",
+      "uso": "bordas funcionais: campos e controles (3:1)"
+    },
+    "text-muted": {
+      "value": "#B4C1DE",
+      "uso": "texto secundario"
+    },
+    "on-brand": {
+      "value": "#0A1B44",
+      "uso": "texto e icone sobre o laranja de acao; branco reprova no AA"
+    },
+    "action-hover": {
+      "value": "#FF8A3D",
+      "uso": "acao principal em foco ou hover"
+    },
+    "action-pressed": {
+      "value": "#F0681A",
+      "uso": "acao principal pressionada"
+    },
+    "danger": {
+      "value": "#FF9A9E",
+      "uso": "erro e acao destrutiva; a base reprova no AA sobre o verde-petroleo"
+    },
+    "success": {
+      "value": "#4CD08F",
+      "uso": "confirmacao"
+    },
+    "warning": {
+      "value": "#F7C04A",
+      "uso": "alerta de jornada, prazo fiscal, chuva"
+    },
+    "info": {
+      "value": "#7CC4E8",
+      "uso": "informacao neutra"
+    }
   },
   "font-size": {
-    "display":  { "value": "32px", "uso": "preco fechado, ganho da corrida" },
-    "title-l":  { "value": "24px" },
-    "title-m":  { "value": "20px" },
-    "title-s":  { "value": "17px" },
-    "body-m":   { "value": "15px" },
-    "body-s":   { "value": "13px" },
-    "label-m":  { "value": "14px" },
-    "label-s":  { "value": "12px", "uso": "menor tamanho permitido" }
+    "display": {
+      "value": "32px",
+      "uso": "preco fechado, ganho da corrida"
+    },
+    "title-l": {
+      "value": "24px"
+    },
+    "title-m": {
+      "value": "20px"
+    },
+    "title-s": {
+      "value": "17px"
+    },
+    "body-m": {
+      "value": "15px"
+    },
+    "body-s": {
+      "value": "13px"
+    },
+    "label-m": {
+      "value": "14px"
+    },
+    "label-s": {
+      "value": "12px",
+      "uso": "menor tamanho permitido"
+    }
   },
   "line-height": {
-    "display":  { "value": "40px" },
-    "title-l":  { "value": "32px" },
-    "title-m":  { "value": "28px" },
-    "title-s":  { "value": "24px" },
-    "body-m":   { "value": "22px" },
-    "body-s":   { "value": "18px" },
-    "label-m":  { "value": "20px" },
-    "label-s":  { "value": "16px" }
+    "display": {
+      "value": "40px"
+    },
+    "title-l": {
+      "value": "32px"
+    },
+    "title-m": {
+      "value": "28px"
+    },
+    "title-s": {
+      "value": "24px"
+    },
+    "body-m": {
+      "value": "22px"
+    },
+    "body-s": {
+      "value": "18px"
+    },
+    "label-m": {
+      "value": "20px"
+    },
+    "label-s": {
+      "value": "16px"
+    }
   },
   "space": {
-    "10": { "value": "40px" },
-    "12": { "value": "48px" }
+    "10": {
+      "value": "40px"
+    },
+    "12": {
+      "value": "48px"
+    }
   },
   "size": {
-    "touch-min":    { "value": "44px", "uso": "alvo minimo de toque" },
-    "touch-driver": { "value": "56px", "uso": "alvo para quem dirige ou usa capacete" },
-    "icon":         { "value": "24px" }
+    "touch-min": {
+      "value": "44px",
+      "uso": "alvo minimo de toque"
+    },
+    "touch-driver": {
+      "value": "56px",
+      "uso": "alvo para quem dirige ou usa capacete"
+    },
+    "icon": {
+      "value": "24px"
+    }
   },
   "motion": {
-    "fast": { "value": "120ms", "uso": "toque e foco" },
-    "base": { "value": "200ms", "uso": "folhas e transicoes curtas" },
-    "slow": { "value": "320ms", "uso": "mudanca de etapa" }
+    "fast": {
+      "value": "120ms",
+      "uso": "toque e foco"
+    },
+    "base": {
+      "value": "200ms",
+      "uso": "folhas e transicoes curtas"
+    },
+    "slow": {
+      "value": "320ms",
+      "uso": "mudanca de etapa"
+    }
   }
 }

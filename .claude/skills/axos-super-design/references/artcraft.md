@@ -18,7 +18,7 @@ Leia ao trabalhar com FigCraft, VectorCraft, PhotoCraft ou DesignCraft. As vers�
 | FigCraft | Telas, componentes, protótipos | Alpha; cerca de 49% do caminho, pela estimativa do próprio projeto |
 | VectorCraft | Logos, ícones, ilustração | Alpha, em desenvolvimento ativo |
 | PhotoCraft | Imagem, camadas, mockups | Alpha |
-| DesignCraft | PDFs, laudos, impressos | Confira o README da versão instalada |
+| DesignCraft | PDFs e impressos | Confira o README da versão instalada |
 
 Por serem alpha, valide tudo com olhos humanos e mantenha exportes (SVG, PDF, PNG) versionados, para não depender do arquivo-fonte.
 
@@ -104,4 +104,4 @@ Scripts têm um comando por linha, e `"$N.campo"` reaproveita o resultado do pas
 designcraft-cli script pagina.dcs --save pagina.designcraft --export pagina.pdf --export pagina.png
 ```
 
-Use para PDFs e laudos, sempre com as fontes da camada de marca.
+Use para PDFs e impressos, sempre com as fontes da camada de marca.

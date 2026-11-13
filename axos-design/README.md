@@ -1,6 +1,6 @@
 # axos-design
 
-Repositorio privado de artes da Axos Hub: identidade visual como dados, templates e artes de todos os produtos, com producao automatizavel por CLI/MCP e melhoria continua (PDCA).
+Repositorio privado de artes da Axos Hub: identidade visual como dados, templates e artes da VMob e do VMob-Pay, com producao automatizavel por CLI/MCP e melhoria continua (PDCA).
 
 ## Estrutura
 - `tokens/` identidade visual (cor, fonte, raio, espaco) e CSS gerado
@@ -13,18 +13,17 @@ Repositorio privado de artes da Axos Hub: identidade visual como dados, template
 - `.mcp.json` FigCraft, VectorCraft e PhotoCraft operados por agentes
 
 ## Camadas de tokens
-Base Axos em `tokens/axos.tokens.json`; cada produto sobrescreve so o que difere em `tokens/products/<produto>.tokens.json` (gera `tokens/dist/<produto>.css`, usado com `data-product="<produto>"`). Hoje: `v-mob` e `axos-relatorios`.
+Base Axos em `tokens/axos.tokens.json`; cada produto sobrescreve so o que difere em `tokens/products/<produto>.tokens.json` (gera `tokens/dist/<produto>.css`, usado com `data-product="<produto>"`). Hoje: `v-mob`.
 
 ## Comecar
 ```sh
 node scripts/build-tokens.mjs
 node scripts/check-assets.mjs
-scripts/render.sh yachts-atlas
+scripts/render.sh v-mob
 ```
 Instale as CLIs (ver `docs/ferramentas.md`) e ajuste `.mcp.json`.
 
 ## Pendencias
 - Confirmar o hex do dourado em `tokens/axos.tokens.json`
-- Definir grafite, verde e vermelho do Axos Relatorios e derivados do V Mob (o build lista os pendentes)
-- Confirmar a lista de metodos de END em `brand/icons/end/end-methods.json`
-- Inserir logos em `brand/logos`
+- Aprovar superficies, bordas e estados derivados do marinho da VMob (o build lista os pendentes)
+- Logo da VMob em vetor (SVG); hoje so existe `brand/logos/vmob-logo-oficial.jpg`

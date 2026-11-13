@@ -5,7 +5,7 @@
 | FigCraft | Interface, componentes, auto layout, variaveis, prototipos | Figma | 0.13.1 |
 | VectorCraft | Logos, icones, ilustracao, SVG/PDF | Illustrator | 0.19.0 |
 | PhotoCraft | Imagem, camadas, PSD, lote | Photoshop | 0.18.0 |
-| DesignCraft | Diagramacao (PDF, laudos, material impresso) | InDesign | 0.15.2 |
+| DesignCraft | Diagramacao (PDF, material impresso) | InDesign | 0.15.2 |
 
 Todas: Rust, MIT OR Apache-2.0, CLI headless e servidor MCP (o Claude Code opera os mesmos comandos da interface).
 

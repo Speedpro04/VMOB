@@ -11,14 +11,16 @@ const SURFACES = ['bg', 'surface', 'surface-raised'];
 function pairs() {
   const list = [];
   for (const surface of SURFACES) {
-    for (const fg of ['text', 'text-muted', 'brand-gray', 'danger', 'success', 'warning', 'info']) {
+    for (const fg of ['text', 'text-muted', 'brand-white', 'danger', 'success', 'warning', 'info']) {
       list.push({ fg, bg: surface, min: TEXT, uso: 'texto' });
     }
     list.push({ fg: 'border-strong', bg: surface, min: UI, uso: 'borda funcional' });
-    // O laranja como texto vale so em bg e surface; em surface-raised e permitido como icone.
-    list.push({ fg: 'brand-orange', bg: surface, min: surface === 'surface-raised' ? UI : TEXT, uso: surface === 'surface-raised' ? 'icone' : 'texto' });
+    // O laranja de acao como texto vale so em bg e surface; em surface-raised e permitido como icone.
+    list.push({ fg: 'action', bg: surface, min: surface === 'surface-raised' ? UI : TEXT, uso: surface === 'surface-raised' ? 'icone' : 'texto' });
+    // O laranja da logo so vale como icone ou elemento grande.
+    if (surface !== 'surface-raised') list.push({ fg: 'brand-orange', bg: surface, min: UI, uso: 'logo e icone' });
   }
-  for (const action of ['brand-orange', 'brand-orange-hover', 'brand-orange-pressed']) {
+  for (const action of ['action', 'action-hover', 'action-pressed']) {
     list.push({ fg: 'on-brand', bg: action, min: TEXT, uso: 'texto do botao' });
   }
   return list;

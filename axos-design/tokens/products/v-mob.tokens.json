@@ -1,12 +1,14 @@
 {
-  "_nota": "Camada V Mob sobre a base Axos. So o que difere da base. Marca aprovada em out/2026.",
+  "_nota": "Camada V Mob sobre a base Axos. So o que difere da base. Cores revistas em 12/11/2026 para seguir a logo oficial (brand/logos/vmob-logo-oficial.jpg); valores amostrados do JPEG.",
   "color": {
-    "brand-gray":   { "value": "#DADADA", "uso": "V do wordmark" },
-    "brand-orange": { "value": "#FF751F", "uso": "Mob do wordmark; acao principal" },
-    "bg":           { "value": "#032834", "uso": "fundo verde-petroleo escuro" }
+    "brand-white":  { "value": "#FFFFFF", "uso": "V do wordmark e traco do carro na logo" },
+    "brand-orange": { "value": "#D9500A", "uso": "MOB do wordmark; logo, marketing e areas grandes. Nao use como texto pequeno nem como fundo de botao com texto: 4,1:1 sobre o marinho" },
+    "action":       { "value": "#FF751F", "uso": "acao principal no app (botao, rota, destaque); laranja mais claro que passa no AA sobre o marinho" },
+    "bg":           { "value": "#0A1B44", "uso": "fundo azul-marinho da logo" }
   },
   "_pendente": [
-    "surface, border e text-muted derivados do verde-petroleo (ajustar no FigCraft e confirmar)",
-    "fonte do app (herda Archivo da base ate decisao)"
+    "surface, border e text-muted derivados do marinho (proposta em .claude/skills/axos-super-design/assets/v-mob.proposta.tokens.json)",
+    "fonte do app (herda Archivo da base ate decisao)",
+    "confirmar os hex com o arquivo vetorial da logo, quando existir"
   ]
 }

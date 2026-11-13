@@ -6,11 +6,13 @@ Leia ao criar ou revisar qualquer tela da VMob. Os valores completos ficam em `a
 
 | Status | Tokens |
 |---|---|
-| Aprovado (out/2026) | `brand-gray #DADADA`, `brand-orange #FF751F`, `bg #032834` |
+| Aprovado (nov/2026, segue a logo oficial) | `brand-white #FFFFFF`, `brand-orange #D9500A`, `action #FF751F`, `bg #0A1B44` |
 | Herdado da base Axos | `text #E8EEF5`, fontes, raio de 5px, espaços de 4 a 32px, pesos 400/500/600 |
 | **Proposta, sem aprovação** | Superfícies, bordas, `text-muted`, `on-brand`, estados do laranja, cores de status, escala de tipo, tamanhos de toque, tempos de movimento |
 
-Por que a proposta existe: a camada da VMob só define três cores. Sem ela, `surface #0D2D4D` e `border #1B3F66` vêm da base azul e quase somem no verde-petróleo (1,11:1 e 1,44:1), e `danger #E5484D` reprova no AA para texto (3,95:1).
+Por que a proposta existe: a camada da VMob só define as cores da marca e da ação. Sem ela, `surface` e `border` vêm da base Axos, pensada para outro azul, e `danger #E5484D` reprova no AA para texto sobre o marinho.
+
+**Dois laranjas, de propósito.** `brand-orange #D9500A` é o laranja do "MOB" na logo. Sobre o marinho ele dá 4,07:1: serve para logo, ícone e áreas grandes, mas reprova como texto pequeno e como fundo de botão (nem branco nem marinho passam de 4,5:1 sobre ele). Por isso a ação no app usa `action #FF751F`, um laranja mais claro da mesma família.
 
 ## Onde cada cor pode ser usada
 
@@ -20,10 +22,11 @@ Contraste medido com `scripts/audit-contrast.mjs`.
 |---|---|---|---|
 | `text` | Sim | Sim | Sim |
 | `text-muted` | Sim | Sim | Sim |
-| `brand-orange` como texto | Sim | Sim | **Não**: 3,59:1, só ícone ou texto grande |
+| `action` como texto | Sim | Sim | **Não**: 3,71:1, só ícone ou texto grande |
+| `brand-orange` (laranja da logo) | Só logo, ícone, área grande | Só logo, ícone, área grande | **Não** |
 | `danger`, `success`, `warning`, `info` | Sim | Sim | Sim |
 
-**Botão principal:** fundo `brand-orange`, texto `on-brand`. Texto branco sobre o laranja dá 2,69:1 e reprova; o verde-petróleo dá 5,76:1.
+**Botão principal:** fundo `action`, texto `on-brand` (o marinho `#0A1B44`), 6,24:1. Texto branco sobre o laranja reprova no AA.
 
 **Vermelho e laranja são próximos.** Como o laranja é a ação principal, erro nunca se comunica só pela cor. Junte sempre ícone e texto. A mesma regra vale para qualquer status, por causa de daltonismo.
 
@@ -63,7 +66,7 @@ Para quem dirige, use no mínimo `title-s` em informação lida com o carro em m
 
 ## Mapa
 
-Use estilo escuro do Mapbox, conforme o PRD, com os tons puxados para o verde-petróleo. A rota em `brand-orange` é o único elemento forte do mapa. O mapa de calor do motorista usa `warning` e `brand-orange` com transparência, e deve deixar nomes de ruas legíveis.
+Use estilo escuro do Mapbox, conforme o PRD, com os tons puxados para o azul-marinho. A rota em `action` é o único elemento forte do mapa. O mapa de calor do motorista usa `warning` e `action` com transparência, e deve deixar nomes de ruas legíveis.
 
 ## Para aprovar a proposta
 

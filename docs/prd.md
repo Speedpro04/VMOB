@@ -485,7 +485,7 @@ A avaliação é bidirecional: o passageiro avalia o motorista e o motorista ava
 
 - O usuário aciona o botão Bloquear motorista na tela de fim da corrida, na avaliação ou no histórico de viagens.
 - O bloqueio é silencioso: o motorista não recebe aviso, evitando constrangimento e retaliação.
-- O backend insere o ID do motorista na lista restrita (`blacklisted_driver_ids`) do perfil do usuário. O matching nunca mais os pareia, em transporte ou entrega.
+- O backend grava o bloqueio na tabela `user_blocks` (quem bloqueou e quem foi bloqueado). O matching nunca mais os pareia, em transporte ou entrega.
 - O motorista tem a mesma opção de bloquear passageiros.
 
 ### 8.3 Governança e reciclagem
@@ -643,7 +643,7 @@ O fundador ainda não definiu como cobrar. O quadro abaixo compara as três form
 | Camada | Tecnologia / abordagem |
 |---|---|
 | Aplicativos | VMob, VMob Driver e VMob Express Parceiro (Android e iOS), com mapa Mapbox em estilo escuro |
-| Backend de dados | PostgreSQL / Supabase, em projeto próprio do VMob, com regras de negócio críticas em funções e triggers |
+| Backend de dados | PostgreSQL / Supabase, em projeto próprio e exclusivo da VMob (ref `perrnmuiqrgcsomsebzx`), com regras de negócio críticas em funções e triggers. O schema muda só por migration versionada em `supabase/migrations/` |
 | Automação | n8n para orquestração (clima, notificações, lembretes fiscais) |
 | Serviços | Python / FastAPI para tarifa, matching, jornada e integrações |
 | IA | Solara embutida: orientação ao parceiro, lembretes fiscais e reciclagem |
@@ -689,7 +689,7 @@ O fundador ainda não definiu como cobrar. O quadro abaixo compara as três form
 
 | Entidade | Campos-chave (sugestão) |
 |---|---|
-| Usuário e parceiro | id, tipo (passageiro, motorista, motociclista, loja, empresa), cidade, status, data de aprovação, CNPJ MEI, `blacklisted_driver_ids` |
+| Usuário e parceiro | id, tipo (passageiro, motorista, motociclista, loja, empresa), cidade, status, data de aprovação, CNPJ MEI. O bloqueio preventivo fica na tabela `user_blocks` (quem bloqueou, quem foi bloqueado, corrida), no lugar da lista `blacklisted_driver_ids`, para que cada bloqueio seja auditável |
 | Sessão de turno | parceiro, status (online, em corrida, offline), início, fim; base da jornada |
 | Corrida | modal, cidade, faixa de horário, chuva, km, minutos, preço fechado, paradas, espera, forma de pagamento, referência e estado do pagamento no VMob Pay |
 | Densidade de demanda | cidade, célula, chamadas ativas, motoristas disponíveis, nível aplicado, horário |
@@ -702,8 +702,9 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 ### 12.7 Padrões de produto, segurança e entrega
 
 - Interface em dark mode único, tipografia Archivo, raio de borda de 5 px, poucas cores, sem emojis.
-- Marca: V cinza claro e Mob laranja sobre fundo verde-petróleo.
+- Marca: logo oficial em `axos-design/brand/logos/vmob-logo-oficial.jpg` (definida em 12/11/2026): carro em traço branco, V branco e MOB laranja sobre azul-marinho, com o descritor "Vale Mobilidade Urbana". O app usa o mesmo marinho como fundo e um laranja mais claro na ação principal, para passar no contraste AA.
 - Dados pessoais tratados conforme a LGPD, com acesso por papéis e registro de auditoria.
+- Backend auditável desde a primeira migration: trilha somente inclusão encadeada por hash SHA-256, dado pessoal mascarado no log e perfil de auditor só leitura. O objetivo é chegar preparado à ISO/IEC 27001 e à ISO/IEC 27701; o mapa de controles fica em `docs/backend/controles-iso.md`.
 - Deploy somente por Dockerfile, repositórios privados, ambientes separados por vertical.
 
 ## 13. Governança, conformidade e indicadores
@@ -820,6 +821,10 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 | Domínio | A definir | vmob.online (7/11/2026) |
 | Foco da Corporation | Voltada ao Litoral Norte | Novo foco em aberto (7/11/2026) |
 | Aquisição de passageiros | Não tratada | Anúncios em redes sociais, cartazes em pontos de ônibus e, talvez, rádio; corrida pelo preço estipulado, sem desconto de lançamento (8/11/2026) |
+| Logo e cores | V cinza claro e Mob laranja sobre verde-petróleo, sem arquivo de logo | Logo oficial em `axos-design/brand/logos/vmob-logo-oficial.jpg`; fundo azul-marinho `#0A1B44`, laranja da logo `#D9500A` e laranja de ação `#FF751F` no app, por contraste (12/11/2026) |
+| Backend | Supabase sem schema | Backend auditável para futura ISO/IEC 27001 e 27701: trilha somente inclusão com selo SHA-256, RLS e regras no banco, aplicado no projeto `perrnmuiqrgcsomsebzx` (12/11/2026) |
+| Projeto Supabase | `ygijmtzipvsvdcbvurhg`, não reconhecido pelo fundador | Projeto novo, exclusivo da VMob: `perrnmuiqrgcsomsebzx` (12/11/2026) |
+| Escopo dos repositórios | Design system com vários produtos da Axos | Só VMob e VMob Pay nos documentos e repositórios; a Solara segue como IA embutida na VMob (12/11/2026) |
 
 ## Anexos
 

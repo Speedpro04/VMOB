@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "vmob-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "web", "--workspace", "@vmob/app-vmob", "--", "--port", "8081"],
+      "port": 8081
+    },
+    {
+      "name": "vmob-driver-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "web", "--workspace", "@vmob/app-driver", "--", "--port", "8082"],
+      "port": 8082
+    }
+  ]
+}

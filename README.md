@@ -9,10 +9,29 @@ Repositorio do produto **VMob** (antigo Vale Car) — plataforma regional de mob
 | `AGENTS.md` | Regras para agentes de IA neste repositório: escopo, Supabase, migrations, design e segredos. O `CLAUDE.md` só aponta para ele. |
 | `docs/prd.md` | PRD v3.1 — Documento Mestre de Requisitos de Produto (estratégia, finanças, operação, compliance e arquitetura). Edição: novembro de 2026. |
 | `VMob [atualizado].pdf` | PRD v3.0 em PDF, mantido como histórico. Edição: outubro de 2026. |
+| `apps/vmob/` | App **VMob** do passageiro (Expo SDK 58, React Native, Expo Router). |
+| `apps/vmob-driver/` | App **VMob Driver** do motorista, com alvos de toque de 56px. |
+| `packages/tema/` | Tokens da VMob (gerados do `axos-design` por `npm run tokens`), fontes Archivo e componentes base: `Texto`, `Botao`, `Campo`, `Aviso`, `Tela`, `Logo`, `ListaCidades`. |
+| `packages/supabase/` | Cliente Supabase dos apps (recusa outro projeto e a chave secreta), sessão, cidades e telefone. |
+| `packages/acesso/` | Entrada por celular com código por SMS, comum aos dois apps. |
 | `supabase/` | Backend de dados da VMob: migrations versionadas (trilha de auditoria encadeada por hash, domínio com RLS e regras no banco) e testes em `supabase/tests/`. |
 | `docs/backend/controles-iso.md` | Como o backend atende a auditoria e o mapa de controles da ISO/IEC 27001, com o que falta para certificar. |
 | `docs/vmob-volta.md` | Proposta da funcionalidade que procura a corrida de volta do motorista entre cidades. |
 | `axos-design/` | Sistema de design da Axos extraído do `axos-design.zip`. Contém tokens, CSS, marca, produtos e templates, incluindo `products/v-mob/` com os ativos visuais da VMob (V branco `#FFFFFF`, laranja da logo `#D9500A`, laranja de ação `#FF751F`, fundo azul-marinho `#0A1B44`). A logo oficial fica em `axos-design/brand/logos/vmob-logo-oficial.jpg`. |
+
+## Rodar os apps
+
+Requisito: Node 20 ou mais novo. Em cada app, copie `.env.example` para `.env.local` e preencha a URL e a chave **publishable** do projeto `perrnmuiqrgcsomsebzx`.
+
+```bash
+npm install            # na raiz: instala tudo e liga os pacotes
+npm run vmob           # app do passageiro (Expo); tecle w para abrir no navegador
+npm run driver         # app do motorista
+npm run typecheck      # TypeScript em todos os pacotes
+npm run tokens         # regera packages/tema/src/tokens.ts a partir do axos-design
+```
+
+No celular, os apps abrem no Expo Go por enquanto. Quando o mapa da Mapbox entrar, passa a ser preciso um build de desenvolvimento (`expo-dev-client`).
 
 ## Como usar
 

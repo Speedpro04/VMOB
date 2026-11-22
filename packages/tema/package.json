@@ -1,0 +1,17 @@
+{
+  "name": "@vmob/tema",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tokens e componentes base da VMob para React Native. Os tokens vêm do axos-design.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@expo-google-fonts/archivo": "*",
+    "react": "*",
+    "react-native": "*",
+    "react-native-safe-area-context": "*"
+  }
+}

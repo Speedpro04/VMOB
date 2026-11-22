@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "VMob Driver",
+    "slug": "vmob-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "online.vmob.driver"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0A1B44",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "online.vmob.driver"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "../../packages/tema/assets/vmob-logo-oficial.jpg",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A1B44"
+        }
+      ]
+    ],
+    "scheme": "vmob-driver",
+    "backgroundColor": "#0A1B44",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

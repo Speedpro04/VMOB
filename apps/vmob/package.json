@@ -5,17 +5,22 @@
   "dependencies": {
     "@expo-google-fonts/archivo": "^0.4.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@rnmapbox/maps": "^10.3.19",
     "@supabase/supabase-js": "^2.119.2",
     "@vmob/acesso": "*",
+    "@vmob/mapa": "*",
     "@vmob/supabase": "*",
     "@vmob/tema": "*",
     "expo": "~58.0.26",
     "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.21",
     "expo-font": "~58.0.12",
     "expo-linking": "~58.0.17",
+    "expo-location": "~58.0.22",
     "expo-router": "~58.0.32",
     "expo-splash-screen": "~58.0.14",
     "expo-status-bar": "~58.0.5",
+    "mapbox-gl": "^2.15.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
@@ -25,6 +30,7 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@types/mapbox-gl": "^2.7.21",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   },

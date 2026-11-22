@@ -1,0 +1,17 @@
+import type { StyleProp, ViewStyle } from 'react-native';
+
+import type { Coordenada } from './config';
+
+export type MapaProps = {
+  /** Token público da Mapbox. Sem ele, o componente mostra o aviso de configuração. */
+  token: string | undefined;
+  /** Para onde a câmera aponta quando não há origem nem destino. */
+  centro: Coordenada;
+  origem?: Coordenada | null;
+  destino?: Coordenada | null;
+  /** Mostra o ponto azul da localização da pessoa. */
+  mostrarLocalizacao?: boolean;
+  /** Espaço que a folha inferior ocupa, para a câmera não esconder os marcadores atrás dela. */
+  margemInferior?: number;
+  style?: StyleProp<ViewStyle>;
+};

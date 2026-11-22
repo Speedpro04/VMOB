@@ -1,16 +1,16 @@
 {
-  "_nota": "PROPOSTA para os itens pendentes de tokens/products/v-mob.tokens.json, refeita em 12/11/2026 para o fundo azul-marinho da logo oficial. Ainda sem aprovacao do fundador. Depois de aprovar, mova os valores para a camada do produto e rode node scripts/build-tokens.mjs.",
+  "_nota": "PROPOSTA para os itens pendentes de tokens/products/v-mob.tokens.json, refeita em 22/11/2026 para o fundo #2C2C54. A folha fica mais escura que o fundo porque uma folha mais clara derrubaria o laranja de acao abaixo de 4,5:1. Ainda sem aprovacao do fundador. Depois de aprovar, mova os valores para a camada do produto e rode node scripts/build-tokens.mjs.",
   "color": {
     "surface": {
-      "value": "#172E66",
-      "uso": "cards e folhas sobre o fundo"
+      "value": "#1C1C39",
+      "uso": "folhas e cards; mais escura que o fundo para manter o contraste do laranja de acao"
     },
     "surface-raised": {
-      "value": "#22407F",
+      "value": "#33335F",
       "uso": "elementos sobre uma folha: campos, chips, item selecionado"
     },
     "border": {
-      "value": "#35528F",
+      "value": "#4A4A7E",
       "uso": "divisores e bordas decorativas"
     },
     "border-strong": {
@@ -23,7 +23,7 @@
     },
     "on-brand": {
       "value": "#0A1B44",
-      "uso": "texto e icone sobre o laranja de acao; branco reprova no AA"
+      "uso": "texto e icone sobre o laranja de acao; marinho da logo. Branco reprova no AA"
     },
     "action-hover": {
       "value": "#FF8A3D",

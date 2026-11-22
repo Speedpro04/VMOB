@@ -1,0 +1,275 @@
+import {
+  detalhar,
+  ErroBusca,
+  novaSessaoDeBusca,
+  sugerir,
+  tokenValido,
+  type Lugar,
+  type Sugestao,
+} from '@vmob/mapa';
+import { Aviso, Botao, Campo, Texto, tokens } from '@vmob/tema';
+import { router } from 'expo-router';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, type TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ID_MINHA_LOCALIZACAO, useCorrida } from '../lib/corrida';
+import { dentroDoVale } from '../lib/localizacao';
+import { MAPBOX_TOKEN } from '../lib/mapbox';
+
+type CampoAtivo = 'origem' | 'destino';
+
+type EstadoBusca =
+  | { tipo: 'curto' }
+  | { tipo: 'carregando' }
+  | { tipo: 'pronto'; sugestoes: Sugestao[] }
+  | { tipo: 'erro'; mensagem: string };
+
+const MINIMO_LETRAS = 3;
+const ESPERA_DIGITACAO_MS = 300;
+
+/** Busca de embarque e destino. Abre com o foco no destino. */
+export default function Destino() {
+  const { origem, destino, definirOrigem, definirDestino } = useCorrida();
+  const sessao = useMemo(novaSessaoDeBusca, []);
+  const refOrigem = useRef<ComponentRef<typeof TextInput>>(null);
+  const refDestino = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const [ativo, setAtivo] = useState<CampoAtivo>('destino');
+  const [textoOrigem, setTextoOrigem] = useState(origem?.nome ?? '');
+  const [textoDestino, setTextoDestino] = useState(destino?.nome ?? '');
+  const [busca, setBusca] = useState<EstadoBusca>({ tipo: 'curto' });
+  const [tentativa, setTentativa] = useState(0);
+  const [escolhendo, setEscolhendo] = useState(false);
+  const [erroEscolha, setErroEscolha] = useState<string | null>(null);
+
+  const texto = (ativo === 'origem' ? textoOrigem : textoDestino).trim();
+  const temToken = tokenValido(MAPBOX_TOKEN);
+
+  // Sugestões enquanto a pessoa digita, com uma pequena espera para não buscar a cada letra.
+  useEffect(() => {
+    if (!temToken || texto.length < MINIMO_LETRAS) {
+      setBusca({ tipo: 'curto' });
+      return;
+    }
+    // O texto do embarque automático não é uma busca.
+    if (ativo === 'origem' && origem?.id === ID_MINHA_LOCALIZACAO && texto === origem.nome) {
+      setBusca({ tipo: 'curto' });
+      return;
+    }
+    setBusca({ tipo: 'carregando' });
+    const controle = new AbortController();
+    const espera = setTimeout(() => {
+      sugerir(texto, { token: MAPBOX_TOKEN!, sessao, perto: origem?.coordenada, sinal: controle.signal })
+        .then((sugestoes) => setBusca({ tipo: 'pronto', sugestoes }))
+        .catch((erro: unknown) => {
+          if ((erro as Error).name === 'AbortError') return;
+          setBusca({ tipo: 'erro', mensagem: erro instanceof ErroBusca ? erro.message : 'A busca falhou. Tente de novo.' });
+        });
+    }, ESPERA_DIGITACAO_MS);
+    return () => {
+      clearTimeout(espera);
+      controle.abort();
+    };
+  }, [texto, ativo, sessao, temToken, tentativa, origem]);
+
+  function aplicar(lugar: Lugar) {
+    if (ativo === 'origem') {
+      if (!dentroDoVale(lugar.coordenada)) {
+        setErroEscolha('Esse embarque fica fora da área da VMob. Escolha um ponto nas cidades atendidas.');
+        return;
+      }
+      definirOrigem(lugar);
+      setTextoOrigem(lugar.nome);
+      if (destino) router.back();
+      else {
+        setAtivo('destino');
+        refDestino.current?.focus();
+      }
+    } else {
+      definirDestino(lugar);
+      setTextoDestino(lugar.nome);
+      if (origem) router.back();
+      else {
+        setAtivo('origem');
+        refOrigem.current?.focus();
+      }
+    }
+  }
+
+  async function escolher(sugestao: Sugestao) {
+    setEscolhendo(true);
+    setErroEscolha(null);
+    try {
+      const lugar = await detalhar(sugestao.id, { token: MAPBOX_TOKEN!, sessao });
+      if (lugar) aplicar(lugar);
+      else setErroEscolha('Não achamos esse lugar no mapa. Tente outro resultado.');
+    } catch (erro) {
+      setErroEscolha(erro instanceof ErroBusca ? erro.message : 'Não foi possível abrir esse lugar. Tente de novo.');
+    } finally {
+      setEscolhendo(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.tela} edges={['top', 'bottom']}>
+      <View style={styles.cabecalho}>
+        <Texto variante="titleL" accessibilityRole="header">
+          Para onde?
+        </Texto>
+        <Botao variante="secundario" rotulo="Fechar" onPress={() => router.back()} />
+      </View>
+
+      <View style={styles.campos}>
+        <Campo
+          ref={refOrigem}
+          rotulo="Embarque"
+          placeholder="Endereço de embarque"
+          value={textoOrigem}
+          onChangeText={(t) => {
+            setTextoOrigem(t);
+            setErroEscolha(null);
+          }}
+          onFocus={() => setAtivo('origem')}
+          selectTextOnFocus
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        <Campo
+          ref={refDestino}
+          rotulo="Destino"
+          placeholder="Endereço ou nome do lugar"
+          value={textoDestino}
+          onChangeText={(t) => {
+            setTextoDestino(t);
+            setErroEscolha(null);
+          }}
+          onFocus={() => setAtivo('destino')}
+          autoFocus
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.resultados} keyboardShouldPersistTaps="handled">
+        {erroEscolha ? <Aviso tipo="erro" mensagem={erroEscolha} /> : null}
+        {!temToken ? (
+          <Aviso tipo="info" mensagem="A busca de endereços ainda não está configurada (falta o token da Mapbox)." />
+        ) : (
+          <Resultados
+            busca={busca}
+            texto={texto}
+            ocupado={escolhendo}
+            aoEscolher={escolher}
+            aoTentarDeNovo={() => setTentativa((n) => n + 1)}
+          />
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Resultados({
+  busca,
+  texto,
+  ocupado,
+  aoEscolher,
+  aoTentarDeNovo,
+}: {
+  busca: EstadoBusca;
+  texto: string;
+  ocupado: boolean;
+  aoEscolher: (s: Sugestao) => void;
+  aoTentarDeNovo: () => void;
+}) {
+  switch (busca.tipo) {
+    case 'curto':
+      return (
+        <Texto variante="bodyS" cor="textMuted">
+          {texto.length > 0 ? `Digite pelo menos ${MINIMO_LETRAS} letras.` : 'Digite a rua, o bairro ou o nome do lugar.'}
+        </Texto>
+      );
+    case 'carregando':
+      return (
+        <View accessibilityLabel="Buscando endereços" accessibilityState={{ busy: true }}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={styles.linha}>
+              <View style={[styles.esqueleto, { width: 180 }]} />
+              <View style={[styles.esqueleto, { width: 240, height: 10 }]} />
+            </View>
+          ))}
+        </View>
+      );
+    case 'erro':
+      return <Aviso tipo="erro" mensagem={busca.mensagem} acao={{ rotulo: 'Tentar de novo', aoTocar: aoTentarDeNovo }} />;
+    case 'pronto':
+      if (busca.sugestoes.length === 0) {
+        return (
+          <Aviso
+            tipo="info"
+            mensagem="Nenhum lugar com esse nome nas cidades da VMob. Tente o nome da rua ou do bairro."
+          />
+        );
+      }
+      return (
+        <View>
+          {busca.sugestoes.map((s) => (
+            <Pressable
+              key={s.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${s.nome}, ${s.detalhe}`}
+              disabled={ocupado}
+              onPress={() => aoEscolher(s)}
+              style={({ pressed }) => [styles.linha, pressed && { backgroundColor: tokens.color.surface }]}
+            >
+              <Texto variante="bodyM" numberOfLines={1}>
+                {s.nome}
+              </Texto>
+              {s.detalhe ? (
+                <Texto variante="bodyS" cor="textMuted" numberOfLines={1}>
+                  {s.detalhe}
+                </Texto>
+              ) : null}
+            </Pressable>
+          ))}
+        </View>
+      );
+  }
+}
+
+const styles = StyleSheet.create({
+  tela: {
+    flex: 1,
+    backgroundColor: tokens.color.bg,
+  },
+  cabecalho: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: tokens.space.s4,
+    paddingTop: tokens.space.s4,
+  },
+  campos: {
+    padding: tokens.space.s4,
+    gap: tokens.space.s3,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: tokens.color.border,
+  },
+  resultados: {
+    padding: tokens.space.s4,
+    gap: tokens.space.s3,
+  },
+  linha: {
+    minHeight: tokens.size.touchDriver,
+    justifyContent: 'center',
+    paddingVertical: tokens.space.s2,
+    gap: tokens.space.s1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: tokens.color.border,
+  },
+  esqueleto: {
+    height: 12,
+    borderRadius: tokens.radius.base,
+    backgroundColor: tokens.color.surfaceRaised,
+  },
+});

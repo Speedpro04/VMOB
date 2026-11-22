@@ -5,6 +5,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { CorridaProvider } from '../lib/corrida';
+
 void SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
@@ -17,7 +19,7 @@ export default function Layout() {
   if (!carregou && !erro) return null;
 
   return (
-    <>
+    <CorridaProvider>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -25,7 +27,9 @@ export default function Layout() {
           contentStyle: { backgroundColor: tokens.color.bg },
           animation: 'slide_from_right',
         }}
-      />
-    </>
+      >
+        <Stack.Screen name="destino" options={{ animation: 'slide_from_bottom' }} />
+      </Stack>
+    </CorridaProvider>
   );
 }

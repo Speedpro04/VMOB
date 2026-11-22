@@ -101,6 +101,7 @@ A VMob é uma plataforma regional de mobilidade e logística, operada 24 horas p
 | VMob Driver | Motorista parceiro de carro | Aceite de corridas (Urbana e Corporation), saldo e repasses do VMob Pay, jornada, guincho |
 | VMob Express Parceiro | Motociclista e entregador | Corridas de passageiro por moto, entregas, QR Code, prova de entrega |
 | Painel administrativo | Equipe Axos Hub | Cadastro e homologação, tarifas, consulta do fundo no VMob Pay, indicadores, suporte, jurídico |
+| Painel operacional do VMob Pay | Equipe Axos Hub (fase 1); motoristas e passageiros talvez depois | Sidebar com gráficos detalhados: entrada e divisão 75/20/5, cidades, motoristas, passageiros, melhores e piores horários por dia, semana e mês, reserva do fundo, estornos de clientes (motivos ainda em aberto), conciliação e uma aba Desenvolvimento (saúde do sistema e crescimento financeiro). O VMob Pay só trata de dinheiro; indicadores não financeiros ficam no painel administrativo. Requisito em `docs/painel-operacional.md` do VMOB-PAY |
 
 ### 1.4 Fora de escopo nesta fase
 
@@ -290,7 +291,7 @@ Os valores do split aparecem sem arredondamento de centavos. No sistema, motoris
 
 ### 3.7 Pontos em aberto da tarifa
 
-> **EM ABERTO.** Ainda sem definição: tarifa mínima por corrida, tarifa de cancelamento e de não comparecimento (no-show), e valor do seguro por corrida. Sem tarifa mínima, uma corrida de 500 m pode render poucos reais ao motorista.
+> **EM ABERTO.** Ainda sem definição: tarifa mínima por corrida e valor do seguro por corrida. A taxa de cancelamento (R$ 5,00) e a de no-show (R$ 5,00 mais a espera) foram decididas em 13/11/2026 (`docs/politica-cancelamento-estorno.md` do VMOB-PAY). Sem tarifa mínima, uma corrida de 500 m pode render poucos reais ao motorista.
 
 ## 4. Modelo financeiro e dimensionamento
 
@@ -309,7 +310,7 @@ Este capítulo estima a receita da plataforma em diferentes tamanhos de operaç�
 | Imposto sobre a receita da plataforma | 16,33% (base: os 20% da plataforma) | Definido; base a confirmar com contador |
 | Custos fixos da plataforma | R$ 70.000 por mês (advogado 30 mil, folha 20 mil, outras despesas 20 mil) | Definido pelo fundador |
 
-> **ATENÇÃO.** O modelo não inclui as taxas de meio de pagamento (PIX e cartão), o seguro por corrida, o custo do mapa e da nuvem acima do previsto, nem comissões de aquisição de motoristas. Taxas de pagamento costumam ficar na casa de poucos por cento do valor transacionado: sobre o bruto, isso pode consumir uma parte relevante dos 20% da plataforma. Inclua esse custo antes de decidir a meta. O custo do VMob Pay (provedor BaaS e equipe) também fica fora do modelo.
+> **ATENÇÃO.** O modelo não inclui as taxas de meio de pagamento (PIX e cartão), o seguro por corrida, o custo do mapa e da nuvem acima do previsto, nem comissões de aquisição de motoristas. Taxas de pagamento costumam ficar na casa de poucos por cento do valor transacionado: sobre o bruto, isso pode consumir uma parte relevante dos 20% da plataforma. Inclua esse custo antes de decidir a meta. O custo do VMob Pay (provedor BaaS e equipe) também fica fora do modelo. Para o Pix, o modelo de tarifa buscado (13/11/2026) é percentual na entrada e fixo no saque: na corrida de R$ 13,80, uma tarifa fixa de R$ 0,99 levaria 36% dos R$ 2,76 da plataforma, contra cerca de 5% com 0,99%.
 
 > **SUGESTÃO.** Efeito da tarifa dinâmica no modelo: se 20% das corridas de horário fraco passarem a R$ 1,75, o preço médio da corrida de referência sobe de R$ 14,22 para cerca de R$ 14,33 (menos de 1%). O gatilho é uma ferramenta de liquidez, não de receita: não conte com ele para a meta financeira.
 
@@ -468,7 +469,7 @@ Fórmula da espera: minutos cobrados = espera total menos 5 minutos; valor = min
 
 > **SUGESTÃO.** Marcar o início da espera pela chegada do carro ao local (cerca), com horário do servidor e registro visível aos dois lados. A taxa de espera integra a tarifa e segue o split de 75/20/5.
 
-> **EM ABERTO.** Como o encerramento parcial interage com o preço fechado e com o seguro: se a corrida termina no meio, o passageiro paga o proporcional, e o destino final não é cumprido. Definir se há reembolso de trecho não realizado.
+> **DECIDIDO (13/11/2026).** No encerramento parcial, o passageiro paga o proporcional do trajeto mais a espera, e a diferença para o preço fechado volta por estorno. Falta definir a relação com o seguro.
 
 ## 8. Avaliação, tags, bloqueio e governança de motoristas
 
@@ -647,7 +648,7 @@ O fundador ainda não definiu como cobrar. O quadro abaixo compara as três form
 | Automação | n8n para orquestração (clima, notificações, lembretes fiscais) |
 | Serviços | Python / FastAPI para tarifa, matching, jornada e integrações |
 | IA | Solara embutida: orientação ao parceiro, lembretes fiscais e reciclagem |
-| Pagamentos | VMob Pay: sistema separado, com repositório (VMOB-PAY) e banco Supabase próprios; provedor BaaS a escolher |
+| Pagamentos | VMob Pay: sistema separado, com repositório (VMOB-PAY) e banco Supabase próprios (ref `odwmcqttpaunmferkrlu`); provedor BaaS a escolher |
 | Domínio | vmob.online; o VMob Pay fica em subdomínio, com nome a confirmar (sugestão: pay.vmob.online) |
 
 ### 12.2 Módulos de negócio
@@ -758,7 +759,7 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 | 2 | Como tratar quem ultrapassar o limite do MEI | 6 | Alertar a 80% e aceitar microempresa |
 | 3 | Duração do piloto (30 ou 60 dias) e critérios de avanço | 2 | 60 dias, com os indicadores do cap. 2.3 |
 | 4 | Valor e seguradora do seguro por corrida | 3 | Cotar com seguradoras para o piloto |
-| 5 | Tarifa mínima, cancelamento e no-show | 3 | Definir antes do piloto |
+| 5 | Tarifa mínima, cancelamento e no-show. Cancelamento e no-show decididos em 13/11/2026 (`docs/politica-cancelamento-estorno.md` do VMOB-PAY); falta a tarifa mínima | 3 | Definir antes do piloto |
 | 6 | Faixa de horário: hora da solicitação ou do embarque | 3 | Hora da solicitação |
 | 7 | Premiação: periodicidade, proporcional e critério de lucro | 3 e 9 | Meses completos; pagar só do saldo acima da reserva |
 | 8 | Orçamento por categoria e reserva mínima do fundo | 9 | Criar antes do lançamento |
@@ -770,7 +771,7 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 | 14 | Limite do seguro de cargas por pedido | 10 | Definir com a seguradora |
 | 15 | Tarifa e contratos da Corporation; split; cancelamento; nota fiscal | 11 | Modelo A para trechos longos |
 | 16 | Ordem das fases 3 e 4, entrada de cada cidade e cotas, incluindo Aparecida e Guaratinguetá | 2 | Decidir após o piloto |
-| 17 | Provedor BaaS do VMob Pay, formas de pagamento do passageiro (Pix, cartão, dinheiro) e custo de transação. O meio de pagamento já foi decidido: VMob Pay | 4 e 12 | Incluir no modelo financeiro |
+| 17 | Provedor BaaS do VMob Pay, formas de pagamento do passageiro (Pix, cartão, dinheiro) e custo de transação. O meio de pagamento já foi decidido: VMob Pay. Modelo de tarifa decidido em 13/11/2026: percentual no Pix dos passageiros e fixa nos saques dos motoristas (`docs/decisoes.md` do VMOB-PAY); falta escolher o provedor e quem paga a tarifa | 4 e 12 | Cotar Efí e Pagar.me (percentual), com o Asaas (fixo) como referência; incluir no modelo financeiro |
 | 18 | Decidido: o domínio é vmob.online. Falta confirmar o subdomínio do VMob Pay | 12 | pay.vmob.online |
 | 19 | Limite crítico do gatilho dinâmico por cidade e como calibrar | 3 | Calibrar com os dados do piloto |
 | 20 | Parâmetros de Jacareí, Caçapava, Aparecida e Guaratinguetá e se o gatilho vale para a moto | 3 | Perfil de Taubaté até haver dados |
@@ -788,7 +789,7 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 
 | # | Ponto em aberto | Cap. | Sugestão |
 |---|---|---|---|
-| 28 | Pix antes ou depois da corrida. O Pix não tem pré-autorização como o cartão, e o documento do VMob Pay cita os dois momentos | 3 e 12 | Decidir junto com cancelamento e devolução |
+| 28 | Decidido em 13/11/2026: Pix antes da corrida, com segundo Pix no fim só para extras | 3 e 12 | Ver `docs/politica-cancelamento-estorno.md` do VMOB-PAY |
 | 29 | Fluxo principal da corrida: estados, tempos limite e oferta ao motorista | 12 | Especificar antes do código |
 | 30 | Recursos de segurança: SOS, compartilhamento de viagem, PIN de embarque e verificação facial. O único botão de emergência descrito é o do guincho | 1 e 13 | Definir o mínimo para o piloto |
 | 31 | Demanda e aquisição de passageiros. O piloto supõe 3.000 corridas por dia: com 4 corridas por mês por passageiro (hipótese), são cerca de 22.500 passageiros ativos, 7% da população de Taubaté; com 500 motoristas na mesma cidade, 29% | 2 e 4 | Definir a verba dos canais do item 2.2; medir retenção, pedidos atendidos e custo de aquisição no item 2.3 |
@@ -822,9 +823,16 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 | Foco da Corporation | Voltada ao Litoral Norte | Novo foco em aberto (7/11/2026) |
 | Aquisição de passageiros | Não tratada | Anúncios em redes sociais, cartazes em pontos de ônibus e, talvez, rádio; corrida pelo preço estipulado, sem desconto de lançamento (8/11/2026) |
 | Logo e cores | V cinza claro e Mob laranja sobre verde-petróleo, sem arquivo de logo | Logo oficial em `axos-design/brand/logos/vmob-logo-oficial.jpg`; fundo azul-marinho `#0A1B44`, laranja da logo `#D9500A` e laranja de ação `#FF751F` no app, por contraste (12/11/2026) |
+| Fundo do app | Azul-marinho da logo, `#0A1B44` | `#2C2C54`, escolhido pelo fundador. A logo JPEG traz o marinho embutido e aparece como placa; falta uma versão com fundo transparente (22/11/2026) |
 | Backend | Supabase sem schema | Backend auditável para futura ISO/IEC 27001 e 27701: trilha somente inclusão com selo SHA-256, RLS e regras no banco, aplicado no projeto `perrnmuiqrgcsomsebzx` (12/11/2026) |
 | Projeto Supabase | `ygijmtzipvsvdcbvurhg`, não reconhecido pelo fundador | Projeto novo, exclusivo da VMob: `perrnmuiqrgcsomsebzx` (12/11/2026) |
 | Escopo dos repositórios | Design system com vários produtos da Axos | Só VMob e VMob Pay nos documentos e repositórios; a Solara segue como IA embutida na VMob (12/11/2026) |
+| Banco do VMob Pay | Projeto ainda não criado | Projeto próprio do VMob Pay: `odwmcqttpaunmferkrlu`, vazio até a aprovação do modelo (13/11/2026) |
+| Cancelamento e no-show | Em aberto | Grátis até 2 min após o aceite; depois, R$ 5,00. No-show após 10 min de espera: R$ 5,00 mais a espera. Motorista que cancela: devolução total ao passageiro. Pix antes da corrida. Taxas seguem 75/20/5. Em dinheiro, a taxa vai para a próxima corrida. Cartão pré-autoriza e captura no fim. Devolução de Pix automática e na hora. Pendência sem prazo: até pagar, só Pix ou cartão; o motorista recebe quando o passageiro paga (13/11/2026) |
+| Estorno de cliente | Não tratado | Quem arca com a parte do motorista depende do motivo: culpa do motorista, ele devolve (saldo negativo descontado das próximas corridas); erro do sistema ou da empresa, a plataforma arca; motivo "outro", o financeiro decide com aprovação de duas pessoas. Os 20% e os 5% sempre voltam. Motivos e política de quando há estorno seguem em aberto (13/11/2026) |
+| Painel do VMob Pay | Só "consulta do fundo" no painel administrativo | Painel operacional próprio, com sidebar e gráficos detalhados; fase 1 só para a equipe (13/11/2026) |
+| Tarifa do provedor de pagamento | Não tratada | Modelo buscado: percentual no Pix recebido dos passageiros (sem valor mínimo, de preferência com teto) e fixa nos saques dos motoristas, num provedor só. Corrida acima de R$ 100,00 é rara, e abaixo disso o percentual sai mais barato. Provedor e quem paga a tarifa seguem em aberto (13/11/2026) |
+| Integração VMob e VMob Pay | Contrato escrito, sistemas ainda separados | Seguem separados por enquanto; mais adiante se unem por API, pelo contrato (13/11/2026) |
 
 ## Anexos
 

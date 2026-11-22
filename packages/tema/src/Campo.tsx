@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ComponentRef, type Ref, useState } from 'react';
 import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { estiloTexto, Texto } from './Texto';
@@ -10,6 +10,7 @@ export type CampoProps = TextInputProps & {
   erro?: string | null;
   ajuda?: string;
   tamanho?: 'padrao' | 'motorista';
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
 export function Campo({ rotulo, erro, ajuda, tamanho = 'padrao', style, onFocus, onBlur, ...props }: CampoProps) {

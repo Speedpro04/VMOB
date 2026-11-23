@@ -2,7 +2,7 @@
   "name": "@vmob/acesso",
   "version": "0.1.0",
   "private": true,
-  "description": "Entrada por celular (código por SMS) comum aos apps da VMob.",
+  "description": "Entrada por e-mail com código, comum aos apps da VMob.",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {

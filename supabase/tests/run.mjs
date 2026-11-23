@@ -302,5 +302,240 @@ await test('bloqueio é silencioso para o bloqueado', async () => {
   if (n !== 0) throw new Error('bloqueado viu o bloqueio');
 });
 
+// ---------------------------------------------------------------------------
+// Bloqueio de cidades (migration 20261122000100)
+// ---------------------------------------------------------------------------
+const O = '00000000-0000-0000-0000-00000000000e'; // equipe de operações
+
+await test('as sete cidades existem e só Taubaté começa liberada', async () => {
+  const todas = await rows('select id, active from public.cities order by id');
+  if (todas.length !== 7) throw new Error(`esperava 7 cidades, veio ${todas.length}`);
+  const liberadas = todas.filter(c => c.active).map(c => c.id);
+  if (liberadas.join() !== '4') throw new Error(`liberadas: ${liberadas.join()}`);
+});
+
+await test('corrida em cidade bloqueada é recusada pelo servidor', async () => {
+  await seed();
+  await expectError(`insert into public.rides (passenger_id, city_id, modal) values ('${P}', 1, 'car')`,
+    /bloqueada/);
+  await db.exec(`insert into public.rides (passenger_id, city_id, modal) values ('${P}', 4, 'car')`);
+});
+
+await test('parceiro de cidade bloqueada não fica online, mas pode ficar offline', async () => {
+  await seed();
+  // Cadastro e aprovação continuam valendo em cidade bloqueada.
+  await db.exec(`update public.profiles set kind = 'driver', city_id = 1, status = 'active' where id = '${X}'`);
+  await expectError(`insert into public.shift_events (partner_id, status) values ('${X}', 'online')`, /bloqueada/);
+  await db.exec(`insert into public.shift_events (partner_id, status) values ('${X}', 'offline')`);
+});
+
+await test('só admin ou ops libera cidade, com motivo auditado', async () => {
+  await seed();
+  await db.exec(`insert into auth.users (id) values ('${O}');
+                 insert into public.staff (user_id, role) values ('${O}', 'ops')`);
+
+  await asUser(P);
+  await expectError(`select public.set_city_active(1::smallint, true, 'teste')`, /admin ou ops/);
+  await asAdmin();
+  await asUser(S); // suporte não tem esse poder
+  await expectError(`select public.set_city_active(1::smallint, true, 'teste')`, /admin ou ops/);
+  await asAdmin();
+
+  await asUser(O);
+  await expectError(`select public.set_city_active(1::smallint, true, '  ')`, /exige motivo/);
+  await expectError(`select public.set_city_active(99::smallint, true, 'cidade inexistente')`, /não existe/);
+  await db.exec(`select public.set_city_active(1::smallint, true, 'liberação de Jacareí')`);
+  await asAdmin();
+
+  const [c] = await rows('select active from public.cities where id = 1');
+  if (!c.active) throw new Error('Jacareí não foi liberada');
+  const [log] = await rows(`select actor_id, reason from audit.log
+    where table_name = 'cities' and operation = 'UPDATE' and record_id = '1'`);
+  if (!log || log.actor_id !== O || log.reason !== 'liberação de Jacareí') {
+    throw new Error(`auditoria incompleta: ${JSON.stringify(log)}`);
+  }
+  await db.exec(`insert into public.rides (passenger_id, city_id, modal) values ('${P}', 1, 'car')`);
+});
+
+await test('bloquear de novo para a operação na hora', async () => {
+  await seed();
+  await db.exec(`insert into auth.users (id) values ('${O}');
+                 insert into public.staff (user_id, role) values ('${O}', 'admin')`);
+  await asUser(O);
+  await db.exec(`select public.set_city_active(4::smallint, false, 'pausa do piloto')`);
+  await asAdmin();
+  await expectError(`insert into public.rides (passenger_id, city_id, modal) values ('${P}', 4, 'car')`,
+    /bloqueada/);
+  await expectError(`insert into public.shift_events (partner_id, status) values ('${D}', 'online')`, /bloqueada/);
+});
+
+await test('visitante sem login não alcança o dispositivo de bloqueio', async () => {
+  await seed();
+  await asUser(null, 'anon');
+  await expectError(`select public.set_city_active(1::smallint, true, 'x')`, /permission denied/);
+});
+
+// ---------------------------------------------------------------------------
+// Cadastro do motorista (migration 20261122000200)
+// ---------------------------------------------------------------------------
+const CPF_OK = '52998224725';
+const CPF_OK_2 = '11144477735';
+
+async function fichaCompleta(uid, extra = '') {
+  await db.exec(`insert into public.driver_applications (partner_id, full_name, cpf, phone, city_id,
+      cnh_number, cnh_category, cnh_expires_on, cnh_paid_activity, cnh_file,
+      vehicle_plate, vehicle_model, vehicle_color, vehicle_year, crlv_file, background_file)
+    values ('${uid}', 'Maria Souza', '${CPF_OK}', '+5512991234567', 4,
+      '12345678901', 'B', current_date + 365, true, '${uid}/cnh.jpg',
+      'ABC1D23', 'Onix', 'Prata', 2021, '${uid}/crlv.pdf', '${uid}/antecedentes.pdf') ${extra}`);
+}
+
+async function equipe(role) {
+  await db.exec(`insert into auth.users (id) values ('${O}');
+                 insert into public.staff (user_id, role) values ('${O}', '${role}')`);
+}
+
+await test('cadastro: motorista cria a própria ficha e só ela aparece para ele', async () => {
+  await seed();
+  await asUser(X);
+  await db.exec(`insert into public.driver_applications (partner_id, full_name) values ('${X}', 'Maria Souza')`);
+  await expectError(`insert into public.driver_applications (partner_id) values ('${P}')`, /row-level security/);
+  await asAdmin();
+  await asUser(P);
+  const [{ n }] = await rows('select count(*)::int n from public.driver_applications');
+  if (n !== 0) throw new Error(`outro usuário viu ${n} fichas`);
+});
+
+await test('cadastro: CPF, placa, celular e pasta do documento são validados', async () => {
+  await seed();
+  await asUser(X);
+  await db.exec(`insert into public.driver_applications (partner_id) values ('${X}')`);
+  await expectError(`update public.driver_applications set cpf = '12345678900' where partner_id = '${X}'`, /cpf/);
+  await expectError(`update public.driver_applications set cpf = '11111111111' where partner_id = '${X}'`, /cpf/);
+  await db.exec(`update public.driver_applications set cpf = '${CPF_OK}' where partner_id = '${X}'`);
+  await expectError(`update public.driver_applications set vehicle_plate = 'AB-1234' where partner_id = '${X}'`, /plate/);
+  await db.exec(`update public.driver_applications set vehicle_plate = 'ABC1D23' where partner_id = '${X}'`);
+  await db.exec(`update public.driver_applications set vehicle_plate = 'ABC1234' where partner_id = '${X}'`);
+  await expectError(`update public.driver_applications set phone = '12991234567' where partner_id = '${X}'`, /phone/);
+  await expectError(`update public.driver_applications set cnh_file = '${P}/cnh.jpg' where partner_id = '${X}'`, /pasta/);
+});
+
+await test('cadastro: motorista não muda o status nem a análise direto', async () => {
+  await seed();
+  await asUser(X);
+  await db.exec(`insert into public.driver_applications (partner_id) values ('${X}')`);
+  await expectError(`update public.driver_applications set status = 'approved' where partner_id = '${X}'`, /permission denied/);
+  await expectError(`update public.driver_applications set reviewed_by = '${X}' where partner_id = '${X}'`, /permission denied/);
+});
+
+await test('cadastro: envio incompleto, sem EAR ou com CNH vencida é recusado', async () => {
+  await seed();
+  await asUser(X);
+  await db.exec(`insert into public.driver_applications (partner_id, full_name) values ('${X}', 'Maria Souza')`);
+  await expectError(`select public.submit_driver_application()`, /incompleto: CPF, celular, cidade, CNH, veículo, antecedentes/);
+  await asAdmin();
+  await db.exec(`delete from public.driver_applications where partner_id = '${X}'`);
+  await asUser(X);
+  await fichaCompleta(X);
+  await db.exec(`update public.driver_applications set cnh_paid_activity = false where partner_id = '${X}'`);
+  await expectError(`select public.submit_driver_application()`, /atividade remunerada/);
+  await db.exec(`update public.driver_applications set cnh_paid_activity = true, cnh_expires_on = current_date - 1
+    where partner_id = '${X}'`);
+  await expectError(`select public.submit_driver_application()`, /vencida/);
+});
+
+await test('cadastro: ficha enviada fica travada para o motorista', async () => {
+  await seed();
+  await asUser(X);
+  await fichaCompleta(X);
+  await db.exec(`select public.submit_driver_application()`);
+  const r = await db.query(`update public.driver_applications set full_name = 'Outro Nome' where partner_id = $1`, [X]);
+  if (r.affectedRows !== 0) throw new Error('editou ficha já enviada');
+  await expectError(`select public.submit_driver_application()`, /já foi enviada/);
+});
+
+await test('cadastro: recusa exige motivo e devolve a ficha para correção', async () => {
+  await seed();
+  await equipe('ops');
+  await asUser(X);
+  await fichaCompleta(X);
+  await db.exec(`select public.submit_driver_application()`);
+  await asAdmin();
+
+  await asUser(S); // suporte não analisa
+  await expectError(`select public.review_driver_application('${X}', false, 'x')`, /ops ou admin/);
+  await asAdmin();
+
+  await asUser(O);
+  await expectError(`select public.review_driver_application('${X}', false, '  ')`, /exige motivo/);
+  await db.exec(`select public.review_driver_application('${X}', false, 'Foto da CNH ilegível')`);
+  await asAdmin();
+
+  await asUser(X);
+  const [f] = await rows('select status, review_note from public.driver_applications');
+  if (f.status !== 'rejected' || f.review_note !== 'Foto da CNH ilegível') throw new Error(JSON.stringify(f));
+  await db.exec(`update public.driver_applications set cnh_file = '${X}/cnh-nova.jpg' where partner_id = '${X}'`);
+  const [g] = await rows('select status from public.driver_applications');
+  if (g.status !== 'draft') throw new Error(`depois de corrigir ficou ${g.status}`);
+  await db.exec(`select public.submit_driver_application()`);
+});
+
+await test('cadastro: aprovação ativa o motorista e é auditada sem expor dado pessoal', async () => {
+  await seed();
+  await equipe('admin');
+  await asUser(X);
+  await fichaCompleta(X);
+  await db.exec(`select public.submit_driver_application()`);
+  await asAdmin();
+  await asUser(O);
+  await db.exec(`select public.review_driver_application('${X}', true)`);
+  await asAdmin();
+
+  const [p] = await rows(`select kind, status, city_id, cpf, full_name, approved_at from public.profiles where id = $1`, [X]);
+  if (p.kind !== 'driver' || p.status !== 'active' || p.city_id !== 4 || p.cpf !== CPF_OK || !p.approved_at) {
+    throw new Error(JSON.stringify(p));
+  }
+  const logs = await rows(`select new_data ->> 'cpf' cpf, reason, actor_id from audit.log
+    where table_name = 'driver_applications' and record_id = $1 and operation = 'UPDATE'
+    order by id desc limit 1`, [X]);
+  if (!logs.length || logs[0].cpf !== '[dado pessoal]' || logs[0].actor_id !== O
+      || logs[0].reason !== 'cadastro de motorista aprovado') {
+    throw new Error(JSON.stringify(logs));
+  }
+});
+
+await test('cadastro: aprovação respeita a cota de motoristas da cidade', async () => {
+  await seed();
+  await equipe('ops');
+  await db.exec(`update public.cities set car_quota = 1 where id = 4`); // D já ocupa a vaga
+  await asUser(X);
+  await fichaCompleta(X);
+  await db.exec(`select public.submit_driver_application()`);
+  await asAdmin();
+  await asUser(O);
+  await expectError(`select public.review_driver_application('${X}', true)`, /cota/);
+});
+
+await test('cadastro: cidade bloqueada aceita cadastro; CPF e placa não se repetem', async () => {
+  await seed();
+  await asUser(X);
+  await fichaCompleta(X);
+  await db.exec(`update public.driver_applications set city_id = 1 where partner_id = '${X}'`); // Jacareí, bloqueada
+  await db.exec(`select public.submit_driver_application()`);
+  await asAdmin();
+  await asUser(P);
+  await expectError(`insert into public.driver_applications (partner_id, cpf) values ('${P}', '${CPF_OK}')`, /duplicate key/);
+  await expectError(`insert into public.driver_applications (partner_id, cpf, vehicle_plate)
+    values ('${P}', '${CPF_OK_2}', 'ABC1D23')`, /duplicate key/);
+});
+
+await test('cadastro: visitante sem login não alcança fichas nem funções', async () => {
+  await seed();
+  await asUser(null, 'anon');
+  await expectError(`select * from public.driver_applications`, /permission denied/);
+  await expectError(`select public.submit_driver_application()`, /permission denied/);
+  await expectError(`select public.review_driver_application('${X}', true)`, /permission denied/);
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

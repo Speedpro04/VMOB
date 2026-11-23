@@ -4,18 +4,18 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { supabase } from '../lib/supabase';
 
 export default function Codigo() {
-  const { telefone } = useLocalSearchParams<{ telefone?: string }>();
+  const { email } = useLocalSearchParams<{ email?: string }>();
 
-  // Sem telefone (link aberto direto), volta para o começo do acesso.
-  if (!telefone) return <Redirect href="/entrar" />;
+  // Sem e-mail (link aberto direto), volta para o começo do acesso.
+  if (!email) return <Redirect href="/entrar" />;
 
   return (
     <TelaCodigo
       cliente={supabase}
-      telefone={telefone}
+      email={email}
       tamanho={'motorista'}
       aoEntrar={() => router.replace('/inicio')}
-      aoTrocarNumero={() => router.back()}
+      aoTrocarEmail={() => (router.canGoBack() ? router.back() : router.replace('/entrar'))}
     />
   );
 }

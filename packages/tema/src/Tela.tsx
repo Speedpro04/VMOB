@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { limiteDeLargura, margemLateral, useModoTela } from './layout';
 import { tokens } from './tokens';
 
 type TelaProps = {
@@ -10,15 +11,19 @@ type TelaProps = {
   rodape?: ReactNode;
 };
 
-/** Fundo marinho, margem lateral de 16px e rodapé fixo para a ação principal. */
+/**
+ * Tela-base: fundo do app, margem lateral de 16, 24 ou 32px conforme o modo (celular, tablet ou
+ * computador), largura máxima de 1140px e rodapé fixo para a ação principal.
+ */
 export function Tela({ children, rodape }: TelaProps) {
+  const margem = { paddingHorizontal: margemLateral[useModoTela()] };
   return (
     <SafeAreaView style={styles.tela} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={styles.tela} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.conteudo, margem, limiteDeLargura]} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
-        {rodape ? <SafeAreaView edges={[]} style={styles.rodape}>{rodape}</SafeAreaView> : null}
+        {rodape ? <SafeAreaView edges={[]} style={[styles.rodape, margem, limiteDeLargura]}>{rodape}</SafeAreaView> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

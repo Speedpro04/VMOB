@@ -1,10 +1,10 @@
 {
-  "_nota": "Camada V Mob sobre a base Axos. So o que difere da base. Cores revistas em 12/11/2026 para seguir a logo oficial (brand/logos/vmob-logo-oficial.jpg); valores amostrados do JPEG. Em 22/11/2026 o fundador trocou o fundo do app para #2C2C54.",
+  "_nota": "Camada V Mob sobre a base Axos. So o que difere da base. Cores revistas em 12/11/2026 para seguir a logo oficial (brand/logos/vmob-logo-oficial.jpg); valores amostrados do JPEG. Em 22/11/2026 o fundador testou #2C2C54 e fixou o fundo do app em #091C40.",
   "color": {
     "brand-white":  { "value": "#FFFFFF", "uso": "V do wordmark e traco do carro na logo" },
     "brand-orange": { "value": "#D9500A", "uso": "MOB do wordmark; logo, marketing e areas grandes. Nao use como texto pequeno nem como fundo de botao com texto: 4,1:1 sobre o marinho" },
     "action":       { "value": "#FF751F", "uso": "acao principal no app (botao, rota, destaque); laranja mais claro que passa no AA sobre o marinho" },
-    "bg":           { "value": "#2C2C54", "uso": "fundo do app, definido pelo fundador em 22/11/2026. A logo JPEG traz o marinho #0A1B44 embutido e aparece como placa sobre este fundo" }
+    "bg":           { "value": "#091C40", "uso": "fundo do app, azul-marinho definido pelo fundador em 22/11/2026; praticamente o mesmo marinho da logo (#0A1B44)" }
   },
   "_pendente": [
     "surface, border e text-muted derivados do marinho (proposta em .claude/skills/axos-super-design/assets/v-mob.proposta.tokens.json)",

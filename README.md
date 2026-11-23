@@ -14,11 +14,11 @@ Repositorio do produto **VMob** (antigo Vale Car) — plataforma regional de mob
 | `packages/tema/` | Tokens da VMob (gerados do `axos-design` por `npm run tokens`), fontes Archivo e componentes base: `Texto`, `Botao`, `Campo`, `Aviso`, `Tela`, `Logo`, `ListaCidades`. |
 | `packages/supabase/` | Cliente Supabase dos apps (recusa outro projeto e a chave secreta), sessão, cidades e telefone. |
 | `packages/mapa/` | Mapa da Mapbox em estilo escuro (nativo e web) e busca de endereços restrita às sete cidades. |
-| `packages/acesso/` | Entrada por celular com código por SMS, comum aos dois apps. |
+| `packages/acesso/` | Entrada por e-mail com código (sem senha), comum aos dois apps. |
 | `supabase/` | Backend de dados da VMob: migrations versionadas (trilha de auditoria encadeada por hash, domínio com RLS e regras no banco) e testes em `supabase/tests/`. |
 | `docs/backend/controles-iso.md` | Como o backend atende a auditoria e o mapa de controles da ISO/IEC 27001, com o que falta para certificar. |
 | `docs/vmob-volta.md` | Proposta da funcionalidade que procura a corrida de volta do motorista entre cidades. |
-| `axos-design/` | Sistema de design da Axos extraído do `axos-design.zip`. Contém tokens, CSS, marca, produtos e templates, incluindo `products/v-mob/` com os ativos visuais da VMob (V branco `#FFFFFF`, laranja da logo `#D9500A`, laranja de ação `#FF751F`, fundo do app `#2C2C54`). A logo oficial fica em `axos-design/brand/logos/vmob-logo-oficial.jpg`. |
+| `axos-design/` | Sistema de design da Axos extraído do `axos-design.zip`. Contém tokens, CSS, marca, produtos e templates, incluindo `products/v-mob/` com os ativos visuais da VMob (V branco `#FFFFFF`, laranja da logo `#D9500A`, laranja de ação `#FF751F`, fundo do app `#091C40`). A logo oficial fica em `axos-design/brand/logos/vmob-logo-oficial.jpg`. |
 
 ## Rodar os apps
 
@@ -46,7 +46,7 @@ O mapa e a busca de endereços usam a Mapbox. Coloque o token **público** (`pk.
   --axos-color-brand-white: #FFFFFF;      /* V do wordmark */
   --axos-color-brand-orange: #D9500A;     /* MOB do wordmark; logo e áreas grandes */
   --axos-color-action: #FF751F;           /* ação principal no app (passa no AA) */
-  --axos-color-bg: #2C2C54;               /* fundo do app (22/11/2026) */
+  --axos-color-bg: #091C40;               /* fundo do app (22/11/2026) */
 }
 ```
 

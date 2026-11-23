@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#2C2C54",
+        "backgroundColor": "#091C40",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -31,10 +31,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "../../packages/tema/assets/vmob-logo-oficial.jpg",
+          "image": "../../packages/tema/assets/vmob-logo-oficial-transparente.png",
           "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#2C2C54"
+          "backgroundColor": "#091C40"
         }
       ],
       "@rnmapbox/maps",
@@ -46,7 +46,7 @@
       ]
     ],
     "scheme": "vmob",
-    "backgroundColor": "#2C2C54",
+    "backgroundColor": "#091C40",
     "experiments": {
       "typedRoutes": true
     }

@@ -12,15 +12,15 @@ export default function BoasVindas() {
   if (sessao) return <Redirect href="/inicio" />;
 
   return (
-    <Tela rodape={<Botao rotulo="Entrar com meu celular" onPress={() => router.push('/entrar')} />}>
+    <Tela rodape={<Botao rotulo="Entrar com meu e-mail" onPress={() => router.push('/entrar')} />}>
       <Logo style={{ alignSelf: 'center', marginTop: tokens.space.s8 }} />
 
       <View style={{ gap: tokens.space.s2 }}>
         <Texto variante="titleL" accessibilityRole="header">
-          Corrida com preço fechado no Vale do Paraíba
+          A mobilidade urbana do Vale do Paraíba
         </Texto>
         <Texto variante="bodyM" cor="textMuted">
-          Você vê o valor antes de confirmar e ele não muda no caminho.
+          Feita para quem vive e trabalha nas cidades do Vale.
         </Texto>
       </View>
 

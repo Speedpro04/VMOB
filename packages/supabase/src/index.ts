@@ -1,6 +1,18 @@
 export { criarCliente, PROJETO_VMOB } from './cliente';
 export { listarCidades, type Cidade } from './cidades';
+export { emailValido, normalizarEmail } from './email';
+export {
+  cpfValido,
+  dataParaIso,
+  formatarCpf,
+  formatarData,
+  isoParaData,
+  normalizarPlaca,
+  placaValida,
+  soDigitos,
+} from './documentos';
 export { mensagemDeErro } from './erros';
 export { useCidades } from './useCidades';
-export { celularValido, digitosTelefone, formatarTelefone, telefoneE164 } from './telefone';
 export { useSessao } from './useSessao';
+// Telefone não é mais usado para entrar; fica para o cadastro (contato na corrida).
+export { celularValido, digitosTelefone, formatarTelefone, telefoneE164 } from './telefone';

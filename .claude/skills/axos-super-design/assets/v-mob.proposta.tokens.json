@@ -1,16 +1,16 @@
 {
-  "_nota": "PROPOSTA para os itens pendentes de tokens/products/v-mob.tokens.json, refeita em 22/11/2026 para o fundo #2C2C54. A folha fica mais escura que o fundo porque uma folha mais clara derrubaria o laranja de acao abaixo de 4,5:1. Ainda sem aprovacao do fundador. Depois de aprovar, mova os valores para a camada do produto e rode node scripts/build-tokens.mjs.",
+  "_nota": "PROPOSTA para os itens pendentes de tokens/products/v-mob.tokens.json, para o fundo #091C40 (22/11/2026). Ainda sem aprovacao do fundador. Depois de aprovar, mova os valores para a camada do produto e rode node scripts/build-tokens.mjs.",
   "color": {
     "surface": {
-      "value": "#1C1C39",
-      "uso": "folhas e cards; mais escura que o fundo para manter o contraste do laranja de acao"
+      "value": "#172E66",
+      "uso": "cards e folhas sobre o fundo"
     },
     "surface-raised": {
-      "value": "#33335F",
+      "value": "#22407F",
       "uso": "elementos sobre uma folha: campos, chips, item selecionado"
     },
     "border": {
-      "value": "#4A4A7E",
+      "value": "#35528F",
       "uso": "divisores e bordas decorativas"
     },
     "border-strong": {

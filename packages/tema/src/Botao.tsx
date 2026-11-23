@@ -46,7 +46,12 @@ export function Botao({
         {carregando ? (
           <ActivityIndicator color={tokens.color[corTexto]} accessibilityLabel="Carregando" />
         ) : (
-          <Texto variante={tamanho === 'motorista' ? 'titleS' : 'labelM'} cor={corTexto}>
+          <Texto
+            variante={tamanho === 'motorista' ? 'titleS' : 'labelM'}
+            cor={corTexto}
+            // A ação principal usa 600, o teto de peso da marca, para o rótulo pesar sobre o laranja.
+            peso={acao ? 'semibold' : undefined}
+          >
             {rotulo}
           </Texto>
         )}

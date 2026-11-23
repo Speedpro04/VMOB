@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#2C2C54",
+        "backgroundColor": "#091C40",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -31,15 +31,22 @@
       [
         "expo-splash-screen",
         {
-          "image": "../../packages/tema/assets/vmob-logo-oficial.jpg",
+          "image": "../../packages/tema/assets/vmob-logo-oficial-transparente.png",
           "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#2C2C54"
+          "backgroundColor": "#091C40"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "A VMob usa a câmera para você fotografar a CNH e o documento do veículo no cadastro.",
+          "photosPermission": "A VMob acessa suas fotos para você enviar a CNH e o documento do veículo no cadastro."
         }
       ]
     ],
     "scheme": "vmob-driver",
-    "backgroundColor": "#2C2C54",
+    "backgroundColor": "#091C40",
     "experiments": {
       "typedRoutes": true
     }

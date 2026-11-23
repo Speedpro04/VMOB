@@ -6,7 +6,7 @@ Leia ao criar ou revisar qualquer tela da VMob. Os valores completos ficam em `a
 
 | Status | Tokens |
 |---|---|
-| Aprovado (nov/2026) | `brand-white #FFFFFF`, `brand-orange #D9500A`, `action #FF751F` (segue a logo oficial) e `bg #2C2C54` (escolhido pelo fundador em 22/11/2026) |
+| Aprovado (nov/2026) | `brand-white #FFFFFF`, `brand-orange #D9500A`, `action #FF751F` (segue a logo oficial) e `bg #091C40` (escolhido pelo fundador em 22/11/2026) |
 | Herdado da base Axos | `text #E8EEF5`, fontes, raio de 5px, espaços de 4 a 32px, pesos 400/500/600 |
 | **Proposta, sem aprovação** | Superfícies, bordas, `text-muted`, `on-brand`, estados do laranja, cores de status, escala de tipo, tamanhos de toque, tempos de movimento |
 
@@ -22,7 +22,7 @@ Contraste medido com `scripts/audit-contrast.mjs`.
 |---|---|---|---|
 | `text` | Sim | Sim | Sim |
 | `text-muted` | Sim | Sim | Sim |
-| `action` como texto | Sim | Sim | **Não**: 4,39:1, só ícone ou texto grande |
+| `action` como texto | Sim | Sim | **Não**: 3,71:1, só ícone ou texto grande |
 | `brand-orange` (laranja da logo) | Só logo, ícone, área grande | Só logo, ícone, área grande | **Não** |
 | `danger`, `success`, `warning`, `info` | Sim | Sim | Sim |
 
@@ -34,7 +34,7 @@ Contraste medido com `scripts/audit-contrast.mjs`.
 
 ```
 bg              mapa e fundo da tela
-surface         folha inferior, card, barra (mais escura que o fundo)
+surface         folha inferior, card, barra
 surface-raised  campo, chip, item selecionado dentro da folha
 ```
 

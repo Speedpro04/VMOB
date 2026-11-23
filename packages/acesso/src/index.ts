@@ -1,2 +1,2 @@
-export { TelaTelefone } from './TelaTelefone';
+export { TelaEmail } from './TelaEmail';
 export { TelaCodigo } from './TelaCodigo';

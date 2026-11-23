@@ -7,3 +7,14 @@ export { Aviso } from './Aviso';
 export { ListaCidades } from './ListaCidades';
 export { Logo } from './Logo';
 export { Tela } from './Tela';
+export {
+  INICIO_TABLET,
+  LARGURA_MAXIMA,
+  limiteDeLargura,
+  margemLateral,
+  modoDaLargura,
+  type ModoTela,
+  useModoTela,
+} from './layout';
+export { Opcoes } from './Opcoes';
+export { Marcar } from './Marcar';

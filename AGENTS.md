@@ -27,8 +27,8 @@ Regras para qualquer agente de IA (Claude, Codex, Cursor e outros) que trabalhe 
 ## Design
 
 - A fonte é `axos-design/tokens/` mais a skill `.claude/skills/axos-super-design/`. Não invente cor, fonte ou raio.
-- Logo oficial: `axos-design/brand/logos/vmob-logo-oficial.jpg`. Não redesenhe nem recolora.
-- Fundo `#2C2C54` (desde 22/11/2026; o marinho da logo, `#0A1B44`, segue no texto do botão, `on-brand`). Botões e rota usam `action #FF751F`, **não** o laranja da logo (`#D9500A`), que reprova no contraste AA.
+- Logo oficial: `axos-design/brand/logos/vmob-logo-oficial.jpg`. Nas telas, use `vmob-logo-oficial-transparente.png` (mesmo traço e cores, sem o fundo marinho; 22/11/2026). Não redesenhe nem recolora.
+- Fundo `#091C40` (desde 22/11/2026; o marinho da logo, `#0A1B44`, segue no texto do botão, `on-brand`). Botões e rota usam `action #FF751F`, **não** o laranja da logo (`#D9500A`), que reprova no contraste AA.
 - Depois de mudar tokens: `node axos-design/scripts/build-tokens.mjs` e `node .claude/skills/axos-super-design/scripts/audit-contrast.mjs --product v-mob --proposta`.
 - Dark mode único, Archivo, raio de 5px, sem emojis.
 

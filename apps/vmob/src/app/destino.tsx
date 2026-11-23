@@ -7,15 +7,17 @@ import {
   type Lugar,
   type Sugestao,
 } from '@vmob/mapa';
-import { Aviso, Botao, Campo, Texto, tokens } from '@vmob/tema';
+import { useCidades } from '@vmob/supabase';
+import { Aviso, Botao, Campo, limiteDeLargura, margemLateral, Texto, tokens, useModoTela } from '@vmob/tema';
 import { router } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, type TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { situacaoDoEmbarque } from '../lib/area';
 import { ID_MINHA_LOCALIZACAO, useCorrida } from '../lib/corrida';
-import { dentroDoVale } from '../lib/localizacao';
 import { MAPBOX_TOKEN } from '../lib/mapbox';
+import { supabase } from '../lib/supabase';
 
 type CampoAtivo = 'origem' | 'destino';
 
@@ -26,12 +28,21 @@ type EstadoBusca =
   | { tipo: 'erro'; mensagem: string };
 
 const MINIMO_LETRAS = 3;
+
+/** Volta ao mapa. Se a busca foi aberta direto pelo endereço, não há tela anterior. */
+function voltar() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/inicio');
+}
 const ESPERA_DIGITACAO_MS = 300;
 
 /** Busca de embarque e destino. Abre com o foco no destino. */
 export default function Destino() {
   const { origem, destino, definirOrigem, definirDestino } = useCorrida();
+  const { estado: estadoCidades } = useCidades(supabase);
+  const cidades = estadoCidades.tipo === 'pronto' ? estadoCidades.cidades : null;
   const sessao = useMemo(novaSessaoDeBusca, []);
+  const margem = margemLateral[useModoTela()];
   const refOrigem = useRef<ComponentRef<typeof TextInput>>(null);
   const refDestino = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -42,6 +53,8 @@ export default function Destino() {
   const [tentativa, setTentativa] = useState(0);
   const [escolhendo, setEscolhendo] = useState(false);
   const [erroEscolha, setErroEscolha] = useState<string | null>(null);
+  /** Embarque recusado porque a cidade está bloqueada ou fora da área: é aviso, não erro. */
+  const [avisoEmbarque, setAvisoEmbarque] = useState<string | null>(null);
 
   const texto = (ativo === 'origem' ? textoOrigem : textoDestino).trim();
   const temToken = tokenValido(MAPBOX_TOKEN);
@@ -75,13 +88,15 @@ export default function Destino() {
 
   function aplicar(lugar: Lugar) {
     if (ativo === 'origem') {
-      if (!dentroDoVale(lugar.coordenada)) {
-        setErroEscolha('Esse embarque fica fora da área da VMob. Escolha um ponto nas cidades atendidas.');
+      // O destino pode ser em cidade vizinha; o embarque precisa estar numa cidade liberada.
+      const situacao = situacaoDoEmbarque(lugar, cidades);
+      if (situacao.tipo === 'bloqueado') {
+        setAvisoEmbarque(situacao.mensagem);
         return;
       }
       definirOrigem(lugar);
       setTextoOrigem(lugar.nome);
-      if (destino) router.back();
+      if (destino) voltar();
       else {
         setAtivo('destino');
         refDestino.current?.focus();
@@ -89,7 +104,7 @@ export default function Destino() {
     } else {
       definirDestino(lugar);
       setTextoDestino(lugar.nome);
-      if (origem) router.back();
+      if (origem) voltar();
       else {
         setAtivo('origem');
         refOrigem.current?.focus();
@@ -113,14 +128,15 @@ export default function Destino() {
 
   return (
     <SafeAreaView style={styles.tela} edges={['top', 'bottom']}>
-      <View style={styles.cabecalho}>
+      <View style={[styles.coluna, limiteDeLargura]}>
+      <View style={[styles.cabecalho, { paddingHorizontal: margem }]}>
         <Texto variante="titleL" accessibilityRole="header">
           Para onde?
         </Texto>
-        <Botao variante="secundario" rotulo="Fechar" onPress={() => router.back()} />
+        <Botao variante="secundario" rotulo="Fechar" onPress={() => voltar()} />
       </View>
 
-      <View style={styles.campos}>
+      <View style={[styles.campos, { paddingHorizontal: margem }]}>
         <Campo
           ref={refOrigem}
           rotulo="Embarque"
@@ -129,6 +145,7 @@ export default function Destino() {
           onChangeText={(t) => {
             setTextoOrigem(t);
             setErroEscolha(null);
+            setAvisoEmbarque(null);
           }}
           onFocus={() => setAtivo('origem')}
           selectTextOnFocus
@@ -143,6 +160,7 @@ export default function Destino() {
           onChangeText={(t) => {
             setTextoDestino(t);
             setErroEscolha(null);
+            setAvisoEmbarque(null);
           }}
           onFocus={() => setAtivo('destino')}
           autoFocus
@@ -151,7 +169,8 @@ export default function Destino() {
         />
       </View>
 
-      <ScrollView contentContainerStyle={styles.resultados} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.resultados, { paddingHorizontal: margem }]} keyboardShouldPersistTaps="handled">
+        {avisoEmbarque ? <Aviso tipo="info" mensagem={avisoEmbarque} /> : null}
         {erroEscolha ? <Aviso tipo="erro" mensagem={erroEscolha} /> : null}
         {!temToken ? (
           <Aviso tipo="info" mensagem="A busca de endereços ainda não está configurada (falta o token da Mapbox)." />
@@ -165,6 +184,7 @@ export default function Destino() {
           />
         )}
       </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -241,6 +261,9 @@ const styles = StyleSheet.create({
   tela: {
     flex: 1,
     backgroundColor: tokens.color.bg,
+  },
+  coluna: {
+    flex: 1,
   },
   cabecalho: {
     flexDirection: 'row',

@@ -66,7 +66,7 @@ Regras que afetam a interface:
 | 10 h online | Push informativo com o tempo restante |
 | 11h30 | Alerta de prioridade alta: concluir a última corrida |
 | 12 h | Offline automático, sem novos aceites |
-| Descanso | Contagem das 8 h contínuas; o botão Ficar Online volta só no fim |
+| Descanso | Contagem das 11 h contínuas; o botão Ficar Online volta só no fim |
 | 5º dia seguido | Alerta visual para programar a folga |
 | 6 dias seguidos | Botão Online travado por 24 h, com contagem |
 
@@ -138,7 +138,7 @@ Não invente valor para estes itens. Sinalize na entrega:
 - Se o passageiro de moto aparece na mesma tela do carro.
 - Tarifa da Corporation.
 - Reembolso de trecho não realizado no encerramento parcial.
-- Conflito na jornada: com janela móvel de 24 h, 8 h de descanso não liberam 12 h novas. A tela de descanso depende dessa decisão.
+- Conflito na jornada: com janela móvel de 24 h, 11 h de descanso ainda não liberam 12 h novas (falta 1 h). A tela de descanso depende dessa decisão.
 - O que acontece quando as 12 h estouram no meio da corrida. Terminar a corrida é só sugestão do PRD; a tela não deve prometer isso.
 - Se o alerta de 11h30 respeita o modo silencioso do telefone, e o tempo limite para considerar o motorista desconectado.
 - Quando liberar o botão "Concluir corrida". Recomendação: só perto do destino, para evitar toque acidental em movimento.

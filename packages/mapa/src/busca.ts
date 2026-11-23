@@ -20,6 +20,8 @@ export type Lugar = {
   nome: string;
   detalhe: string;
   coordenada: Coordenada;
+  /** Município do lugar, como a Mapbox informa (ex.: "Taubaté"). */
+  cidade?: string;
 };
 
 /** Identificador de sessão de busca. Não precisa ser criptográfico. */
@@ -72,7 +74,8 @@ export async function enderecoDe(ponto: Coordenada, token: string, sinal?: Abort
 }
 
 function primeiroLugar(corpo: Record<string, unknown>): Lugar | null {
-  const f = (corpo.features as Array<{ geometry?: { coordinates?: number[] }; properties?: Record<string, string> }>)?.[0];
+  type Propriedades = Record<string, string | undefined> & { context?: { place?: { name?: string } } };
+  const f = (corpo.features as Array<{ geometry?: { coordinates?: number[] }; properties?: Propriedades }>)?.[0];
   const c = f?.geometry?.coordinates;
   if (!f || !c || c.length < 2) return null;
   const p = f.properties ?? {};
@@ -81,6 +84,7 @@ function primeiroLugar(corpo: Record<string, unknown>): Lugar | null {
     nome: p.name ?? p.full_address ?? 'Local no mapa',
     detalhe: p.full_address ?? p.place_formatted ?? '',
     coordenada: [c[0], c[1]],
+    cidade: p.context?.place?.name,
   };
 }
 

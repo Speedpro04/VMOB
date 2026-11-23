@@ -1,15 +1,15 @@
-import { TelaTelefone } from '@vmob/acesso';
+import { TelaEmail } from '@vmob/acesso';
 import { router } from 'expo-router';
 
 import { supabase } from '../lib/supabase';
 
 export default function Entrar() {
   return (
-    <TelaTelefone
+    <TelaEmail
       cliente={supabase}
-      titulo="Entre com seu celular de motorista"
+      titulo="Entre com seu e-mail de motorista"
       tamanho={'motorista'}
-      aoEnviarCodigo={(telefone) => router.push({ pathname: '/codigo', params: { telefone } })}
+      aoEnviarCodigo={(email) => router.push({ pathname: '/codigo', params: { email } })}
     />
   );
 }

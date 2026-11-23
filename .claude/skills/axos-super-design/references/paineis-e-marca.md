@@ -33,7 +33,7 @@ Para o painel da VMob, os indicadores do PRD (capítulo 13.2) são o ponto de pa
 
 **Logo oficial da VMob (definida em 12/11/2026):** `axos-design/brand/logos/vmob-logo-oficial.jpg`. Silhueta de carro hatch em traço branco envolvendo o wordmark: "V" em branco e "MOB" em laranja, ambos em sans-serif bold geométrica, sobre azul-marinho. Abaixo, a linha "Vale Mobilidade Urbana" em branco, entre um traço branco à esquerda e um traço laranja à direita. Use esse arquivo como está; não redesenhe, não recolora e não troque a fonte do logo.
 
-Desde 12/11/2026 os tokens da VMob seguem a logo: marinho `#0A1B44` (fundo da imagem; desde 22/11/2026 o fundo do app é `#2C2C54`), `brand-white #FFFFFF` (V) e `brand-orange #D9500A` (MOB), amostrados do JPEG. A ação no app usa `action #FF751F`, porque o laranja da logo reprova no AA para texto e botão (veja `vmob-tokens.md`). A paleta antiga (V `#DADADA`, fundo verde-petróleo `#032834`) foi aposentada. Falta uma versão vetorial (SVG) e uma versão sobre fundo claro; peça ao dono da marca antes de produzir peça final que precise delas.
+Desde 12/11/2026 os tokens da VMob seguem a logo: marinho `#0A1B44` (fundo da imagem; desde 22/11/2026 o fundo do app é `#091C40`), `brand-white #FFFFFF` (V) e `brand-orange #D9500A` (MOB), amostrados do JPEG. A ação no app usa `action #FF751F`, porque o laranja da logo reprova no AA para texto e botão (veja `vmob-tokens.md`). A paleta antiga (V `#DADADA`, fundo verde-petróleo `#032834`) foi aposentada. Falta uma versão vetorial (SVG) e uma versão sobre fundo claro; peça ao dono da marca antes de produzir peça final que precise delas.
 
 O slogan de campanha continua "O Vale em movimento!". "Vale Mobilidade Urbana" é o descritor que faz parte do logo.
 

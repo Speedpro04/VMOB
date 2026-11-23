@@ -23,11 +23,13 @@ export type TextoProps = TextProps & {
   cor?: Cor;
   /** Numerais tabulares, para dinheiro, distância e tempo. */
   tabular?: boolean;
+  /** Troca o peso padrão da variante. O teto da marca é 600 (`semibold`). */
+  peso?: Peso;
 };
 
-export function estiloTexto(variante: Variante, cor: Cor = 'text', tabular = false): TextStyle {
+export function estiloTexto(variante: Variante, cor: Cor = 'text', tabular = false, peso?: Peso): TextStyle {
   return {
-    fontFamily: familiaPorPeso[pesoPorVariante[variante]],
+    fontFamily: familiaPorPeso[peso ?? pesoPorVariante[variante]],
     fontSize: tokens.fontSize[variante],
     lineHeight: tokens.lineHeight[variante],
     color: tokens.color[cor],
@@ -35,6 +37,6 @@ export function estiloTexto(variante: Variante, cor: Cor = 'text', tabular = fal
   };
 }
 
-export function Texto({ variante = 'bodyM', cor = 'text', tabular = false, style, ...props }: TextoProps) {
-  return <Text {...props} style={[estiloTexto(variante, cor, tabular), style]} />;
+export function Texto({ variante = 'bodyM', cor = 'text', tabular = false, peso, style, ...props }: TextoProps) {
+  return <Text {...props} style={[estiloTexto(variante, cor, tabular, peso), style]} />;
 }

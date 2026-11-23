@@ -49,7 +49,7 @@ A VMob (antigo Vale Car) é uma plataforma regional de mobilidade e logística p
 | Tarifa do carro | km: R$ 1,75 pico, R$ 1,60 fraco, R$ 1,85 madrugada; minuto R$ 0,35 (R$ 0,85 na chuva) |
 | Tarifa dinâmica | o km de R$ 1,60 sobe para R$ 1,75 quando a densidade de chamadas da região passa do limite crítico; parâmetros próprios por cidade |
 | Tarifa da moto | passageiro: mesmas faixas de km do carro; entrega: R$ 1,60/km fixo; minuto R$ 0,30 (R$ 0,50 na chuva) |
-| Jornada | máximo de 12 h online em 24 h; descanso de 8 h; 6 dias seguidos e 24 h de folga obrigatória |
+| Jornada | máximo de 12 h online em 24 h; descanso de 11 h; 6 dias seguidos e 24 h de folga obrigatória |
 | Formalização | parceiro entra como CPF e tem 365 dias para virar MEI; depois, sem CNPJ, perde saque e novas corridas |
 | Piloto | Taubaté, só carro, 120 motoristas cadastrados (cerca de 100 online por dia) |
 | Meta e teto | meta de 1.800 motoristas e 400 motociclistas; teto de 2.000 e 500, imposto no banco de dados |
@@ -384,7 +384,7 @@ Conta como tempo de volante qualquer período nos status Online ou Em Corrida. O
 | 10 horas | Push informativo | Mostra o tempo restante e recomenda planejar o fim da jornada |
 | 11h30 | Alerta preventivo de prioridade alta | Orienta concluir a última corrida em andamento |
 | 12 horas | Logout automático e status Offline | Sem novos aceites |
-| Liberação | 8 horas contínuas de descanso | O botão Ficar Online só volta depois do intervalo ininterrupto |
+| Liberação | 11 horas contínuas de descanso | O botão Ficar Online só volta depois do intervalo ininterrupto |
 
 ### 5.2 Limite semanal
 
@@ -397,7 +397,7 @@ Conta como tempo de volante qualquer período nos status Online ou Em Corrida. O
 
 | Parâmetro | Limite | Ação do sistema | Condição de liberação |
 |---|---|---|---|
-| Jornada diária | 12 h acumuladas em 24 h | Logout forçado e status Offline | 8 h contínuas de descanso |
+| Jornada diária | 12 h acumuladas em 24 h | Logout forçado e status Offline | 11 h contínuas de descanso |
 | Alerta 1 | 10 h online | Push informativo | Não se aplica |
 | Alerta 2 | 11h30 online | Alerta de encerramento | Concluir a corrida atual |
 | Ciclo semanal | 6 dias consecutivos | Trava temporária do botão Online | 24 h contínuas de descanso |
@@ -408,15 +408,15 @@ Conta como tempo de volante qualquer período nos status Online ou Em Corrida. O
 - Janela móvel: a cada checagem, somam-se os intervalos online das últimas 24 horas.
 - Falha de conexão: se o app perder conexão, o último status conhecido vale até o servidor detectar a queda (tempo limite a definir).
 
-> **SUGESTÃO.** Quando as 12 horas estourarem no meio de uma corrida, finalizar a corrida em andamento e só então bloquear novos aceites, para nunca deixar um passageiro na rua. Quanto ao descanso de 8 horas, sugiro que só conte tempo contínuo offline, sem somar intervalos curtos.
+> **SUGESTÃO.** Quando as 12 horas estourarem no meio de uma corrida, finalizar a corrida em andamento e só então bloquear novos aceites, para nunca deixar um passageiro na rua. Quanto ao descanso de 11 horas, sugiro que só conte tempo contínuo offline, sem somar intervalos curtos.
 
 > **EM ABERTO.** Falta definir o tempo limite para considerar um motorista desconectado, e se um alerta de 11h30 deve respeitar o silêncio de notificações do telefone.
 
-> **EM ABERTO.** A janela móvel e o descanso de 8 horas não fecham. Depois de 12 horas seguidas e 8 de descanso, a soma das últimas 24 horas ainda é de 12 horas, então o descanso real seria de 12 horas. Se as 8 horas zerassem o contador, daria para rodar 16 horas em 24. Sugestão: manter as duas regras e mostrar ao parceiro o horário exato de liberação, informado pelo servidor.
+> **EM ABERTO.** A janela móvel e o descanso de 11 horas ainda não fecham por completo. Depois de 12 horas seguidas e 11 de descanso, a soma das últimas 24 horas ainda é de 12 horas, então o descanso real seria de 12 horas. Se as 11 horas zerassem o contador, daria para rodar 13 horas em 24. Sugestão: manter as duas regras e mostrar ao parceiro o horário exato de liberação, informado pelo servidor.
 
 ### 5.5 Contexto regulatório
 
-O projeto de regulamentação do trabalho por aplicativo é o PLP 152/2025, na Câmara dos Deputados. Segundo as fontes consultadas em novembro de 2026, a última movimentação localizada é de abril de 2026: a votação na comissão especial foi cancelada, e o substitutivo daquele momento tirou o limite de 12 horas e o botão de pânico obrigatório previstos antes. No STF, o Tema 1.291, sobre vínculo de emprego de motoristas de aplicativo, seguia sem julgamento em outubro de 2026. As principais plataformas já limitam o tempo online em 12 horas, com descanso menor. O descanso de 8 horas da VMob é mais rigoroso, o que reforça o posicionamento de segurança, mas deve ser comunicado com cuidado para não ser visto como perda de renda. Acompanhe o texto final da lei e a decisão do STF: se eles mudarem o cenário, esta seção precisa ser revisada.
+O projeto de regulamentação do trabalho por aplicativo é o PLP 152/2025, na Câmara dos Deputados. Segundo as fontes consultadas em novembro de 2026, a última movimentação localizada é de abril de 2026: a votação na comissão especial foi cancelada, e o substitutivo daquele momento tirou o limite de 12 horas e o botão de pânico obrigatório previstos antes. No STF, o Tema 1.291, sobre vínculo de emprego de motoristas de aplicativo, seguia sem julgamento em outubro de 2026. As principais plataformas já limitam o tempo online em 12 horas, com descanso menor. O descanso de 11 horas da VMob (definido em 22/11/2026) é mais rigoroso e tem a mesma duração do intervalo mínimo entre jornadas da CLT (art. 66), usado aqui só como referência, já que o parceiro não é empregado, o que reforça o posicionamento de segurança, mas deve ser comunicado com cuidado para não ser visto como perda de renda. Acompanhe o texto final da lei e a decisão do STF: se eles mudarem o cenário, esta seção precisa ser revisada.
 
 ## 6. Formalização fiscal dos parceiros (MEI)
 
@@ -658,7 +658,7 @@ O fundador ainda não definiu como cobrar. O quadro abaixo compara as três form
 | Matching | Parear corrida e motorista na cidade de origem, respeitando bloqueios, status e jornada |
 | Tarifa | Calcular preço fechado por modal, faixa de horário, chuva, paradas e espera |
 | Tarifa dinâmica | Medir a densidade de chamadas por célula e cidade, aplicar o gatilho com sustentação e registrar o motivo |
-| Jornada | Controlar tempo online, descanso de 8 horas e ciclo semanal |
+| Jornada | Controlar tempo online, descanso de 11 horas e ciclo semanal |
 | Fiscal | Prazos de formalização, validação de CNPJ MEI, bloqueio de corridas e aviso ao VMob Pay para o bloqueio de saque |
 | Avaliação e governança | Notas, tags, bloqueios e gatilhos de reciclagem |
 | Integração com o VMob Pay | Enviar o valor de cada corrida, receber o estado do pagamento e mostrar saldo e repasses. Split, saques, fundo de 5% e premiação ficam no VMob Pay |
@@ -764,7 +764,7 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 | 7 | Premiação: periodicidade, proporcional e critério de lucro | 3 e 9 | Meses completos; pagar só do saldo acima da reserva |
 | 8 | Orçamento por categoria e reserva mínima do fundo | 9 | Criar antes do lançamento |
 | 9 | Uso de parte da reserva para custos iniciais da empresa | 9 | Descartar, porque o fundo é anunciado como proteção dos parceiros; se adotado, regra escrita e transparente |
-| 10 | Regras de borda da jornada (corrida em andamento, descanso fracionado, desconexão) e conflito entre a janela móvel e o descanso de 8 horas | 5 | Terminar a corrida e depois bloquear; mostrar o horário exato de liberação |
+| 10 | Regras de borda da jornada (corrida em andamento, descanso fracionado, desconexão) e conflito entre a janela móvel e o descanso de 11 horas | 5 | Terminar a corrida e depois bloquear; mostrar o horário exato de liberação |
 | 11 | Janela da média de notas, mínimo de avaliações, reincidência e contestação | 8 | 100 corridas ou 90 dias; mínimo de 20 |
 | 12 | Parceiro de guincho e regras de elegibilidade | 9 | Cotar na região |
 | 13 | Segurança e regulação do passageiro de moto, e posição no app | 10 | Validação jurídica por cidade |
@@ -823,7 +823,10 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 | Foco da Corporation | Voltada ao Litoral Norte | Novo foco em aberto (7/11/2026) |
 | Aquisição de passageiros | Não tratada | Anúncios em redes sociais, cartazes em pontos de ônibus e, talvez, rádio; corrida pelo preço estipulado, sem desconto de lançamento (8/11/2026) |
 | Logo e cores | V cinza claro e Mob laranja sobre verde-petróleo, sem arquivo de logo | Logo oficial em `axos-design/brand/logos/vmob-logo-oficial.jpg`; fundo azul-marinho `#0A1B44`, laranja da logo `#D9500A` e laranja de ação `#FF751F` no app, por contraste (12/11/2026) |
-| Fundo do app | Azul-marinho da logo, `#0A1B44` | `#2C2C54`, escolhido pelo fundador. A logo JPEG traz o marinho embutido e aparece como placa; falta uma versão com fundo transparente (22/11/2026) |
+| Fundo do app | Azul-marinho da logo, `#0A1B44` | `#091C40`, escolhido pelo fundador depois de testar `#2C2C54`; é quase o marinho da logo (22/11/2026) |
+| Cidades no sistema | Só Taubaté ativa, sem forma de liberar as outras | As sete cidades ficam prontas no sistema. A equipe (papel admin ou ops) libera ou bloqueia cada uma por um dispositivo interno (`public.set_city_active`), com motivo obrigatório na auditoria. Em cidade bloqueada o servidor recusa nova corrida e parceiro online; cadastro e aprovação de parceiros continuam. No piloto, só Taubaté liberada (22/11/2026) |
+| Login no app | Não definido (o primeiro protótipo usava código por SMS) | E-mail com código de uso único, sem senha. SMS e WhatsApp descartados por custo e por exigirem provedor pago. O celular fica para o cadastro, como contato na corrida. Antes do piloto, ligar um serviço de envio de e-mail próprio no Supabase (22/11/2026) |
+| Descanso da jornada | 8 h contínuas depois das 12 h online | 11 h contínuas; o ciclo de 6 dias seguidos com 24 h de folga continua (22/11/2026) |
 | Backend | Supabase sem schema | Backend auditável para futura ISO/IEC 27001 e 27701: trilha somente inclusão com selo SHA-256, RLS e regras no banco, aplicado no projeto `perrnmuiqrgcsomsebzx` (12/11/2026) |
 | Projeto Supabase | `ygijmtzipvsvdcbvurhg`, não reconhecido pelo fundador | Projeto novo, exclusivo da VMob: `perrnmuiqrgcsomsebzx` (12/11/2026) |
 | Escopo dos repositórios | Design system com vários produtos da Axos | Só VMob e VMob Pay nos documentos e repositórios; a Solara segue como IA embutida na VMob (12/11/2026) |

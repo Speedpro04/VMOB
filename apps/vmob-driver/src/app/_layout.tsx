@@ -5,6 +5,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { FichaProvider } from '../lib/ficha';
+
 void SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
@@ -17,7 +19,7 @@ export default function Layout() {
   if (!carregou && !erro) return null;
 
   return (
-    <>
+    <FichaProvider>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -26,6 +28,6 @@ export default function Layout() {
           animation: 'slide_from_right',
         }}
       />
-    </>
+    </FichaProvider>
   );
 }

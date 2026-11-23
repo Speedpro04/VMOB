@@ -16,3 +16,5 @@ export { useCidades } from './useCidades';
 export { useSessao } from './useSessao';
 // Telefone não é mais usado para entrar; fica para o cadastro (contato na corrida).
 export { celularValido, digitosTelefone, formatarTelefone, telefoneE164 } from './telefone';
+export { enderecoDeRetorno } from './retorno';
+export { formatarDuracao, formatarHora, formatarHorario, formatarReais } from './formatos';

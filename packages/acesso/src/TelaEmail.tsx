@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { emailValido, mensagemDeErro, normalizarEmail } from '@vmob/supabase';
+import { emailValido, enderecoDeRetorno, mensagemDeErro, normalizarEmail } from '@vmob/supabase';
 import { Aviso, Botao, Campo, Tela, Texto, tokens } from '@vmob/tema';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -28,7 +28,10 @@ export function TelaEmail({ cliente, titulo, tamanho = 'padrao', aoEnviarCodigo 
     setEnviando(true);
     setErroEnvio(null);
     const destino = normalizarEmail(email);
-    const { error } = await cliente.auth.signInWithOtp({ email: destino, options: { shouldCreateUser: true } });
+    const { error } = await cliente.auth.signInWithOtp({
+      email: destino,
+      options: { shouldCreateUser: true, emailRedirectTo: enderecoDeRetorno() },
+    });
     setEnviando(false);
     if (error) {
       setErroEnvio(mensagemDeErro(error));

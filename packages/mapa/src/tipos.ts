@@ -9,6 +9,8 @@ export type MapaProps = {
   centro: Coordenada;
   origem?: Coordenada | null;
   destino?: Coordenada | null;
+  /** Desenho da rota entre o embarque e o destino. */
+  rota?: Coordenada[] | null;
   /** Mostra o ponto azul da localização da pessoa. */
   mostrarLocalizacao?: boolean;
   /** Espaço que a folha inferior ocupa, para a câmera não esconder os marcadores atrás dela. */

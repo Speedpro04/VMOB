@@ -30,7 +30,9 @@ export function criarCliente(url: string | undefined, chave: string | undefined)
       storage: Platform.OS === 'web' ? undefined : AsyncStorage,
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: false,
+      // No web, o link de acesso do e-mail volta para o app com a sessão no endereço.
+      // O modelo de e-mail padrão do Supabase manda link, não código (plano gratuito).
+      detectSessionInUrl: Platform.OS === 'web',
     },
   });
 

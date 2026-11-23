@@ -68,7 +68,19 @@
 
     botoes.forEach((b) => b.addEventListener('click', () => mostrar(b.dataset.ver)));
     addEventListener('resize', ajustar);
-    mostrar(new URLSearchParams(location.search).get('ver') || localStorage.getItem('ver') || 'passageiro');
+    // O link de acesso do e-mail volta para cá com a sessão depois do #. Ela é repassada
+    // ao app que está na tela, que entra na conta e guarda a sessão.
+    if (location.hash.includes('access_token') || location.hash.includes('error')) {
+      const alvo = localStorage.getItem('ver') === 'motorista' ? 'motorista' : 'passageiro';
+      const quadro = figuras[alvo].querySelector('iframe');
+      quadro.src = quadro.src.split('#')[0] + location.hash;
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    // Com ?ver= no endereço, a página mostra só aquele app, sem os botões de troca.
+    const fixo = new URLSearchParams(location.search).get('ver');
+    if (fixo) document.querySelector('nav').hidden = true;
+    mostrar(fixo || localStorage.getItem('ver') || 'passageiro');
   </script>
 </body>
 </html>

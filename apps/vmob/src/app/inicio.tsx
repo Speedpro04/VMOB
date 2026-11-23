@@ -1,21 +1,29 @@
 import { CENTRO_TAUBATE, enderecoDe, Mapa } from '@vmob/mapa';
-import { useCidades, useSessao } from '@vmob/supabase';
+import { formatarReais, useCidades, useSessao } from '@vmob/supabase';
 import { Aviso, Botao, Cabecalho, limiteDeLargura, margemLateral, Texto, tokens, useModoTela, usePaleta } from '@vmob/tema';
-import { Redirect, router } from 'expo-router';
+import { type Href, Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { situacaoDoEmbarque } from '../lib/area';
+import { avaliacoesAdiadas } from '../lib/acompanhamento';
+import { mensagemDaCotacao, NOME_DA_FAIXA, useCotacao } from '../lib/cotacao';
 import { ID_MINHA_LOCALIZACAO, useCorrida } from '../lib/corrida';
 import { type EstadoLocalizacao, useLocalizacao } from '../lib/localizacao';
 import { MAPBOX_TOKEN } from '../lib/mapbox';
+import { perfilCompleto, usePerfil } from '../lib/perfil';
 import { supabase } from '../lib/supabase';
 
 /** Início do passageiro: o mapa ocupa a tela e a folha de baixo pergunta para onde ir. */
 export default function Inicio() {
   const sessao = useSessao(supabase);
-  const margem = margemLateral[useModoTela()];
+  const { perfil } = usePerfil();
+  const modo = useModoTela();
+  const margem = margemLateral[modo];
+  // No tablet e no computador o mapa fica com a mesma margem da folha, alinhado à busca.
+  // No celular ele vai de ponta a ponta, como nos apps de mobilidade.
+  const mapaAlinhado = modo === 'celular' ? null : { marginHorizontal: margem, marginTop: tokens.space.s4, borderRadius: tokens.radius.bloco, overflow: 'hidden' as const };
   const p = usePaleta();
   const { estado: localizacao, tentarDeNovo } = useLocalizacao();
   const { origem, destino, definirOrigem, definirDestino } = useCorrida();
@@ -23,6 +31,50 @@ export default function Inicio() {
   const cidades = estadoCidades.tipo === 'pronto' ? estadoCidades.cidades : null;
   /** Motivo de a localização não servir de embarque (cidade bloqueada ou fora da área). */
   const [recusaLocalizacao, setRecusaLocalizacao] = useState<string | null>(null);
+  const { estado: cotacao, tentarDeNovo: cotarDeNovo } = useCotacao(origem, destino);
+  const [pedindo, setPedindo] = useState(false);
+  const [erroPedido, setErroPedido] = useState<string | null>(null);
+  /** Corrida em andamento (ou a última sem avaliação): o app volta direto para ela. */
+  const [corridaAtual, setCorridaAtual] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!sessao) return;
+    let ativo = true;
+    supabase.rpc('minha_corrida_atual').then(({ data }) => {
+      if (ativo) setCorridaAtual((data as string | null) ?? null);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [sessao]);
+
+  async function confirmarCorrida() {
+    if (!origem || !destino || cotacao.tipo !== 'pronto') return;
+    if (!origem.cidade) {
+      setErroPedido('Não identificamos a cidade do embarque. Digite o endereço de embarque na busca.');
+      return;
+    }
+    setPedindo(true);
+    setErroPedido(null);
+    const { data, error } = await supabase.rpc('pedir_corrida', {
+      p_origem_lat: origem.coordenada[1],
+      p_origem_lng: origem.coordenada[0],
+      p_origem_label: rotuloDoLugar(origem),
+      p_destino_lat: destino.coordenada[1],
+      p_destino_lng: destino.coordenada[0],
+      p_destino_label: rotuloDoLugar(destino),
+      p_km: cotacao.rota.km,
+      p_min: cotacao.rota.min,
+      p_cidade: origem.cidade,
+    });
+    setPedindo(false);
+    if (error) {
+      setErroPedido(mensagemDaCotacao(error));
+      return;
+    }
+    definirDestino(null);
+    router.replace({ pathname: '/corrida', params: { id: data as string } } as unknown as Href);
+  }
 
   // Com a localização em mãos, ela vira o embarque, a menos que a pessoa já tenha escolhido outro.
   useEffect(() => {
@@ -64,17 +116,21 @@ export default function Inicio() {
 
   if (sessao === undefined) return null;
   if (sessao === null) return <Redirect href="/" />;
+  // Primeiro acesso: nome e celular antes de pedir corrida.
+  if (perfil !== undefined && !perfilCompleto(perfil)) return <Redirect href="/cadastro" />;
+  if (corridaAtual && !avaliacoesAdiadas.has(corridaAtual)) return <Redirect href={{ pathname: '/corrida', params: { id: corridaAtual } } as unknown as Href} />;
 
   return (
     <View style={[styles.tela, { backgroundColor: p.fundo }]}>
       <Cabecalho />
       <View style={[styles.coluna, limiteDeLargura]}>
-      <View style={styles.areaMapa}>
+      <View style={[styles.areaMapa, mapaAlinhado]}>
         <Mapa
           token={MAPBOX_TOKEN}
           centro={origem?.coordenada ?? CENTRO_TAUBATE}
           origem={origem?.coordenada}
           destino={destino?.coordenada}
+          rota={cotacao.tipo === 'pronto' ? cotacao.rota.linha : null}
           mostrarLocalizacao={localizacao.tipo === 'ok'}
         />
       </View>
@@ -96,18 +152,25 @@ export default function Inicio() {
           <View style={styles.bloco}>
             <Trecho rotulo="Embarque" nome={origem?.nome ?? 'Escolha o embarque'} detalhe={origem?.detalhe} />
             <Trecho rotulo="Destino" nome={destino.nome} detalhe={destino.detalhe} />
-            {/* Próxima etapa do app: preço fechado por modal (PRD, cap. 3) e o botão Confirmar corrida. */}
-            <Texto variante="bodyS" cor="textMuted">
-              O valor da corrida aparece aqui na próxima etapa do app.
-            </Texto>
-            <Botao
-              variante="secundario"
-              rotulo="Trocar destino"
-              onPress={() => {
-                definirDestino(null);
-                router.push('/destino');
-              }}
-            />
+            <Valor estado={cotacao} aoTentarDeNovo={cotarDeNovo} />
+            {erroPedido ? <Aviso tipo="erro" mensagem={erroPedido} /> : null}
+            <View style={styles.acoes}>
+              <Botao
+                rotulo="Confirmar corrida"
+                carregando={pedindo}
+                disabled={cotacao.tipo !== 'pronto'}
+                onPress={confirmarCorrida}
+              />
+              <Botao
+                variante="secundario"
+                rotulo="Trocar destino"
+                disabled={pedindo}
+                onPress={() => {
+                  definirDestino(null);
+                  router.push('/destino');
+                }}
+              />
+            </View>
           </View>
         ) : (
           <View style={styles.bloco}>
@@ -138,6 +201,50 @@ export default function Inicio() {
         )}
       </SafeAreaView>
       </View>
+    </View>
+  );
+}
+
+/** Nome e endereço sem repetir: a Mapbox às vezes já traz o nome no começo do endereço. */
+function rotuloDoLugar(lugar: { nome: string; detalhe?: string }): string {
+  if (!lugar.detalhe) return lugar.nome;
+  if (lugar.detalhe.startsWith(lugar.nome)) return lugar.detalhe;
+  return `${lugar.nome}, ${lugar.detalhe}`;
+}
+
+/** Valor da corrida calculado pelo servidor para a rota escolhida, na faixa de horário de agora. */
+function Valor({
+  estado,
+  aoTentarDeNovo,
+}: {
+  estado: ReturnType<typeof useCotacao>['estado'];
+  aoTentarDeNovo: () => void;
+}) {
+  if (estado.tipo === 'erro') {
+    return <Aviso tipo="erro" mensagem={estado.mensagem} acao={{ rotulo: 'Tentar de novo', aoTocar: aoTentarDeNovo }} />;
+  }
+  if (estado.tipo !== 'pronto') {
+    return (
+      <Texto variante="bodyS" cor="textMuted" accessibilityLiveRegion="polite">
+        Calculando a rota e o valor...
+      </Texto>
+    );
+  }
+  const { cotacao, rota } = estado;
+  return (
+    <View style={styles.valor}>
+      <View style={styles.linhaValor}>
+        <Texto variante="display" tabular accessibilityLabel={`Valor da corrida: ${formatarReais(cotacao.preco_cents)}`}>
+          {formatarReais(cotacao.preco_cents)}
+        </Texto>
+        <Texto variante="bodyM" cor="textMuted" tabular>
+          {String(rota.km).replace('.', ',')} km · {rota.min} min
+        </Texto>
+      </View>
+      <Texto variante="bodyS" cor="textMuted">
+        Valor de carro {NOME_DA_FAIXA[cotacao.faixa]}: {formatarReais(cotacao.km_cents)} por km e{' '}
+        {formatarReais(cotacao.minuto_cents)} por minuto. Espera em paradas e mudança de destino alteram o valor.
+      </Texto>
     </View>
   );
 }
@@ -235,6 +342,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: tokens.space.s4,
     borderWidth: 1,
     borderRadius: tokens.radius.item,
+  },
+  acoes: {
+    gap: tokens.space.s3,
+  },
+  valor: {
+    gap: tokens.space.s1,
+  },
+  linhaValor: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: tokens.space.s3,
   },
   trecho: {
     gap: tokens.space.s1,

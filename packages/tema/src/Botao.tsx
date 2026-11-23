@@ -2,7 +2,6 @@ import { ActivityIndicator, Pressable, type PressableProps, StyleSheet, View } f
 
 import { Texto } from './Texto';
 import { tokens } from './tokens';
-import { usePaleta } from './zona';
 
 /**
  * Altura visível do botão (fundador, 23/11/2026): 25% menor que os 44px de antes (33px), mais
@@ -23,8 +22,8 @@ function folgaDeToque(altura: number, alvo: number) {
 export type BotaoProps = Omit<PressableProps, 'children' | 'style'> & {
   rotulo: string;
   /**
-   * `acao` é o botão laranja: um só por tela.
-   * `secundario` serve para as demais ações.
+   * Desde 23/11/2026 todo botão é laranja com texto branco (decisão do fundador).
+   * `secundario` fica só como marcação de intenção, para o caso de a hierarquia voltar.
    */
   variante?: 'acao' | 'secundario';
   /** Os dois tamanhos têm a mesma altura visível (47px); `motorista` toca com 56px, `padrao` com 44px. */
@@ -41,9 +40,8 @@ export function Botao({
   ...props
 }: BotaoProps) {
   const inativo = disabled || carregando;
-  const acao = variante === 'acao';
-  const corTexto = acao ? 'onBrand' : 'text';
-  const p = usePaleta();
+  // Todo botão é laranja com texto branco, em todas as telas (fundador, 23/11/2026).
+  void variante;
 
   return (
     <Pressable
@@ -56,21 +54,20 @@ export function Botao({
         styles.base,
         // Pontas arredondadas (pílula), pedido do fundador em 23/11/2026.
         { minHeight: ALTURA[tamanho], borderRadius: tokens.radius.pilula },
-        acao ? styles.acao : [styles.secundario, { backgroundColor: p.surfaceRaised, borderColor: p.border }],
-        acao && pressed && { backgroundColor: tokens.color.actionPressed },
-        !acao && pressed && { backgroundColor: p.surface },
+        styles.acao,
+        pressed && { backgroundColor: tokens.color.actionPressed },
         inativo && styles.inativo,
       ]}
     >
       <View style={styles.conteudo}>
         {carregando ? (
-          <ActivityIndicator size="small" color={acao ? tokens.color.onBrand : p.text} accessibilityLabel="Carregando" />
+          <ActivityIndicator size="small" color={tokens.color.onBrand} accessibilityLabel="Carregando" />
         ) : (
           <Texto
             variante="labelM"
-            cor={corTexto}
-            // A ação principal usa 600, o teto de peso da marca, para o rótulo pesar sobre o laranja.
-            peso={acao ? 'semibold' : undefined}
+            cor="onBrand"
+            // 600, o teto de peso da marca, para o rótulo pesar sobre o laranja.
+            peso="semibold"
           >
             {rotulo}
           </Texto>
@@ -91,9 +88,6 @@ const styles = StyleSheet.create({
   },
   acao: {
     backgroundColor: tokens.color.action,
-  },
-  secundario: {
-    borderWidth: 1,
   },
   inativo: {
     opacity: 0.5,

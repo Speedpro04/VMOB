@@ -1,9 +1,9 @@
 import { Aviso, Botao, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
+import { formatarHora, formatarReais } from '@vmob/supabase';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useFicha } from '../lib/ficha';
-import { formatarHora, formatarReais } from '../lib/formatos';
 import { useGanhos } from '../lib/servidor';
 
 /** Parte do motorista em cada corrida (PRD 3.1). O repasse oficial é calculado pelo VMob Pay. */

@@ -1,7 +1,7 @@
 import { useSessao } from '@vmob/supabase';
 import { fontesDaMarca, type ItemMenu, MenuDoApp, paletas, TemaDoApp } from '@vmob/tema';
 import { useFonts } from 'expo-font';
-import { router, Stack } from 'expo-router';
+import { type Href, router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
@@ -15,11 +15,20 @@ export default function Layout() {
   const [carregou, erro] = useFonts(fontesDaMarca);
   const sessao = useSessao(supabase);
 
-  // Menu hambúrguer do cabeçalho: entrar sem sessão, sair com sessão.
+  // Menu hambúrguer do passageiro (23/11/2026).
   const menu = useMemo<ItemMenu[]>(() => {
     if (sessao === undefined) return [];
-    if (sessao) return [{ rotulo: 'Sair', aoTocar: () => void supabase.auth.signOut() }];
-    return [{ rotulo: 'Entrar com meu e-mail', aoTocar: () => router.push('/entrar') }];
+    const regras = [
+      { rotulo: 'Cancelamento e estorno', aoTocar: () => router.push('/cancelamento') },
+      { rotulo: 'Privacidade e seus dados', aoTocar: () => router.push('/privacidade') },
+    ];
+    if (!sessao) return [{ rotulo: 'Entrar com meu e-mail', aoTocar: () => router.push('/entrar') }, ...regras];
+    return [
+      { rotulo: 'Minhas corridas', aoTocar: () => router.push('/corridas') },
+      { rotulo: 'Meus dados', aoTocar: () => router.push({ pathname: '/cadastro', params: { editar: '1' } } as unknown as Href) },
+      ...regras,
+      { rotulo: 'Sair', aoTocar: () => void supabase.auth.signOut() },
+    ];
   }, [sessao]);
 
   useEffect(() => {

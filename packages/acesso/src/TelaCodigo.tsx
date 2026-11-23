@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { mensagemDeErro } from '@vmob/supabase';
+import { enderecoDeRetorno, mensagemDeErro } from '@vmob/supabase';
 import { Aviso, Botao, Campo, Tela, Texto, tokens } from '@vmob/tema';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 /** O Supabase manda de 6 a 10 números, conforme a configuração do projeto (padrão: 6). */
@@ -26,6 +26,14 @@ export function TelaCodigo({ cliente, email, tamanho = 'padrao', aoEntrar, aoTro
 
   const completo = codigo.length >= MINIMO_DIGITOS;
 
+  // Quem entra pelo link do e-mail (em outra aba ou nesta) segue direto.
+  useEffect(() => {
+    const { data } = cliente.auth.onAuthStateChange((evento, sessao) => {
+      if (evento === 'SIGNED_IN' && sessao) aoEntrar();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [cliente, aoEntrar]);
+
   async function confirmar() {
     if (!completo || confirmando) return;
     setConfirmando(true);
@@ -43,10 +51,13 @@ export function TelaCodigo({ cliente, email, tamanho = 'padrao', aoEntrar, aoTro
     setReenviando(true);
     setErro(null);
     setAviso(null);
-    const { error } = await cliente.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    const { error } = await cliente.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: true, emailRedirectTo: enderecoDeRetorno() },
+    });
     setReenviando(false);
     if (error) setErro(mensagemDeErro(error));
-    else setAviso('Enviamos um código novo. Confira também a caixa de spam.');
+    else setAviso('Enviamos um e-mail novo. Confira também a caixa de spam.');
   }
 
   return (
@@ -54,16 +65,17 @@ export function TelaCodigo({ cliente, email, tamanho = 'padrao', aoEntrar, aoTro
       rodape={
         <>
           <Botao rotulo="Confirmar código" tamanho={tamanho} carregando={confirmando} disabled={!completo} onPress={confirmar} />
-          <Botao variante="secundario" rotulo="Pedir código novo" tamanho={tamanho} carregando={reenviando} onPress={reenviar} />
+          <Botao variante="secundario" rotulo="Mandar o e-mail de novo" tamanho={tamanho} carregando={reenviando} onPress={reenviar} />
         </>
       }
     >
       <View style={{ gap: tokens.space.s2 }}>
         <Texto variante="titleL" accessibilityRole="header">
-          Digite o código
+          Confira seu e-mail
         </Texto>
         <Texto variante="bodyM" cor="textMuted">
-          Enviamos para {email}. Se não aparecer em alguns minutos, confira a caixa de spam.
+          Enviamos para {email}. Toque no link do e-mail neste mesmo aparelho para entrar. Se o e-mail trouxer um
+          código, digite abaixo. Se não chegar em alguns minutos, confira a caixa de spam.
         </Texto>
         <Texto
           variante="labelM"

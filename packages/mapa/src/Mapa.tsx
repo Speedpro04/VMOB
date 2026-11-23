@@ -1,4 +1,4 @@
-import Mapbox, { Camera, LocationPuck, MapView, MarkerView } from '@rnmapbox/maps';
+import Mapbox, { Camera, LineLayer, LocationPuck, MapView, MarkerView, ShapeSource } from '@rnmapbox/maps';
 import { tokens } from '@vmob/tema';
 
 import { ESTILO_MAPA, tokenValido, type Coordenada } from './config';
@@ -9,7 +9,7 @@ import type { MapaProps } from './tipos';
 let tokenAplicado: string | null = null;
 
 /** Mapa nativo (Android e iOS) com o SDK da Mapbox. Exige build de desenvolvimento, não roda no Expo Go. */
-export function Mapa({ token, centro, origem, destino, mostrarLocalizacao, margemInferior = 0, style }: MapaProps) {
+export function Mapa({ token, centro, origem, destino, rota, mostrarLocalizacao, margemInferior = 0, style }: MapaProps) {
   if (!tokenValido(token)) return <SemMapa style={style} />;
   if (tokenAplicado !== token) {
     void Mapbox.setAccessToken(token);
@@ -40,6 +40,18 @@ export function Mapa({ token, centro, origem, destino, mostrarLocalizacao, marge
         animationMode="easeTo"
         animationDuration={tokens.motion.slow}
       />
+      {rota && rota.length > 1 ? (
+        <ShapeSource id="rota" shape={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: rota } }}>
+          <LineLayer
+            id="rota-contorno"
+            style={{ lineColor: tokens.color.brandWhite, lineWidth: 8, lineCap: 'round', lineJoin: 'round' }}
+          />
+          <LineLayer
+            id="rota"
+            style={{ lineColor: tokens.color.action, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }}
+          />
+        </ShapeSource>
+      ) : null}
       {mostrarLocalizacao ? <LocationPuck puckBearingEnabled={false} /> : null}
       {origem ? (
         <MarkerView coordinate={origem} allowOverlap>

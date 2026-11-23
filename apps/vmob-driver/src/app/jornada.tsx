@@ -1,9 +1,9 @@
 import { Aviso, Botao, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
+import { formatarDuracao, formatarHora, formatarHorario } from '@vmob/supabase';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useFicha } from '../lib/ficha';
-import { formatarDuracao, formatarHora, formatarHorario } from '../lib/formatos';
 import { type Jornada, useJornada } from '../lib/servidor';
 
 const STATUS: Record<Jornada['status'], string> = {

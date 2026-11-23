@@ -52,7 +52,7 @@ Em código, referencie tokens por nome (`var(--axos-color-text)`, `tokens.color.
 
 Para o VMob, a referência é um app de mobilidade regional, direto e confiável. O pedido é "tipo Uber e 99" no funcionamento, não na aparência: use os padrões consagrados do setor, mas nunca copie telas, nomes, ícones ou identidade dessas marcas.
 
-- **Uma tarefa por tela e uma ação principal.** Um único botão laranja por tela. Se dois parecem necessários, o fluxo precisa de outra etapa.
+- **Uma tarefa por tela e uma ação principal.** Na VMob, desde 23/11/2026, todo botão é laranja com texto branco (decisão do fundador); a hierarquia vem da ordem e da posição, com a ação principal primeiro. Evite mais de dois botões por tela.
 - **O dado que decide vem primeiro.** Preço fechado para o passageiro; ganho e distância para o motorista. Eles ganham o maior peso visual da tela.
 - **O mapa é a tela.** O conteúdo sobe em folhas inferiores e não esconde a informação geográfica de que a pessoa precisa.
 - **Laranja é ação, nunca alerta.** Aviso usa `warning` ou `danger`. Um bloco de alerta laranja disputa atenção com o botão principal e ensina a pessoa a ignorar a cor de ação.
@@ -132,7 +132,7 @@ As ferramentas ArtCraft estão em alpha e precisam estar instaladas. Confira com
 Antes de dizer que terminou, confirme:
 
 - [ ] Só usa tokens; valores de proposta estão sinalizados
-- [ ] Paleta da zona certa (`usePaleta()`), sem emojis, poucas cores, um botão laranja (`action`) por tela
+- [ ] Paleta da zona certa (`usePaleta()`), sem emojis, poucas cores, botões laranja com texto branco, ação principal primeiro
 - [ ] `audit-contrast` e `scan-ui` sem erros
 - [ ] Resultado renderizado e conferido em 1x e 2x
 - [ ] Estados de carregando, vazio, erro e sem conexão resolvidos

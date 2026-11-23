@@ -13,7 +13,7 @@ import type { MapaProps } from './tipos';
  * Mapa no navegador com o Mapbox GL JS. Serve para desenvolver e testar no computador;
  * o app de verdade usa a versão nativa (Mapa.tsx).
  */
-export function Mapa({ token, centro, origem, destino, margemInferior = 0, style }: MapaProps) {
+export function Mapa({ token, centro, origem, destino, rota, margemInferior = 0, style }: MapaProps) {
   const container = useRef<HTMLDivElement | null>(null);
   const mapa = useRef<mapboxgl.Map | null>(null);
   const marcadorOrigem = useRef<mapboxgl.Marker | null>(null);
@@ -47,6 +47,51 @@ export function Mapa({ token, centro, origem, destino, margemInferior = 0, style
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, valido]);
 
+  // Rota: linha laranja com contorno branco, para aparecer sobre as ruas do mapa claro.
+  useEffect(() => {
+    const m = mapa.current;
+    if (!m) return;
+    const aplicar = () => {
+      const dados = {
+        type: 'Feature' as const,
+        properties: {},
+        geometry: { type: 'LineString' as const, coordinates: rota ?? [] },
+      };
+      const fonte = m.getSource('rota') as mapboxgl.GeoJSONSource | undefined;
+      if (fonte) {
+        fonte.setData(dados);
+        return;
+      }
+      m.addSource('rota', { type: 'geojson', data: dados });
+      m.addLayer({
+        id: 'rota-contorno',
+        type: 'line',
+        source: 'rota',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': tokens.color.brandWhite, 'line-width': 8 },
+      });
+      m.addLayer({
+        id: 'rota',
+        type: 'line',
+        source: 'rota',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': tokens.color.action, 'line-width': 5 },
+      });
+    };
+    // O evento 'load' só dispara uma vez; se a rota chega com os blocos do mapa ainda
+    // carregando, espera o mapa ficar parado ('idle') e tenta de novo.
+    let cancelado = false;
+    const tentar = () => {
+      if (cancelado) return;
+      if (m.isStyleLoaded()) aplicar();
+      else m.once('idle', tentar);
+    };
+    tentar();
+    return () => {
+      cancelado = true;
+    };
+  }, [rota]);
+
   // Marcadores e câmera.
   useEffect(() => {
     const m = mapa.current;
@@ -58,11 +103,12 @@ export function Mapa({ token, centro, origem, destino, margemInferior = 0, style
     const padding = { top: 48, left: 48, right: 48, bottom: margemInferior + 32 };
     if (origem && destino) {
       const caixa = new mapboxgl.LngLatBounds(origem, origem).extend(destino);
+      for (const ponto of rota ?? []) caixa.extend(ponto);
       m.fitBounds(caixa, { padding, duration: tokens.motion.slow, maxZoom: 16 });
     } else {
       m.easeTo({ center: origem ?? centro, zoom: 15, padding, duration: tokens.motion.slow });
     }
-  }, [origem, destino, centro, margemInferior]);
+  }, [origem, destino, rota, centro, margemInferior]);
 
   const fundo = usePaleta().fundo;
   if (!valido) return <SemMapa style={style} />;

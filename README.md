@@ -38,7 +38,7 @@ Para ver os dois apps sempre em formato celular (375x812), com os servidores web
 node tools/celular/servidor.mjs   # abre em http://localhost:8090
 ```
 
-A página põe cada app numa moldura de celular, com botões para o passageiro, o motorista ou os dois lado a lado. Funciona no Chrome e no navegador do Claude. O app continua responsivo nos três modos; só a pré-visualização fica fixa no celular.
+A mesma página vai publicada em https://vmob.online/teste.html, apontando para os sites (vmob.online e motorista.vmob.online). Ela põe cada app numa moldura de celular, com botões para o passageiro, o motorista ou os dois lado a lado. Funciona no Chrome e no navegador do Claude. O app continua responsivo nos três modos; só a pré-visualização fica fixa no celular.
 
 O mapa e a busca de endereços usam a Mapbox. Coloque o token **público** (`pk.`) em `EXPO_PUBLIC_MAPBOX_TOKEN`, no `.env.local` do app. Sem ele, o app mostra o aviso "Mapa indisponível". No navegador o mapa usa o Mapbox GL JS. No celular, o SDK nativo não roda no Expo Go: é preciso um build de desenvolvimento (`npx expo run:android` com o Android Studio instalado, ou um build pelo EAS).
 

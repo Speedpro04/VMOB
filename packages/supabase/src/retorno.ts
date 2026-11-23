@@ -1,19 +1,21 @@
 import { Platform } from 'react-native';
 
 /**
- * Para onde o link de acesso do e-mail leva. No web, volta para o app aberto: se ele
- * está dentro da moldura de celular (tools/celular, localhost:8090), volta para a
- * moldura; senão, para o próprio app (8081 no passageiro, 8082 no motorista).
- * Esses endereços precisam estar nas Redirect URLs do Supabase (Authentication > URL
- * Configuration); se não estiverem, o Supabase usa o Site URL.
+ * Para onde o link de acesso do e-mail leva. No web, volta para o próprio app
+ * (vmob.online, motorista.vmob.online, localhost:8081 ou 8082).
+ * A exceção é a moldura de celular local (localhost:8090), que repassa a sessão ao app.
+ * Na página de teste publicada (vmob.online/teste.html), cada app volta para o próprio
+ * site; como a moldura é do mesmo site, ela já aparece com o login feito.
+ * Esses endereços precisam estar nas Redirect URLs do Supabase.
  * No celular, o link pede deep link do app, ainda não configurado.
  */
 export function enderecoDeRetorno(): string | undefined {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
-  const dentroDaMoldura = window.self !== window.top && document.referrer;
-  if (dentroDaMoldura) {
+  const dentroDeMoldura = window.self !== window.top && document.referrer;
+  if (dentroDeMoldura) {
     try {
-      return new URL(document.referrer).origin;
+      const moldura = new URL(document.referrer);
+      if (moldura.hostname === 'localhost' && moldura.port === '8090') return moldura.origin;
     } catch {
       // Sem a origem da moldura, volta para o próprio app.
     }

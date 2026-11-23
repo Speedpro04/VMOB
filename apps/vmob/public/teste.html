@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VMob no celular</title>
+  <title>VMob no celular (teste)</title>
+  <meta name="robots" content="noindex">
   <style>
     /* Ferramenta de desenvolvimento: mostra os apps sempre numa moldura de celular de 375x812,
        sem depender do tamanho da janela. O app em si continua responsivo nos três modos. */
@@ -31,15 +32,25 @@
   </nav>
   <main>
     <figure id="passageiro">
-      <div class="moldura"><iframe allow="geolocation; clipboard-write" src="http://localhost:8081/" title="VMob (passageiro)"></iframe></div>
-      <figcaption>VMob · localhost:8081</figcaption>
+      <div class="moldura"><iframe allow="geolocation; clipboard-write" data-app="passageiro" title="VMob (passageiro)"></iframe></div>
+      <figcaption data-legenda="passageiro"></figcaption>
     </figure>
     <figure id="motorista">
-      <div class="moldura"><iframe allow="geolocation; clipboard-write" src="http://localhost:8082/" title="VMob Driver (motorista)"></iframe></div>
-      <figcaption>VMob Driver · localhost:8082</figcaption>
+      <div class="moldura"><iframe allow="geolocation; clipboard-write" data-app="motorista" title="VMob Driver (motorista)"></iframe></div>
+      <figcaption data-legenda="motorista"></figcaption>
     </figure>
   </main>
   <script>
+    // No computador do desenvolvimento, os apps rodam no localhost; publicada, a página usa os sites.
+    const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const ENDERECO = local
+      ? { passageiro: 'http://localhost:8081/', motorista: 'http://localhost:8082/' }
+      : { passageiro: 'https://vmob.online/', motorista: 'https://motorista.vmob.online/' };
+    document.querySelectorAll('iframe[data-app]').forEach((q) => (q.src = ENDERECO[q.dataset.app]));
+    document.querySelectorAll('[data-legenda]').forEach((f) => {
+      f.textContent = (f.dataset.legenda === 'passageiro' ? 'VMob · ' : 'VMob Driver · ') + new URL(ENDERECO[f.dataset.legenda]).host;
+    });
+
     const figuras = { passageiro: document.getElementById('passageiro'), motorista: document.getElementById('motorista') };
     const botoes = document.querySelectorAll('nav button');
 

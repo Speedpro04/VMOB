@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
 const porta = Number(process.argv[2] ?? 8090);
-const pagina = new URL('./index.html', import.meta.url);
+// A mesma página vai publicada em https://vmob.online/teste.html.
+const pagina = new URL('../../apps/vmob/public/teste.html', import.meta.url);
 
 createServer((req, res) => {
   if (req.url !== '/' && !req.url.startsWith('/?')) {

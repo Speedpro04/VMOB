@@ -19,6 +19,8 @@ export default function Cadastro() {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const tudoPronto = SECOES.every((s) => secaoCompleta(ficha, s.secao));
+  const proxima = SECOES.find((s) => !secaoCompleta(ficha, s.secao));
+  const comecou = SECOES.some((s) => secaoCompleta(ficha, s.secao)) || !!ficha;
 
   async function enviarParaAnalise() {
     setEnviando(true);
@@ -33,13 +35,15 @@ export default function Cadastro() {
     <Tela
       rodape={
         <>
-          <Botao
-            rotulo="Enviar para análise"
-            tamanho="motorista"
-            disabled={!tudoPronto}
-            carregando={enviando}
-            onPress={enviarParaAnalise}
-          />
+          {tudoPronto || !proxima ? (
+            <Botao rotulo="Enviar para análise" tamanho="motorista" carregando={enviando} onPress={enviarParaAnalise} />
+          ) : (
+            <Botao
+              rotulo={comecou ? 'Continuar cadastro' : 'Começar cadastro'}
+              tamanho="motorista"
+              onPress={() => router.push(proxima.rota)}
+            />
+          )}
           <Botao variante="secundario" tamanho="motorista" rotulo="Sair" onPress={() => supabase.auth.signOut()} />
         </>
       }
@@ -49,7 +53,7 @@ export default function Cadastro() {
           Seu cadastro de motorista
         </Texto>
         <Texto variante="bodyM" cor="textMuted">
-          Preencha as quatro partes. Você pode parar e continuar depois: o que já foi salvo fica guardado.
+          São quatro partes, uma de cada vez. Você pode parar e continuar depois: o que já foi salvo fica guardado.
         </Texto>
       </View>
 

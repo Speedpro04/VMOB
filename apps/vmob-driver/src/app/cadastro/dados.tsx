@@ -8,11 +8,12 @@ import {
   telefoneE164,
   useCidades,
 } from '@vmob/supabase';
-import { Aviso, Botao, Campo, Opcoes, Tela, Texto, tokens } from '@vmob/tema';
-import { router } from 'expo-router';
+import { Aviso, Campo, Opcoes, Tela, Texto, tokens } from '@vmob/tema';
+import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { NavegacaoCadastro } from '../../components/NavegacaoCadastro';
 import { useFicha } from '../../lib/ficha';
 import { supabase } from '../../lib/supabase';
 
@@ -51,12 +52,18 @@ export default function Dados() {
     });
     setSalvando(false);
     if (falha) setErro(falha);
-    else router.back();
+    else router.push('/cadastro/cnh');
   }
 
   return (
     <Tela
-      rodape={<Botao rotulo="Salvar dados" tamanho="motorista" carregando={salvando} onPress={salvarDados} />}
+      rodape={
+        <NavegacaoCadastro
+          aoVoltar={() => router.navigate('/cadastro' as Href)}
+          aoProsseguir={salvarDados}
+          carregando={salvando}
+        />
+      }
     >
       <View style={{ gap: tokens.space.s2, marginTop: tokens.space.s4 }}>
         <Texto variante="labelM" cor="textMuted">

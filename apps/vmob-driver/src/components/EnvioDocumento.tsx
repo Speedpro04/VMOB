@@ -100,10 +100,11 @@ export function EnvioDocumento({ rotulo, ajuda, tipo, caminho, aoEnviar, permite
 }
 
 const styles = StyleSheet.create({
+  // Fica dentro da seção do cadastro: separa por linha, sem card dentro de card.
   caixa: {
-    backgroundColor: tokens.color.surface,
-    borderRadius: tokens.radius.base,
-    padding: tokens.space.s4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: tokens.color.border,
+    paddingTop: tokens.space.s4,
     gap: tokens.space.s3,
   },
   topo: {

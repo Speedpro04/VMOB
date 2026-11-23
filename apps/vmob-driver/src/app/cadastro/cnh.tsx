@@ -1,10 +1,11 @@
 import { dataParaIso, formatarData, isoParaData, soDigitos } from '@vmob/supabase';
-import { Aviso, Botao, Campo, Marcar, Opcoes, Tela, Texto, tokens } from '@vmob/tema';
+import { Aviso, Campo, Marcar, Opcoes, Tela, Texto, tokens } from '@vmob/tema';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { EnvioDocumento } from '../../components/EnvioDocumento';
+import { NavegacaoCadastro } from '../../components/NavegacaoCadastro';
 import { useFicha } from '../../lib/ficha';
 
 /** Categorias aceitas pela Lei 13.640/2018 para transporte de passageiro em carro (PRD 13.1). */
@@ -54,11 +55,19 @@ export default function Cnh() {
     });
     setSalvando(false);
     if (falha) setErro(falha);
-    else router.back();
+    else router.push('/cadastro/veiculo');
   }
 
   return (
-    <Tela rodape={<Botao rotulo="Salvar CNH" tamanho="motorista" carregando={salvando} onPress={salvarCnh} />}>
+    <Tela
+      rodape={
+        <NavegacaoCadastro
+          aoVoltar={() => router.navigate('/cadastro/dados')}
+          aoProsseguir={salvarCnh}
+          carregando={salvando}
+        />
+      }
+    >
       <View style={{ gap: tokens.space.s2, marginTop: tokens.space.s4 }}>
         <Texto variante="labelM" cor="textMuted">
           Parte 2 de 4

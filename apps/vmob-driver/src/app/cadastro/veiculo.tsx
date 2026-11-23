@@ -1,10 +1,11 @@
 import { normalizarPlaca, placaValida, soDigitos } from '@vmob/supabase';
-import { Aviso, Botao, Campo, Tela, Texto, tokens } from '@vmob/tema';
+import { Aviso, Campo, Tela, Texto, tokens } from '@vmob/tema';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { EnvioDocumento } from '../../components/EnvioDocumento';
+import { NavegacaoCadastro } from '../../components/NavegacaoCadastro';
 import { useFicha } from '../../lib/ficha';
 
 /** Parte 3: dados do veículo e CRLV. A idade máxima do veículo ainda está em aberto no PRD. */
@@ -43,12 +44,18 @@ export default function Veiculo() {
     });
     setSalvando(false);
     if (falha) setErro(falha);
-    else router.back();
+    else router.push('/cadastro/antecedentes');
   }
 
   return (
     <Tela
-      rodape={<Botao rotulo="Salvar veículo" tamanho="motorista" carregando={salvando} onPress={salvarVeiculo} />}
+      rodape={
+        <NavegacaoCadastro
+          aoVoltar={() => router.navigate('/cadastro/cnh')}
+          aoProsseguir={salvarVeiculo}
+          carregando={salvando}
+        />
+      }
     >
       <View style={{ gap: tokens.space.s2, marginTop: tokens.space.s4 }}>
         <Texto variante="labelM" cor="textMuted">

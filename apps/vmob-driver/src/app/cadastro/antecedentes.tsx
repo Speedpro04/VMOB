@@ -1,23 +1,51 @@
-import { Botao, Tela, Texto, tokens } from '@vmob/tema';
+import { Aviso, Tela, Texto, tokens } from '@vmob/tema';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { EnvioDocumento } from '../../components/EnvioDocumento';
-import { useFicha } from '../../lib/ficha';
+import { NavegacaoCadastro } from '../../components/NavegacaoCadastro';
+import { type Secao, secaoCompleta, useFicha } from '../../lib/ficha';
 
-/** Parte 4: certidão negativa de antecedentes criminais (Lei 13.640/2018, PRD 13.1). */
+const NOMES: Record<Secao, string> = {
+  dados: 'Seus dados',
+  cnh: 'CNH',
+  veiculo: 'Veículo',
+  antecedentes: 'Antecedentes',
+};
+
+/**
+ * Parte 4: certidão negativa de antecedentes criminais (Lei 13.640/2018, PRD 13.1).
+ * Última etapa: o botão laranja envia o cadastro para a análise da equipe.
+ */
 export default function Antecedentes() {
-  const { ficha, salvar } = useFicha();
-  const enviado = !!ficha?.background_file;
+  const { ficha, salvar, enviar } = useFicha();
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const faltam = (Object.keys(NOMES) as Secao[]).filter((s) => !secaoCompleta(ficha, s));
+
+  async function enviarParaAnalise() {
+    if (faltam.length > 0) {
+      setErro(`Falta completar: ${faltam.map((s) => NOMES[s]).join(', ')}.`);
+      return;
+    }
+    setEnviando(true);
+    setErro(null);
+    const falha = await enviar();
+    setEnviando(false);
+    if (falha) setErro(falha);
+    else router.replace('/inicio');
+  }
 
   return (
     <Tela
       rodape={
-        <Botao
-          rotulo={enviado ? 'Concluir' : 'Voltar'}
-          variante={enviado ? 'acao' : 'secundario'}
-          tamanho="motorista"
-          onPress={() => router.back()}
+        <NavegacaoCadastro
+          aoVoltar={() => router.navigate('/cadastro/veiculo')}
+          aoProsseguir={enviarParaAnalise}
+          rotuloProsseguir="Enviar para análise"
+          carregando={enviando}
         />
       }
     >
@@ -41,6 +69,13 @@ export default function Antecedentes() {
         caminho={ficha?.background_file ?? null}
         aoEnviar={(caminho) => salvar({ background_file: caminho })}
       />
+
+      <Texto variante="bodyS" cor="textMuted">
+        Depois do envio, a equipe da VMob confere seus documentos. A prefeitura da sua cidade pode pedir documentos a
+        mais; se for o caso, avisamos antes da aprovação.
+      </Texto>
+
+      {erro ? <Aviso tipo="erro" mensagem={erro} /> : null}
     </Tela>
   );
 }

@@ -4,54 +4,103 @@ import { Aviso, Botao, Campo, Tela, Texto, tokens } from '@vmob/tema';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+/** Tamanho mínimo da senha (decisão do fundador, 23/11/2026). Igual ao configurado no Supabase. */
+export const SENHA_MINIMA = 8;
+
+type Modo = 'entrar' | 'criar' | 'esqueci';
+
 type TelaEmailProps = {
   cliente: SupabaseClient;
+  /** Título da tela de entrar; muda para "Criar conta" e "Esqueci minha senha" nos outros modos. */
   titulo: string;
   tamanho?: 'padrao' | 'motorista';
-  /** Chamado depois que o código foi enviado, com o e-mail já normalizado. */
-  aoEnviarCodigo: (email: string) => void;
+  /** Chamado quando a pessoa entra (ou cria a conta e já entra). */
+  aoEntrar: () => void;
+  /** Mantido por compatibilidade com o acesso por código; não é mais usado. */
+  aoEnviarCodigo?: (email: string) => void;
 };
 
-/** Entrada por e-mail: a pessoa recebe um código e digita na tela seguinte. Cria a conta no primeiro acesso. */
-export function TelaEmail({ cliente, titulo, tamanho = 'padrao', aoEnviarCodigo }: TelaEmailProps) {
+/**
+ * Acesso por e-mail e senha (decisão do fundador, 23/11/2026): entrar e criar conta não
+ * mandam e-mail, e o limite de envio do Supabase deixa de travar o uso. Só "Esqueci minha
+ * senha" manda um link por e-mail.
+ */
+export function TelaEmail({ cliente, titulo, tamanho = 'padrao', aoEntrar }: TelaEmailProps) {
+  const [modo, setModo] = useState<Modo>('entrar');
   const [email, setEmail] = useState('');
-  const [tocado, setTocado] = useState(false);
+  const [senha, setSenha] = useState('');
+  const [confirmacao, setConfirmacao] = useState('');
+  const [tentou, setTentou] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [erroEnvio, setErroEnvio] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
-  const valido = emailValido(email);
-  const erroCampo = tocado && email.length > 0 && !valido ? 'Digite um e-mail completo, como nome@exemplo.com.' : null;
+  const erros = {
+    email: !emailValido(email) ? 'Digite um e-mail completo, como nome@exemplo.com.' : null,
+    senha: modo !== 'esqueci' && senha.length < SENHA_MINIMA ? `A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.` : null,
+    confirmacao: modo === 'criar' && confirmacao !== senha ? 'As duas senhas não são iguais.' : null,
+  };
+  const valido = !erros.email && !erros.senha && !erros.confirmacao;
 
-  async function enviar() {
-    setTocado(true);
-    if (!valido || enviando) return;
-    setEnviando(true);
-    setErroEnvio(null);
-    const destino = normalizarEmail(email);
-    const { error } = await cliente.auth.signInWithOtp({
-      email: destino,
-      options: { shouldCreateUser: true, emailRedirectTo: enderecoDeRetorno() },
-    });
-    setEnviando(false);
-    if (error) {
-      setErroEnvio(mensagemDeErro(error));
-      return;
-    }
-    aoEnviarCodigo(destino);
+  function trocar(novo: Modo) {
+    setModo(novo);
+    setTentou(false);
+    setErro(null);
+    setAviso(null);
   }
 
-  return (
-    <Tela
-      rodape={
-        <Botao rotulo="Receber código por e-mail" tamanho={tamanho} carregando={enviando} disabled={!valido} onPress={enviar} />
+  async function enviar() {
+    setTentou(true);
+    if (!valido || enviando) return;
+    setEnviando(true);
+    setErro(null);
+    setAviso(null);
+    const destino = normalizarEmail(email);
+
+    if (modo === 'entrar') {
+      const { error } = await cliente.auth.signInWithPassword({ email: destino, password: senha });
+      setEnviando(false);
+      if (error) setErro(/invalid/i.test(error.message) ? 'E-mail ou senha não conferem.' : mensagemDeErro(error));
+      else aoEntrar();
+      return;
+    }
+
+    if (modo === 'criar') {
+      const { data, error } = await cliente.auth.signUp({
+        email: destino,
+        password: senha,
+        options: { emailRedirectTo: enderecoDeRetorno() },
+      });
+      setEnviando(false);
+      if (error) {
+        setErro(/already|registered/i.test(error.message) ? 'Esse e-mail já tem conta. Toque em Entrar.' : mensagemDeErro(error));
+        return;
       }
-    >
+      if (data.session) aoEntrar();
+      else setAviso('Conta criada. Enviamos um link para confirmar seu e-mail; depois, entre com a sua senha.');
+      return;
+    }
+
+    const { error } = await cliente.auth.resetPasswordForEmail(destino, { redirectTo: enderecoDeRetorno() });
+    setEnviando(false);
+    if (error) setErro(mensagemDeErro(error));
+    else setAviso('Se esse e-mail tiver conta, chega um link para criar uma senha nova. Confira também o spam.');
+  }
+
+  const rotulo = modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Criar conta' : 'Mandar link para nova senha';
+
+  return (
+    <Tela rodape={<Botao rotulo={rotulo} tamanho={tamanho} carregando={enviando} onPress={enviar} />}>
       <View style={{ gap: tokens.space.s2 }}>
         <Texto variante="titleL" accessibilityRole="header">
-          {titulo}
+          {modo === 'entrar' ? titulo : modo === 'criar' ? 'Criar conta' : 'Esqueci minha senha'}
         </Texto>
         <Texto variante="bodyM" cor="textMuted">
-          Vamos mandar um código para o seu e-mail. Não precisa criar senha.
+          {modo === 'entrar'
+            ? 'Entre com seu e-mail e sua senha.'
+            : modo === 'criar'
+              ? `Escolha uma senha com pelo menos ${SENHA_MINIMA} caracteres.`
+              : 'Digite o e-mail da sua conta. Mandamos um link para você criar uma senha nova.'}
         </Texto>
       </View>
 
@@ -68,15 +117,69 @@ export function TelaEmail({ cliente, titulo, tamanho = 'padrao', aoEnviarCodigo 
         value={email}
         onChangeText={(t) => {
           setEmail(t);
-          setErroEnvio(null);
+          setErro(null);
         }}
-        onBlur={() => setTocado(true)}
-        onSubmitEditing={enviar}
-        returnKeyType="send"
-        erro={erroCampo}
+        returnKeyType="next"
+        erro={tentou ? erros.email : null}
       />
 
-      {erroEnvio ? <Aviso tipo="erro" mensagem={erroEnvio} /> : null}
+      {modo !== 'esqueci' ? (
+        <Campo
+          rotulo="Senha"
+          secureTextEntry
+          textContentType={modo === 'criar' ? 'newPassword' : 'password'}
+          autoComplete={modo === 'criar' ? 'new-password' : 'current-password'}
+          autoCapitalize="none"
+          autoCorrect={false}
+          tamanho={tamanho}
+          value={senha}
+          onChangeText={(t) => {
+            setSenha(t);
+            setErro(null);
+          }}
+          onSubmitEditing={modo === 'entrar' ? enviar : undefined}
+          returnKeyType={modo === 'entrar' ? 'go' : 'next'}
+          ajuda={modo === 'criar' ? `Pelo menos ${SENHA_MINIMA} caracteres.` : undefined}
+          erro={tentou ? erros.senha : null}
+        />
+      ) : null}
+
+      {modo === 'criar' ? (
+        <Campo
+          rotulo="Confirme a senha"
+          secureTextEntry
+          textContentType="newPassword"
+          autoComplete="new-password"
+          autoCapitalize="none"
+          autoCorrect={false}
+          tamanho={tamanho}
+          value={confirmacao}
+          onChangeText={(t) => {
+            setConfirmacao(t);
+            setErro(null);
+          }}
+          onSubmitEditing={enviar}
+          returnKeyType="go"
+          erro={tentou ? erros.confirmacao : null}
+        />
+      ) : null}
+
+      {aviso ? <Aviso tipo="info" mensagem={aviso} /> : null}
+      {erro ? <Aviso tipo="erro" mensagem={erro} /> : null}
+
+      <View style={{ gap: tokens.space.s1 }}>
+        {modo !== 'entrar' ? <Link texto="Já tenho conta: entrar" aoTocar={() => trocar('entrar')} /> : null}
+        {modo !== 'criar' ? <Link texto="Não tenho conta: criar agora" aoTocar={() => trocar('criar')} /> : null}
+        {modo === 'entrar' ? <Link texto="Esqueci minha senha" aoTocar={() => trocar('esqueci')} /> : null}
+      </View>
     </Tela>
+  );
+}
+
+function Link({ texto, aoTocar }: { texto: string; aoTocar: () => void }) {
+  return (
+    <Texto variante="labelM" cor="action" accessibilityRole="button" onPress={aoTocar} style={{ paddingVertical: tokens.space.s3 }}>
+      {texto}
+    </Texto>
   );
 }

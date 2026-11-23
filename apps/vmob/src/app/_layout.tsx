@@ -13,6 +13,14 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
   const [carregou, erro] = useFonts(fontesDaMarca);
+
+  // Link de "Esqueci minha senha": a sessão chega pelo endereço e abre a tela de senha nova.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((evento) => {
+      if (evento === 'PASSWORD_RECOVERY') router.push('/nova-senha');
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
   const sessao = useSessao(supabase);
 
   // Menu hambúrguer do passageiro (23/11/2026).
@@ -22,7 +30,7 @@ export default function Layout() {
       { rotulo: 'Cancelamento e estorno', aoTocar: () => router.push('/cancelamento') },
       { rotulo: 'Privacidade e seus dados', aoTocar: () => router.push('/privacidade') },
     ];
-    if (!sessao) return [{ rotulo: 'Entrar com meu e-mail', aoTocar: () => router.push('/entrar') }, ...regras];
+    if (!sessao) return [{ rotulo: 'Entrar ou criar conta', aoTocar: () => router.push('/entrar') }, ...regras];
     return [
       { rotulo: 'Minhas corridas', aoTocar: () => router.push('/corridas') },
       { rotulo: 'Meus dados', aoTocar: () => router.push({ pathname: '/cadastro', params: { editar: '1' } } as unknown as Href) },

@@ -9,14 +9,14 @@ import { supabase } from '../lib/supabase';
  * Menu hambúrguer do VMob Driver (fundador, 23/11/2026):
  *   aprovado         Ganhos, Jornada, Meu cadastro, Sair
  *   em cadastro      Meu cadastro, Sair
- *   sem login        Entrar com meu e-mail
+ *   sem login        Entrar ou criar conta
  */
 export function MenuDoMotorista({ children }: { children: ReactNode }) {
   const { usuarioId, ficha, carregando } = useFicha();
 
   const itens = useMemo<ItemMenu[]>(() => {
     if (carregando) return [];
-    if (!usuarioId) return [{ rotulo: 'Entrar com meu e-mail', aoTocar: () => router.push('/entrar') }];
+    if (!usuarioId) return [{ rotulo: 'Entrar ou criar conta', aoTocar: () => router.push('/entrar') }];
 
     const sair = { rotulo: 'Sair', aoTocar: () => void supabase.auth.signOut() };
     const cadastro = { rotulo: 'Meu cadastro', aoTocar: () => router.push('/inicio') };

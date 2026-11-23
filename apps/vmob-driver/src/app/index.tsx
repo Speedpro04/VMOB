@@ -12,7 +12,7 @@ export default function BoasVindas() {
   if (sessao) return <Redirect href="/inicio" />;
 
   return (
-    <Tela rodape={<Botao rotulo="Entrar com meu e-mail" tamanho="motorista" onPress={() => router.push('/entrar')} />}>
+    <Tela rodape={<Botao rotulo="Entrar ou criar conta" tamanho="motorista" onPress={() => router.push('/entrar')} />}>
       <View style={{ gap: tokens.space.s2 }}>
         <Texto variante="titleL" accessibilityRole="header">
           VMob Driver

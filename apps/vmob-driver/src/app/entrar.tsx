@@ -7,9 +7,10 @@ export default function Entrar() {
   return (
     <TelaEmail
       cliente={supabase}
-      titulo="Entre com seu e-mail de motorista"
+      titulo="Entrar como motorista"
       tamanho={'motorista'}
       aoEnviarCodigo={(email) => router.push({ pathname: '/codigo', params: { email } })}
+      aoEntrar={() => router.replace('/inicio')}
     />
   );
 }

@@ -1,6 +1,6 @@
 import { fontesDaMarca, paletas, TemaDoApp } from '@vmob/tema';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -8,10 +8,20 @@ import { useEffect } from 'react';
 import { MenuDoMotorista } from '../components/MenuDoMotorista';
 import { FichaProvider } from '../lib/ficha';
 
+import { supabase } from '../lib/supabase';
+
 void SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
   const [carregou, erro] = useFonts(fontesDaMarca);
+
+  // Link de "Esqueci minha senha": a sessão chega pelo endereço e abre a tela de senha nova.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((evento) => {
+      if (evento === 'PASSWORD_RECOVERY') router.push('/nova-senha');
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     if (carregou || erro) void SplashScreen.hideAsync();

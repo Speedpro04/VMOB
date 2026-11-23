@@ -12,7 +12,7 @@ export default function BoasVindas() {
   if (sessao) return <Redirect href="/inicio" />;
 
   return (
-    <Tela rodape={<Botao rotulo="Entrar com meu e-mail" onPress={() => router.push('/entrar')} />}>
+    <Tela rodape={<Botao rotulo="Entrar ou criar conta" onPress={() => router.push('/entrar')} />}>
       <View style={{ gap: tokens.space.s2 }}>
         <Texto variante="titleL" accessibilityRole="header">
           A mobilidade urbana do Vale do Paraíba

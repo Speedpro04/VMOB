@@ -17,6 +17,9 @@ export const CAIXA_VALE: [oeste: number, sul: number, leste: number, norte: numb
  */
 export const ESTILO_MAPA = 'mapbox://styles/mapbox/light-v11';
 
+/** Estilo escuro, para o centro grafite do VMob Driver (menos ofuscante à noite). */
+export const ESTILO_MAPA_ESCURO = 'mapbox://styles/mapbox/dark-v11';
+
 /** Token público da Mapbox (`pk.`). Token secreto (`sk.`) nunca vai para o app. */
 export function tokenValido(token: string | undefined): token is string {
   return typeof token === 'string' && token.startsWith('pk.');

@@ -43,7 +43,14 @@
           "cameraPermission": "A VMob usa a câmera para você fotografar a CNH e o documento do veículo no cadastro.",
           "photosPermission": "A VMob acessa suas fotos para você enviar a CNH e o documento do veículo no cadastro."
         }
-      ]
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "A VMob usa sua localização, enquanto você está online, para mostrar as corridas perto de você."
+        }
+      ],
+      "@rnmapbox/maps"
     ],
     "scheme": "vmob-driver",
     "backgroundColor": "#091C40",

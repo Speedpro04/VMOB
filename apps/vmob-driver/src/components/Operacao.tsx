@@ -1,0 +1,171 @@
+import { formatarDuracao, formatarHorario, formatarReais } from '@vmob/supabase';
+import { Aviso, Botao, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
+import { type Href, Redirect } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { mensagemDaOperacao, type CorridaDisponivel, useCorridaDoMotorista, useCorridasDisponiveis } from '../lib/operacao';
+import { useEnviarPosicao } from '../lib/posicao';
+import { useJornada } from '../lib/servidor';
+import { supabase } from '../lib/supabase';
+
+const ROTA_CORRIDA = '/corrida' as Href;
+
+/**
+ * Início do motorista aprovado: Ficar online ou offline, a jornada e as corridas
+ * pedidas na cidade dele. Com uma corrida aceita, vai direto para ela.
+ */
+export function Operacao() {
+  const p = usePaleta();
+  const { dado: jornada, recarregar: lerJornada } = useJornada();
+  const online = jornada?.status === 'online';
+  const { dado: atual, carregou: leuAtual } = useCorridaDoMotorista();
+  const { dado: corridas, erro: erroLista } = useCorridasDisponiveis(online);
+  const { estado: posicao } = useEnviarPosicao(online);
+  const [mudando, setMudando] = useState(false);
+  const [aceitando, setAceitando] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  if (atual || jornada?.status === 'on_ride') return <Redirect href={ROTA_CORRIDA} />;
+
+  async function alternar() {
+    setMudando(true);
+    setErro(null);
+    const { error } = await supabase.rpc(online ? 'ficar_offline' : 'ficar_online');
+    setMudando(false);
+    if (error) setErro(mensagemDaOperacao(error));
+    lerJornada();
+  }
+
+  async function aceitar(c: CorridaDisponivel) {
+    setAceitando(c.id);
+    setErro(null);
+    const { error } = await supabase.rpc('aceitar_corrida', { p_corrida: c.id });
+    setAceitando(null);
+    if (error) setErro(mensagemDaOperacao(error));
+    else lerJornada();
+  }
+
+  const lista = corridas ?? [];
+
+  return (
+    <Tela
+      rodape={
+        <Botao
+          tamanho="motorista"
+          rotulo={online ? 'Ficar offline' : 'Ficar online'}
+          carregando={mudando}
+          disabled={!jornada || !leuAtual}
+          onPress={alternar}
+        />
+      }
+    >
+      <View style={[styles.estado, { backgroundColor: p.surface }]}>
+        <Texto variante="titleM" accessibilityLiveRegion="polite">
+          {online ? 'Você está online' : 'Você está offline'}
+        </Texto>
+        {jornada ? (
+          <Texto variante="bodyM" cor="textMuted" tabular>
+            {formatarDuracao(jornada.segundos_24h)} trabalhadas nas últimas 24 horas. Faltam{' '}
+            {formatarDuracao(Math.max(0, jornada.limite_segundos - jornada.segundos_24h))} para o limite.
+          </Texto>
+        ) : (
+          <Texto variante="bodyM" cor="textMuted">
+            Carregando sua jornada...
+          </Texto>
+        )}
+      </View>
+
+      {jornada && jornada.bloqueio !== 'nenhum' && jornada.liberado_em ? (
+        <Aviso tipo="info" mensagem={`Pela sua jornada, você pode ficar online de novo em ${formatarHorario(jornada.liberado_em)}.`} />
+      ) : null}
+      {erro ? <Aviso tipo="erro" mensagem={erro} /> : null}
+
+      {online ? (
+        <View style={styles.bloco}>
+          <Texto variante="titleS">Corridas perto de você</Texto>
+          <Texto variante="bodyS" cor="textMuted">
+            {posicao === 'enviando'
+              ? 'Embarques até 10 km de onde você está, em qualquer cidade da VMob.'
+              : 'Sem sua localização, aparecem só as corridas da sua cidade de cadastro. Libere a localização para ver as corridas por perto.'}
+          </Texto>
+          {erroLista ? <Aviso tipo="info" mensagem="Sem conexão agora. A lista atualiza quando voltar." /> : null}
+          {lista.length === 0 ? (
+            <Texto variante="bodyM" cor="textMuted">
+              Nenhuma corrida pedida agora. A lista atualiza sozinha a cada 5 segundos.
+            </Texto>
+          ) : (
+            lista.map((c) => (
+              <View key={c.id} style={[styles.cartao, { backgroundColor: p.surface }]}>
+                <View style={styles.linha}>
+                  <Texto variante="display" tabular>
+                    {formatarReais(c.parte_cents)}
+                  </Texto>
+                  <Texto variante="bodyM" cor="textMuted" tabular>
+                    {c.km !== null ? `${String(c.km).replace('.', ',')} km` : ''}
+                    {c.min !== null ? ` · ${Math.round(c.min)} min` : ''}
+                  </Texto>
+                </View>
+                <Texto variante="bodyS" cor="textMuted">
+                  Sua parte (75%) de {formatarReais(c.preco_cents)}
+                </Texto>
+                <Trecho rotulo="Embarque" texto={c.origem} />
+                <Trecho rotulo="Destino" texto={c.destino} />
+                {c.passageiro ? (
+                  <Texto variante="bodyS" cor="textMuted">
+                    Passageiro: {c.passageiro}
+                  </Texto>
+                ) : null}
+                <Botao
+                  tamanho="motorista"
+                  rotulo="Aceitar corrida"
+                  carregando={aceitando === c.id}
+                  disabled={aceitando !== null}
+                  onPress={() => aceitar(c)}
+                />
+              </View>
+            ))
+          )}
+        </View>
+      ) : (
+        <Texto variante="bodyM" cor="textMuted">
+          Fique online para receber as corridas pedidas na sua cidade.
+        </Texto>
+      )}
+    </Tela>
+  );
+}
+
+function Trecho({ rotulo, texto }: { rotulo: string; texto: string | null }) {
+  return (
+    <View style={{ gap: tokens.space.s1 }}>
+      <Texto variante="labelS" cor="textMuted">
+        {rotulo}
+      </Texto>
+      <Texto variante="bodyM" numberOfLines={2}>
+        {texto ?? 'Sem endereço'}
+      </Texto>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  estado: {
+    borderRadius: tokens.radius.bloco,
+    padding: tokens.space.s4,
+    gap: tokens.space.s1,
+  },
+  bloco: {
+    gap: tokens.space.s3,
+  },
+  cartao: {
+    borderRadius: tokens.radius.bloco,
+    padding: tokens.space.s4,
+    gap: tokens.space.s2,
+  },
+  linha: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+});

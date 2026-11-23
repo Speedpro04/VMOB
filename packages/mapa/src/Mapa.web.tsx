@@ -5,7 +5,7 @@ import mapboxgl from 'mapbox-gl';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 
-import { ESTILO_MAPA, tokenValido } from './config';
+import { ESTILO_MAPA, ESTILO_MAPA_ESCURO, tokenValido } from './config';
 import { SemMapa } from './SemMapa';
 import type { MapaProps } from './tipos';
 
@@ -13,7 +13,7 @@ import type { MapaProps } from './tipos';
  * Mapa no navegador com o Mapbox GL JS. Serve para desenvolver e testar no computador;
  * o app de verdade usa a versão nativa (Mapa.tsx).
  */
-export function Mapa({ token, centro, origem, destino, rota, margemInferior = 0, style }: MapaProps) {
+export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', margemInferior = 0, style }: MapaProps) {
   const container = useRef<HTMLDivElement | null>(null);
   const mapa = useRef<mapboxgl.Map | null>(null);
   const marcadorOrigem = useRef<mapboxgl.Marker | null>(null);
@@ -26,7 +26,7 @@ export function Mapa({ token, centro, origem, destino, rota, margemInferior = 0,
     mapboxgl.accessToken = token;
     const m = new mapboxgl.Map({
       container: container.current,
-      style: ESTILO_MAPA,
+      style: estilo === 'escuro' ? ESTILO_MAPA_ESCURO : ESTILO_MAPA,
       center: centro,
       zoom: 14,
       attributionControl: true,
@@ -45,7 +45,7 @@ export function Mapa({ token, centro, origem, destino, rota, margemInferior = 0,
     };
     // O centro inicial só vale na criação; depois a câmera segue origem e destino.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, valido]);
+  }, [token, valido, estilo]);
 
   // Rota: linha laranja com contorno branco, para aparecer sobre as ruas do mapa claro.
   useEffect(() => {
@@ -68,7 +68,7 @@ export function Mapa({ token, centro, origem, destino, rota, margemInferior = 0,
         type: 'line',
         source: 'rota',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': tokens.color.brandWhite, 'line-width': 8 },
+        paint: { 'line-color': estilo === 'escuro' ? tokens.color.bg : tokens.color.brandWhite, 'line-width': 8 },
       });
       m.addLayer({
         id: 'rota',

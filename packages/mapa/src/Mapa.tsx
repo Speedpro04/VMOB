@@ -1,7 +1,7 @@
 import Mapbox, { Camera, LineLayer, LocationPuck, MapView, MarkerView, ShapeSource } from '@rnmapbox/maps';
 import { tokens } from '@vmob/tema';
 
-import { ESTILO_MAPA, tokenValido, type Coordenada } from './config';
+import { ESTILO_MAPA, ESTILO_MAPA_ESCURO, tokenValido, type Coordenada } from './config';
 import { MarcadorDestino, MarcadorOrigem } from './Marcadores';
 import { SemMapa } from './SemMapa';
 import type { MapaProps } from './tipos';
@@ -9,7 +9,7 @@ import type { MapaProps } from './tipos';
 let tokenAplicado: string | null = null;
 
 /** Mapa nativo (Android e iOS) com o SDK da Mapbox. Exige build de desenvolvimento, não roda no Expo Go. */
-export function Mapa({ token, centro, origem, destino, rota, mostrarLocalizacao, margemInferior = 0, style }: MapaProps) {
+export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', mostrarLocalizacao, margemInferior = 0, style }: MapaProps) {
   if (!tokenValido(token)) return <SemMapa style={style} />;
   if (tokenAplicado !== token) {
     void Mapbox.setAccessToken(token);
@@ -21,7 +21,7 @@ export function Mapa({ token, centro, origem, destino, rota, mostrarLocalizacao,
   return (
     <MapView
       style={[{ flex: 1 }, style]}
-      styleURL={ESTILO_MAPA}
+      styleURL={estilo === 'escuro' ? ESTILO_MAPA_ESCURO : ESTILO_MAPA}
       scaleBarEnabled={false}
       compassEnabled={false}
       logoEnabled
@@ -44,7 +44,7 @@ export function Mapa({ token, centro, origem, destino, rota, mostrarLocalizacao,
         <ShapeSource id="rota" shape={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: rota } }}>
           <LineLayer
             id="rota-contorno"
-            style={{ lineColor: tokens.color.brandWhite, lineWidth: 8, lineCap: 'round', lineJoin: 'round' }}
+            style={{ lineColor: estilo === 'escuro' ? tokens.color.bg : tokens.color.brandWhite, lineWidth: 8, lineCap: 'round', lineJoin: 'round' }}
           />
           <LineLayer
             id="rota"

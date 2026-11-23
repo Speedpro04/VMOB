@@ -9,6 +9,8 @@ export type MapaProps = {
   centro: Coordenada;
   origem?: Coordenada | null;
   destino?: Coordenada | null;
+  /** `escuro` no app do motorista; `claro` (padrão) no passageiro. */
+  estilo?: 'claro' | 'escuro';
   /** Desenho da rota entre o embarque e o destino. */
   rota?: Coordenada[] | null;
   /** Mostra o ponto azul da localização da pessoa. */

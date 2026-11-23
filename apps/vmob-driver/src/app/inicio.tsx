@@ -5,6 +5,7 @@ import { type Href, Redirect } from 'expo-router';
 const CADASTRO = '/cadastro' as Href;
 import { View } from 'react-native';
 
+import { Operacao } from '../components/Operacao';
 import { useFicha } from '../lib/ficha';
 
 /** Depois do login: leva ao cadastro, mostra a análise ou o início do motorista aprovado. */
@@ -42,17 +43,6 @@ export default function Inicio() {
     );
   }
 
-  // Aprovado. A próxima etapa do app traz o botão Ficar online, a jornada e as corridas.
-  return (
-    <Tela>
-      <View style={{ gap: tokens.space.s2 }}>
-        <Texto variante="titleL" accessibilityRole="header">
-          Cadastro aprovado
-        </Texto>
-        <Texto variante="bodyM" cor="textMuted">
-          Em breve, o botão Ficar online, a jornada e as corridas aparecem aqui.
-        </Texto>
-      </View>
-    </Tela>
-  );
+  // Aprovado: Ficar online, jornada e corridas.
+  return <Operacao />;
 }

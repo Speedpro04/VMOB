@@ -208,6 +208,8 @@ export default function Inicio() {
 /** Nome e endereço sem repetir: a Mapbox às vezes já traz o nome no começo do endereço. */
 function rotuloDoLugar(lugar: { nome: string; detalhe?: string }): string {
   if (!lugar.detalhe) return lugar.nome;
+  // O embarque pelo GPS chama-se "Minha localização"; para o motorista vale só o endereço.
+  if (lugar.nome === 'Minha localização') return lugar.detalhe;
   if (lugar.detalhe.startsWith(lugar.nome)) return lugar.detalhe;
   return `${lugar.nome}, ${lugar.detalhe}`;
 }

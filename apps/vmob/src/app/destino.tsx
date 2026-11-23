@@ -9,7 +9,7 @@ import {
 } from '@vmob/mapa';
 import { useCidades } from '@vmob/supabase';
 import { Aviso, Botao, Cabecalho, Campo, limiteDeLargura, margemLateral, Texto, tokens, useModoTela, usePaleta } from '@vmob/tema';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, type TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,7 +47,10 @@ export default function Destino() {
   const refOrigem = useRef<ComponentRef<typeof TextInput>>(null);
   const refDestino = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const [ativo, setAtivo] = useState<CampoAtivo>('destino');
+  // Pelo aviso de embarque aproximado, a tela abre já no campo Embarque.
+  const { campo } = useLocalSearchParams<{ campo?: string }>();
+  const corrigirEmbarque = campo === 'origem';
+  const [ativo, setAtivo] = useState<CampoAtivo>(corrigirEmbarque ? 'origem' : 'destino');
   const [textoOrigem, setTextoOrigem] = useState(origem?.nome ?? '');
   const [textoDestino, setTextoDestino] = useState(destino?.nome ?? '');
   const [busca, setBusca] = useState<EstadoBusca>({ tipo: 'curto' });
@@ -150,6 +153,7 @@ export default function Destino() {
             setAvisoEmbarque(null);
           }}
           onFocus={() => setAtivo('origem')}
+          autoFocus={corrigirEmbarque}
           selectTextOnFocus
           returnKeyType="search"
           autoCorrect={false}
@@ -165,7 +169,7 @@ export default function Destino() {
             setAvisoEmbarque(null);
           }}
           onFocus={() => setAtivo('destino')}
-          autoFocus
+          autoFocus={!corrigirEmbarque}
           returnKeyType="search"
           autoCorrect={false}
         />

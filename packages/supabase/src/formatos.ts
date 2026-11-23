@@ -32,3 +32,9 @@ export function formatarReais(centavos: number): string {
   const milhar = String(reais).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${centavos < 0 ? '-' : ''}R$ ${milhar},${resto}`;
 }
+
+/** Endereço para mostrar: corridas antigas gravavam "Minha localização, " antes do endereço do GPS. */
+export function limparEndereco(endereco: string | null | undefined): string | null {
+  if (!endereco) return null;
+  return endereco.replace(/^Minha localização,\s*/, '');
+}

@@ -1,0 +1,21 @@
+# O HTTPS fica com o EasyPanel; aqui o contêiner só responde na porta 80.
+:80 {
+	root * /srv
+	encode zstd gzip
+
+	# Arquivos com hash no nome podem ficar em cache por um ano.
+	@estaticos path /_expo/* /assets/*
+	header @estaticos Cache-Control "public, max-age=31536000, immutable"
+
+	# O app é uma página só: qualquer rota abre o index.html.
+	try_files {path} /index.html
+	header /index.html Cache-Control "no-cache"
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "geolocation=(self), camera=(self)"
+	}
+
+	file_server
+}

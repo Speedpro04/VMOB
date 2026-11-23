@@ -48,6 +48,10 @@ export default function Inicio() {
     };
   }, [sessao]);
 
+  function corrigirEmbarque() {
+    router.push({ pathname: '/destino', params: { campo: 'origem' } } as unknown as Href);
+  }
+
   async function confirmarCorrida() {
     if (!origem || !destino || cotacao.tipo !== 'pronto') return;
     if (!origem.cidade) {
@@ -150,7 +154,14 @@ export default function Inicio() {
 
         {destino ? (
           <View style={styles.bloco}>
-            <Trecho rotulo="Embarque" nome={origem?.nome ?? 'Escolha o embarque'} detalhe={origem?.detalhe} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Corrigir o embarque"
+              onPress={corrigirEmbarque}
+            >
+              <Trecho rotulo="Embarque" nome={origem?.nome ?? 'Escolha o embarque'} detalhe={origem?.detalhe} />
+            </Pressable>
+            <AvisoGps visivel={origem?.id === ID_MINHA_LOCALIZACAO} aoCorrigir={corrigirEmbarque} />
             <Trecho rotulo="Destino" nome={destino.nome} detalhe={destino.detalhe} />
             <Valor estado={cotacao} aoTentarDeNovo={cotarDeNovo} />
             {erroPedido ? <Aviso tipo="erro" mensagem={erroPedido} /> : null}
@@ -192,16 +203,28 @@ export default function Inicio() {
               </Texto>
             </Pressable>
             {origem ? (
-              <Texto variante="bodyS" cor="textMuted" numberOfLines={1}>
-                Embarque: {origem.nome}
-                {origem.detalhe ? ` · ${origem.detalhe}` : ''}
-              </Texto>
+              <Pressable accessibilityRole="button" accessibilityLabel="Corrigir o embarque" onPress={corrigirEmbarque}>
+                <Texto variante="bodyS" cor="textMuted" numberOfLines={1}>
+                  Embarque: {origem.id === ID_MINHA_LOCALIZACAO && origem.detalhe ? origem.detalhe : origem.nome}
+                </Texto>
+              </Pressable>
             ) : null}
+            <AvisoGps visivel={origem?.id === ID_MINHA_LOCALIZACAO} aoCorrigir={corrigirEmbarque} />
           </View>
         )}
       </SafeAreaView>
       </View>
     </View>
+  );
+}
+
+/** Embarque pelo GPS é aproximado: avisa e leva para corrigir o número. */
+function AvisoGps({ visivel, aoCorrigir }: { visivel: boolean; aoCorrigir: () => void }) {
+  if (!visivel) return null;
+  return (
+    <Texto variante="bodyS" cor="action" accessibilityRole="button" onPress={aoCorrigir}>
+      Endereço aproximado pelo GPS. Confira o número e toque aqui para corrigir.
+    </Texto>
   );
 }
 

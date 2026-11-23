@@ -1,4 +1,4 @@
-import { formatarReais, mensagemDeErro, useSessao } from '@vmob/supabase';
+import { formatarReais, limparEndereco, mensagemDeErro, useSessao } from '@vmob/supabase';
 import { Aviso, Botao, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
 import { type Href, Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -112,7 +112,7 @@ export default function MinhasCorridas() {
               </Texto>
               <View style={styles.topo}>
                 <Texto variante="bodyS" cor="textMuted" numberOfLines={1} style={styles.origem}>
-                  De {c.origin_label ?? 'embarque'}
+                  De {limparEndereco(c.origin_label) ?? 'embarque'}
                 </Texto>
                 {c.quoted_price_cents ? (
                   <Texto variante="bodyM" tabular>

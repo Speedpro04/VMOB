@@ -1,0 +1,17 @@
+# Fora do build da imagem (EasyPanel)
+**/node_modules
+**/.expo
+**/dist
+**/web-build
+.env
+.env.*
+**/.env
+**/.env.*
+.git
+.agents
+.claude
+axos-design
+supabase
+docs
+tools
+*.pdf

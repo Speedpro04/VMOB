@@ -1,4 +1,4 @@
-import { formatarDuracao, formatarHorario, formatarReais } from '@vmob/supabase';
+import { formatarDuracao, formatarHorario, formatarReais, limparEndereco } from '@vmob/supabase';
 import { Aviso, Botao, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
 import { type Href, Redirect } from 'expo-router';
 import { useState } from 'react';
@@ -143,7 +143,7 @@ function Trecho({ rotulo, texto }: { rotulo: string; texto: string | null }) {
         {rotulo}
       </Texto>
       <Texto variante="bodyM" numberOfLines={2}>
-        {texto ?? 'Sem endereço'}
+        {limparEndereco(texto) ?? 'Sem endereço'}
       </Texto>
     </View>
   );

@@ -1,5 +1,5 @@
 import { CENTRO_TAUBATE, Mapa } from '@vmob/mapa';
-import { formatarReais, mensagemDeErro, useSessao } from '@vmob/supabase';
+import { formatarReais, limparEndereco, mensagemDeErro, useSessao } from '@vmob/supabase';
 import {
   Aviso,
   Botao,
@@ -162,7 +162,7 @@ function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
           {corrida.status === 'in_progress' ? 'Destino' : 'Embarque'}
         </Texto>
         <Texto variante="bodyM" numberOfLines={2}>
-          {corrida.status === 'in_progress' ? corrida.destino : corrida.origem}
+          {limparEndereco(corrida.status === 'in_progress' ? corrida.destino : corrida.origem)}
         </Texto>
       </View>
 
@@ -251,7 +251,7 @@ function Resumo({ corrida }: { corrida: CorridaDoPassageiro }) {
         <Texto variante="labelS" cor="textMuted">
           Embarque
         </Texto>
-        <Texto variante="bodyM">{corrida.origem}</Texto>
+        <Texto variante="bodyM">{limparEndereco(corrida.origem)}</Texto>
         <Texto variante="labelS" cor="textMuted" style={{ marginTop: tokens.space.s2 }}>
           Destino
         </Texto>

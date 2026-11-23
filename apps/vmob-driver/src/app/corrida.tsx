@@ -1,5 +1,5 @@
 import { Mapa, tracarRota, type Coordenada } from '@vmob/mapa';
-import { formatarReais } from '@vmob/supabase';
+import { formatarReais, limparEndereco } from '@vmob/supabase';
 import { Aviso, Botao, Opcoes, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -59,7 +59,7 @@ export default function CorridaDoMotorista() {
   }
 
   const indoBuscar = corrida.status === 'accepted';
-  const alvo = indoBuscar ? corrida.origem : corrida.destino;
+  const alvo = limparEndereco(indoBuscar ? corrida.origem : corrida.destino);
   const rota = indoBuscar ? urlDaRota(corrida.origem_coord, corrida.origem) : urlDaRota(corrida.destino_coord, corrida.destino);
 
   async function avancar() {
@@ -99,7 +99,7 @@ export default function CorridaDoMotorista() {
         ) : (
           <Botao
             tamanho="motorista"
-            rotulo={indoBuscar ? 'Passageiro embarcou: iniciar corrida' : 'Cheguei ao destino: concluir'}
+            rotulo={indoBuscar ? 'Iniciar corrida' : 'Concluir corrida'}
             carregando={enviando}
             onPress={avancar}
           />
@@ -132,6 +132,12 @@ export default function CorridaDoMotorista() {
           <Botao tamanho="motorista" rotulo="Navegar com GPS (Google Maps)" onPress={() => void Linking.openURL(rota)} />
         ) : null}
       </View>
+
+      <Texto variante="bodyS" cor="textMuted">
+        {indoBuscar
+          ? 'Toque em Iniciar corrida quando o passageiro embarcar.'
+          : 'Toque em Concluir corrida quando chegar ao destino.'}
+      </Texto>
 
       <View style={[styles.linha, { borderTopColor: p.border }]}>
         <Texto variante="bodyM" cor="textMuted">

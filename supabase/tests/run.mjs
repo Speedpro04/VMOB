@@ -692,5 +692,179 @@ await test('jornada e ganhos: motorista vê só os dele; visitante não alcança
   await expectError(`select public.meus_ganhos()`, /permission denied/);
 });
 
+// ---------------------------------------------------------------------------
+// Pedido de corrida do passageiro (23/11/2026)
+// ---------------------------------------------------------------------------
+
+// Centro de Taubaté e um destino a uns 3 km em linha reta.
+const ORIGEM = [-23.0262, -45.5557];
+const DESTINO = [-23.0010, -45.5400];
+
+async function cadastrarPassageiro() {
+  await db.exec(`update public.profiles set full_name = 'Maria Souza', phone = '+5512991234567',
+    birth_date = '1990-05-20', city_id = 4 where id = '${P}'`);
+}
+
+function pedido(km = 4, min = 10, cidade = 'Taubaté') {
+  return `select public.pedir_corrida(${ORIGEM[0]}, ${ORIGEM[1]}, 'Praça Dom Epaminondas',
+    ${DESTINO[0]}, ${DESTINO[1]}, 'Rodoviária', ${km}, ${min}, '${cidade}') as id`;
+}
+
+await test('preço: R$ 1,70 por km fora da madrugada e R$ 1,90 na madrugada', async () => {
+  await seed();
+  const casos = [
+    ['2026-11-23 10:00-03', 'padrao', 6 * 170 + 12 * 35],
+    ['2026-11-23 07:30-03', 'padrao', 6 * 170 + 12 * 35],
+    ['2026-11-23 18:59-03', 'padrao', 6 * 170 + 12 * 35],
+    ['2026-11-23 05:00-03', 'padrao', 6 * 170 + 12 * 35],
+    ['2026-11-23 00:00-03', 'madrugada', 6 * 190 + 12 * 35],
+    ['2026-11-23 04:59-03', 'madrugada', 6 * 190 + 12 * 35],
+  ];
+  for (const [quando, faixa, preco] of casos) {
+    const [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, $1::timestamptz)`, [quando]);
+    if (c.faixa !== faixa || c.preco_cents !== preco) throw new Error(`${quando}: ${JSON.stringify(c)}`);
+  }
+});
+
+await test('preço: rota implausível é recusada', async () => {
+  await seed();
+  await expectError(`select * from private.cotacao(-23.0262, -45.5557, -23.0010, -45.5400, 1, 10, now())`, /rota inválida/);
+  await expectError(`select * from private.cotacao(-23.0262, -45.5557, -23.0010, -45.5400, 4, 1, now())`, /tempo/);
+  await expectError(`select * from private.cotacao(-23.0262, -45.5557, -23.0263, -45.5558, 1, 3, now())`, /muito perto/);
+});
+
+await test('pedido: exige cadastro, uma corrida por vez e cidade liberada', async () => {
+  await seed();
+  await asUser(P);
+  await expectError(pedido(), /cadastro/);
+  await asAdmin();
+  await cadastrarPassageiro();
+  await asUser(P);
+  await expectError(pedido(4, 10, 'Jacareí'), /bloqueada/);
+  await expectError(pedido(4, 10, 'Ubatuba'), /fora das cidades/);
+  const [{ id }] = await rows(pedido());
+  const [r] = await rows(`select status, quoted_price_cents, pricing_band, origin_label from public.rides where id = $1`, [id]);
+  if (r.status !== 'requested' || !r.quoted_price_cents || !r.origin_label) throw new Error(JSON.stringify(r));
+  await expectError(pedido(), /em andamento/);
+});
+
+await test('pedido: passageiro não escreve corrida direto nem muda o preço', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await asUser(P);
+  await expectError(`insert into public.rides (passenger_id, city_id, modal) values ('${P}', 4, 'car')`, /permission denied/);
+  const [{ id }] = await rows(pedido());
+  await expectError(`update public.rides set quoted_price_cents = 1 where id = '${id}'`, /permission denied/);
+});
+
+await test('cancelamento: só o passageiro da corrida, com motivo', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await asUser(P);
+  const [{ id }] = await rows(pedido());
+  await expectError(`select public.cancelar_corrida('${id}', ' ')`, /motivo/);
+  await asUser(X);
+  await expectError(`select public.cancelar_corrida('${id}', 'teste')`, /não encontrada/);
+  await asUser(P);
+  await db.exec(`select public.cancelar_corrida('${id}', 'Mudei de planos')`);
+  const [r] = await rows(`select status, cancel_reason from public.rides where id = $1`, [id]);
+  if (r.status !== 'cancelled' || !r.cancel_reason.includes('Mudei')) throw new Error(JSON.stringify(r));
+});
+
+await test('acompanhamento: passageiro vê só o primeiro nome e o veículo do motorista', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await db.exec(`update public.profiles set full_name = 'João Pereira da Silva' where id = '${D}'`);
+  await db.exec(`insert into public.driver_applications (partner_id, vehicle_model, vehicle_color, vehicle_plate)
+                 values ('${D}', 'Chevrolet Onix', 'Prata', 'ABC1D23')`);
+  await asUser(P);
+  const [{ id }] = await rows(pedido());
+  await asAdmin();
+  await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'online')`, [D]);
+  await db.query(`update public.rides set status = 'accepted', driver_id = $1 where id = $2`, [D, id]);
+  await asUser(P);
+  const [{ atual }] = await rows(`select public.minha_corrida_atual() as atual`);
+  if (atual !== id) throw new Error('corrida atual errada');
+  const [{ c }] = await rows(`select public.minha_corrida($1) as c`, [id]);
+  if (c.status !== 'accepted' || c.motorista.nome !== 'João' || c.motorista.placa !== 'ABC1D23') throw new Error(JSON.stringify(c));
+  if (JSON.stringify(c).includes('Silva') || JSON.stringify(c).includes('+55')) throw new Error('expôs dado do motorista');
+  await asUser(X);
+  await expectError(`select public.minha_corrida('${id}')`, /não encontrada/);
+  await asUser(null, 'anon');
+  await expectError(`select public.minha_corrida('${id}')`, /permission denied/);
+  await expectError(pedido(), /permission denied/);
+});
+
+await test('pedido: endereço e coordenadas são mascarados na auditoria', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await asUser(P);
+  await rows(pedido());
+  await asAdmin();
+  const [l] = await rows(`select new_data::text as t from audit.log where table_name = 'rides' and operation = 'INSERT' order by id desc limit 1`);
+  if (!l || l.t.includes('Epaminondas') || l.t.includes('-23.0262')) throw new Error(`log expôs a localização: ${l && l.t}`);
+});
+
+await test('preço: acima de 15 km a corrida inteira sai a R$ 1,80 por km', async () => {
+  await seed();
+  const casos = [
+    // [km, min, faixa, preço]
+    [15, 20, 'padrao', 15 * 170 + 20 * 35],
+    [17.5, 24, 'longa', 17.5 * 180 + 24 * 35],
+    [20, 25, 'longa', 20 * 180 + 25 * 35],
+  ];
+  for (const [km, min, faixa, preco] of casos) {
+    // Pindamonhangaba até a rodoviária de Taubaté: uns 14 km em linha reta.
+    const [c] = await rows(`select * from private.cotacao(-22.9246, -45.4613, -23.0285, -45.5480, $1, $2, '2026-11-23 14:00-03')`, [km, min]);
+    if (c.faixa !== faixa || c.preco_cents !== preco) throw new Error(`${km} km: ${JSON.stringify(c)}`);
+  }
+});
+
+await test('privacidade: titular pede cópia e exclusão; só o encarregado resolve', async () => {
+  await seed();
+  await db.exec(`insert into public.staff (user_id, role) values ('${X}', 'dpo')`);
+  await asUser(P);
+  await db.exec(`insert into public.privacy_requests (user_id, kind) values ('${P}', 'copia')`);
+  await db.exec(`insert into public.privacy_requests (user_id, kind) values ('${P}', 'exclusao')`);
+  await expectError(`insert into public.privacy_requests (user_id, kind) values ('${P}', 'copia')`, /duplicate|unique/);
+  await expectError(`insert into public.privacy_requests (user_id, kind) values ('${D}', 'copia')`, /row-level security/);
+  await expectError(`insert into public.privacy_requests (user_id, kind, status) values ('${P}', 'copia', 'concluido')`, /permission denied/);
+  const meus = await rows(`select kind from public.privacy_requests`);
+  if (meus.length !== 2) throw new Error(`viu ${meus.length} pedidos`);
+  // O próprio titular não muda a situação.
+  await db.exec(`update public.privacy_requests set status = 'concluido', resolved_at = now()`);
+  await asAdmin();
+  const [{ n }] = await rows(`select count(*)::int n from public.privacy_requests where status = 'aberto'`);
+  if (n !== 2) throw new Error('titular conseguiu mudar a situação');
+  // Outro usuário não vê os pedidos.
+  await asUser(D);
+  const deOutro = await rows(`select * from public.privacy_requests`);
+  if (deOutro.length) throw new Error('outro usuário viu pedidos');
+  // O encarregado resolve, e fica auditado.
+  await asUser(X);
+  await db.exec(`update public.privacy_requests set status = 'concluido', resolved_at = now(), resolved_by = '${X}' where kind = 'copia'`);
+  await asAdmin();
+  const [{ a }] = await rows(`select count(*)::int a from audit.log where table_name = 'privacy_requests' and operation = 'UPDATE'`);
+  if (a !== 1) throw new Error(`auditoria registrou ${a} mudanças`);
+  await asUser(null, 'anon');
+  await expectError(`select * from public.privacy_requests`, /permission denied/);
+});
+
+await test('cadastro do passageiro: data de nascimento e cidade; parceiro não troca a cidade', async () => {
+  await seed();
+  await asUser(P);
+  await db.exec(`update public.profiles set full_name = 'Maria Souza', phone = '+5512991234567' where id = '${P}'`);
+  await expectError(pedido(), /data de nascimento/);
+  await expectError(`update public.profiles set birth_date = current_date + 1 where id = '${P}'`, /check/);
+  await db.exec(`update public.profiles set birth_date = '1990-05-20', city_id = 5 where id = '${P}'`);
+  await rows(pedido());
+  await asUser(D);
+  await expectError(`update public.profiles set city_id = 5 where id = '${D}'`, /análise do cadastro/);
+  await asAdmin();
+  const [l] = await rows(`select new_data ->> 'birth_date' d from audit.log
+    where table_name = 'profiles' and operation = 'UPDATE' and record_id = $1 order by id desc limit 1`, [P]);
+  if (l.d !== '[dado pessoal]') throw new Error(`data de nascimento vazou no log: ${l.d}`);
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

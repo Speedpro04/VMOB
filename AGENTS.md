@@ -37,6 +37,16 @@ Regras para qualquer agente de IA (Claude, Codex, Cursor e outros) que trabalhe 
 - Tipografia: **Inter** em todo o sistema (23/11/2026; antes Archivo), pesos 400, 500 e 600, embutida nos apps por `@expo-google-fonts/inter`.
 - Raio (23/11/2026): **6px** nos blocos junto das bordas do celular (cards, listas, avisos, folha do mapa) e **3px** nos itens dentro deles (campos, opções, caixa de marcar); o botão é a exceção, em pílula. Use `tokens.radius.bloco` e `tokens.radius.item`.
 
+## Estado do produto (23/11/2026)
+
+- **No ar:** `https://vmob.online` (passageiro) e `https://motorista.vmob.online` (motorista), pelo EasyPanel, que publica o ramo `main` com o `Dockerfile` da raiz (cópia de `deploy/Dockerfile`). Passo a passo em `docs/deploy-easypanel.md`. Página de teste com os dois apps lado a lado: `https://vmob.online/teste.html` (no computador, `node tools/celular/servidor.mjs` em `localhost:8090`).
+- **Acesso:** e-mail e senha, mínimo de 8 caracteres. Só "Esqueci minha senha" manda e-mail (o envio padrão do Supabase tem limite baixo).
+- **Preço do carro** (`private.cotacao`, decisões do fundador): até 3 km R$ 2,00/km; madrugada (0h às 5h) R$ 1,90/km; acima de 15 km R$ 1,80/km na corrida inteira; de 3 a 15 km R$ 1,70/km; minuto R$ 0,35. Tarifa mínima, chuva, demanda e seguro seguem em aberto (PRD 3.7). O preço é sempre do servidor.
+- **Pareamento:** o motorista aprovado vê e aceita corridas com embarque até 10 km da posição dele, em qualquer cidade liberada; sem posição recente, vale a cidade de cadastro. Jornada (12 h, 11 h de descanso, folga após 6 dias) imposta no banco.
+- **Cidades liberadas:** Taubaté e Pindamonhangaba (Pinda liberada para teste do fundador).
+- **Migrations aplicadas em produção pelo SQL Editor** (o `/mcp` do Supabase não está autenticado). Ao criar uma, entregue também o SQL pronto para colar, com trava que recusa banco errado ou aplicação repetida.
+- **Pendente:** Play Store e App Store (build nativo, deep link de "Esqueci minha senha"), pagamento Pix pelo VMob Pay, e-mail próprio (SMTP) com o domínio vmob.online.
+
 ## Segredos
 
 - `.env.local` fica fora do git. A chave `sb_secret_` (service_role) nunca vai para o app nem para o repositório.

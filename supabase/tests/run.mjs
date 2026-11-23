@@ -1008,5 +1008,22 @@ await test('motorista: vê corridas perto de onde está, em qualquer cidade libe
   await expectError(`select public.informar_localizacao(-23, -45)`, /motorista aprovado/);
 });
 
+await test('preço: corrida de até 3 km sai a R$ 2,00 por km em qualquer horário', async () => {
+  await seed();
+  const casos = [
+    // [quando, km, min, faixa, preço]
+    ['2026-11-23 10:00-03', 2.5, 6, 'curta', 2.5 * 200 + 6 * 35],
+    ['2026-11-23 02:00-03', 2.5, 6, 'curta', 2.5 * 200 + 6 * 35],
+    ['2026-11-23 10:00-03', 3, 7, 'curta', 3 * 200 + 7 * 35],
+    ['2026-11-23 10:00-03', 3.1, 7, 'padrao', Math.round(3.1 * 170 + 7 * 35)],
+    ['2026-11-23 02:00-03', 3.1, 7, 'madrugada', Math.round(3.1 * 190 + 7 * 35)],
+  ];
+  for (const [quando, km, min, faixa, preco] of casos) {
+    // Centro de Taubaté até uns 2 km em linha reta.
+    const [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -23.0100, -45.5500, $1, $2, $3::timestamptz)`, [km, min, quando]);
+    if (c.faixa !== faixa || c.preco_cents !== preco) throw new Error(`${quando} ${km} km: ${JSON.stringify(c)}`);
+  }
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

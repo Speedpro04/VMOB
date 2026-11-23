@@ -7,7 +7,7 @@ import { supabase } from './supabase';
 
 export type Cotacao = {
   preco_cents: number;
-  faixa: 'padrao' | 'longa' | 'madrugada';
+  faixa: 'curta' | 'padrao' | 'longa' | 'madrugada';
   km_cents: number;
   minuto_cents: number;
   km: number;
@@ -17,7 +17,8 @@ export type Cotacao = {
 
 /** Como cada faixa aparece no texto do valor (decisão do fundador, 23/11/2026). */
 export const NOME_DA_FAIXA: Record<Cotacao['faixa'], string> = {
-  padrao: 'em corridas até 15 km',
+  curta: 'em corridas de até 3 km',
+  padrao: 'em corridas de 3 a 15 km',
   longa: 'em corridas acima de 15 km',
   madrugada: 'na madrugada (0h às 5h)',
 };

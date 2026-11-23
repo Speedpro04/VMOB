@@ -414,6 +414,13 @@ Conta como tempo de volante qualquer período nos status Online ou Em Corrida. O
 
 > **EM ABERTO.** A janela móvel e o descanso de 11 horas ainda não fecham por completo. Depois de 12 horas seguidas e 11 de descanso, a soma das últimas 24 horas ainda é de 12 horas, então o descanso real seria de 12 horas. Se as 11 horas zerassem o contador, daria para rodar 13 horas em 24. Sugestão: manter as duas regras e mostrar ao parceiro o horário exato de liberação, informado pelo servidor.
 
+> **DECIDIDO (23/11/2026).** Implementado no banco (`supabase/migrations/20261123000100_jornada_e_ganhos.sql`):
+> - Corrida que estoura as 12 horas termina normalmente; ao acabar, o motorista sai do ar em vez de voltar online.
+> - Valem as duas regras (janela de 24 h abaixo de 12 h e 11 h contínuas de descanso); o "Ficar online" volta no horário que terminar depois, e o app mostra esse horário, calculado pelo servidor.
+> - Folga: 6 dias seguidos com ao menos uma corrida concluída (fuso de São Paulo) travam o "Ficar online" a partir do dia seguinte, até completar 24 h contínuas fora do ar. 24 h fora do ar zeram a contagem. Quem está trabalhando não é tirado do ar pela folga.
+> - Corrida só é aceita por motorista online e liberado, e uma tarefa a cada minuto tira do ar quem passou de 12 horas online.
+> - Continuam em aberto: o tempo limite de desconexão e se o alerta de 11h30 respeita o silêncio do telefone.
+
 ### 5.5 Contexto regulatório
 
 O projeto de regulamentação do trabalho por aplicativo é o PLP 152/2025, na Câmara dos Deputados. Segundo as fontes consultadas em novembro de 2026, a última movimentação localizada é de abril de 2026: a votação na comissão especial foi cancelada, e o substitutivo daquele momento tirou o limite de 12 horas e o botão de pânico obrigatório previstos antes. No STF, o Tema 1.291, sobre vínculo de emprego de motoristas de aplicativo, seguia sem julgamento em outubro de 2026. As principais plataformas já limitam o tempo online em 12 horas, com descanso menor. O descanso de 11 horas da VMob (definido em 22/11/2026) é mais rigoroso e tem a mesma duração do intervalo mínimo entre jornadas da CLT (art. 66), usado aqui só como referência, já que o parceiro não é empregado, o que reforça o posicionamento de segurança, mas deve ser comunicado com cuidado para não ser visto como perda de renda. Acompanhe o texto final da lei e a decisão do STF: se eles mudarem o cenário, esta seção precisa ser revisada.
@@ -702,7 +709,7 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 
 ### 12.7 Padrões de produto, segurança e entrega
 
-- Interface em dark mode único, tipografia Archivo, raio de borda de 5 px, poucas cores, sem emojis.
+- Interface com cabeçalho marinho e centro por app (off-white no passageiro, grafite no motorista), tipografia Inter, raio de 6 px nos blocos e 3 px nos itens, botão em pílula, poucas cores, sem emojis.
 - Marca: logo oficial em `axos-design/brand/logos/vmob-logo-oficial.jpg` (definida em 12/11/2026): carro em traço branco, V branco e MOB laranja sobre azul-marinho, com o descritor "Vale Mobilidade Urbana". O app usa o mesmo marinho como fundo e um laranja mais claro na ação principal, para passar no contraste AA.
 - Dados pessoais tratados conforme a LGPD, com acesso por papéis e registro de auditoria.
 - Backend auditável desde a primeira migration: trilha somente inclusão encadeada por hash SHA-256, dado pessoal mascarado no log e perfil de auditor só leitura. O objetivo é chegar preparado à ISO/IEC 27001 e à ISO/IEC 27701; o mapa de controles fica em `docs/backend/controles-iso.md`.
@@ -824,9 +831,13 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 | Aquisição de passageiros | Não tratada | Anúncios em redes sociais, cartazes em pontos de ônibus e, talvez, rádio; corrida pelo preço estipulado, sem desconto de lançamento (8/11/2026) |
 | Logo e cores | V cinza claro e Mob laranja sobre verde-petróleo, sem arquivo de logo | Logo oficial em `axos-design/brand/logos/vmob-logo-oficial.jpg`; fundo azul-marinho `#0A1B44`, laranja da logo `#D9500A` e laranja de ação `#FF751F` no app, por contraste (12/11/2026) |
 | Fundo do app | Azul-marinho da logo, `#0A1B44` | `#091C40`, escolhido pelo fundador depois de testar `#2C2C54`; é quase o marinho da logo (22/11/2026) |
+| Layout das telas | Fundo marinho em toda a tela | Cabeçalho com a logo e rodapé com o botão no marinho; centro off-white no VMob (passageiro) e grafite no VMob Driver, para os apps ficarem bem distintos. Mapa do passageiro no estilo claro (23/11/2026) |
+| Tipografia | Archivo | Inter em todo o sistema, tamanhos +2 px e pesos um nível acima (23/11/2026) |
+| Laranja do botão | `#FF751F` com texto marinho | `#CC4D01` com texto branco: o `#D55101` pedido pelo fundador, fechado até passar no contraste AA; botões mais baixos (23/11/2026) |
 | Cidades no sistema | Só Taubaté ativa, sem forma de liberar as outras | As sete cidades ficam prontas no sistema. A equipe (papel admin ou ops) libera ou bloqueia cada uma por um dispositivo interno (`public.set_city_active`), com motivo obrigatório na auditoria. Em cidade bloqueada o servidor recusa nova corrida e parceiro online; cadastro e aprovação de parceiros continuam. No piloto, só Taubaté liberada (22/11/2026) |
 | Login no app | Não definido (o primeiro protótipo usava código por SMS) | E-mail com código de uso único, sem senha. SMS e WhatsApp descartados por custo e por exigirem provedor pago. O celular fica para o cadastro, como contato na corrida. Antes do piloto, ligar um serviço de envio de e-mail próprio no Supabase (22/11/2026) |
 | Descanso da jornada | 8 h contínuas depois das 12 h online | 11 h contínuas; o ciclo de 6 dias seguidos com 24 h de folga continua (22/11/2026) |
+| Jornada no servidor | Regras de borda em aberto | Corrida que estoura as 12 h termina e o motorista sai do ar; janela de 24 h e descanso de 11 h valem juntas, com horário de liberação mostrado no app; folga depois de 6 dias seguidos com corrida (23/11/2026) |
 | Backend | Supabase sem schema | Backend auditável para futura ISO/IEC 27001 e 27701: trilha somente inclusão com selo SHA-256, RLS e regras no banco, aplicado no projeto `perrnmuiqrgcsomsebzx` (12/11/2026) |
 | Projeto Supabase | `ygijmtzipvsvdcbvurhg`, não reconhecido pelo fundador | Projeto novo, exclusivo da VMob: `perrnmuiqrgcsomsebzx` (12/11/2026) |
 | Escopo dos repositórios | Design system com vários produtos da Axos | Só VMob e VMob Pay nos documentos e repositórios; a Solara segue como IA embutida na VMob (12/11/2026) |

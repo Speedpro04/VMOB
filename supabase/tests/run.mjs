@@ -95,6 +95,10 @@ async function newRide(status = 'requested') {
       pricing_band, pricing_reason, quoted_at)
     values ($1, 4, 'car', 1890, 'diurna', 'clock', now()) returning id`, [P]);
   const steps = ['accepted', 'in_progress', 'completed'];
+  // Desde 23/11/2026 só motorista online e liberado aceita corrida.
+  if (status !== 'requested') {
+    await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'online')`, [D]);
+  }
   for (const s of steps.slice(0, steps.indexOf(status) + 1)) {
     await db.query(`update public.rides set status = $1, driver_id = $2 where id = $3`, [s, D, r.id]);
   }
@@ -535,6 +539,157 @@ await test('cadastro: visitante sem login não alcança fichas nem funções', a
   await expectError(`select * from public.driver_applications`, /permission denied/);
   await expectError(`select public.submit_driver_application()`, /permission denied/);
   await expectError(`select public.review_driver_application('${X}', true)`, /permission denied/);
+});
+
+// ---------------------------------------------------------------------------
+// Jornada e ganhos (PRD cap. 5, 23/11/2026)
+// ---------------------------------------------------------------------------
+
+// Grava eventos de jornada em horários do passado. Só nos testes: o relógio do
+// servidor é desligado dentro da transação, que é desfeita no fim do teste.
+async function jornada(eventos) {
+  await db.exec('alter table public.shift_events disable trigger shift_events_clock');
+  for (const [status, quando] of eventos) {
+    await db.query(`insert into public.shift_events (partner_id, status, occurred_at) values ($1, $2, ${quando})`, [D, status]);
+  }
+  await db.exec('alter table public.shift_events enable trigger shift_events_clock');
+}
+
+async function situacao(quando = 'clock_timestamp()') {
+  const [j] = await rows(`select * from private.jornada_em($1, ${quando})`, [D]);
+  return j;
+}
+
+async function mesmoInstante(a, b) {
+  const [{ ok }] = await rows(`select $1::timestamptz = ${b} as ok`, [a]);
+  return ok;
+}
+
+await test('jornada: soma Online e Em corrida nas últimas 24 horas', async () => {
+  await seed();
+  await jornada([
+    ['online',  "now() - interval '5 hours'"],
+    ['on_ride', "now() - interval '4 hours'"],
+    ['online',  "now() - interval '3 hours'"],
+    ['offline', "now() - interval '2 hours'"],
+  ]);
+  const j = await situacao('now()');
+  if (j.segundos_24h !== 3 * 3600) throw new Error(`somou ${j.segundos_24h}s`);
+  if (j.bloqueio !== 'nenhum' || j.status !== 'offline') throw new Error(JSON.stringify(j));
+});
+
+await test('jornada: com 12 horas em 24 o motorista não volta online até liberar', async () => {
+  await seed();
+  await jornada([
+    ['online',  "now() - interval '12 hours 30 minutes'"],
+    ['offline', "now() - interval '10 minutes'"],
+  ]);
+  const j = await situacao('now()');
+  if (j.bloqueio === 'nenhum') throw new Error('não bloqueou');
+  const [{ ok }] = await rows(`select $1::timestamptz > now() + interval '11 hours' as ok`, [j.liberado_em]);
+  if (!ok) throw new Error(`liberação cedo demais: ${j.liberado_em}`);
+  await expectError(`insert into public.shift_events (partner_id, status) values ('${D}', 'online')`, /jornada/);
+  await db.exec(`insert into public.shift_events (partner_id, status) values ('${D}', 'offline')`);
+});
+
+await test('jornada: descanso de 11 horas e janela de 24 horas liberam no horário certo', async () => {
+  await seed();
+  await jornada([
+    ['online',  "timestamptz '2026-11-20 06:00-03'"],
+    ['offline', "timestamptz '2026-11-20 18:00-03'"],
+  ]);
+  const antes = await situacao("timestamptz '2026-11-21 05:00-03'");
+  if (antes.bloqueio === 'nenhum') throw new Error('liberou com 11 h de descanso e 12 h na janela');
+  if (!(await mesmoInstante(antes.liberado_em, "timestamptz '2026-11-21 06:00:01-03'"))) {
+    throw new Error(`horário de liberação errado: ${antes.liberado_em}`);
+  }
+  const depois = await situacao("timestamptz '2026-11-21 06:00:02-03'");
+  if (depois.bloqueio !== 'nenhum') throw new Error(JSON.stringify(depois));
+});
+
+await test('jornada: corrida que estoura as 12 horas termina e o motorista sai do ar', async () => {
+  await seed();
+  await jornada([
+    ['online',  "now() - interval '13 hours'"],
+    ['on_ride', "now() - interval '1 hour 30 minutes'"],
+  ]);
+  await db.exec(`insert into public.shift_events (partner_id, status) values ('${D}', 'online')`);
+  const [u] = await rows(`select status, source from public.shift_events where partner_id = $1
+    order by occurred_at desc, id desc limit 1`, [D]);
+  if (u.status !== 'offline' || u.source !== 'system_fatigue') throw new Error(JSON.stringify(u));
+});
+
+await test('jornada: avisos de 10 horas e de 11h30', async () => {
+  await seed();
+  await jornada([['online', "now() - interval '10 hours 15 minutes'"]]);
+  let j = await situacao('now()');
+  if (!j.alertas.includes('dez_horas')) throw new Error(JSON.stringify(j.alertas));
+  j = await situacao("now() + interval '1 hour 20 minutes'");
+  if (!j.alertas.includes('onze_e_meia')) throw new Error(JSON.stringify(j.alertas));
+});
+
+await test('folga: depois de 6 dias seguidos o Ficar online trava por 24 horas', async () => {
+  await seed();
+  const dias = ['2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'];
+  for (const d of dias) {
+    await jornada([
+      ['online',  `timestamptz '${d} 08:00-03'`],
+      ['offline', `timestamptz '${d} 18:00-03'`],
+    ]);
+    await db.query(`insert into public.rides (passenger_id, driver_id, city_id, modal, status, finished_at)
+      values ($1, $2, 4, 'car', 'completed', $3::timestamptz)`, [P, D, `${d} 12:00-03`]);
+  }
+  const quinto = await situacao("timestamptz '2026-11-19 19:00-03'");
+  if (!quinto.alertas.includes('programar_folga')) throw new Error(`sem aviso no 5º dia: ${JSON.stringify(quinto)}`);
+
+  const travado = await situacao("timestamptz '2026-11-21 07:00-03'");
+  if (travado.bloqueio !== 'folga' || travado.dias_seguidos !== 6) throw new Error(JSON.stringify(travado));
+  if (!(await mesmoInstante(travado.liberado_em, "timestamptz '2026-11-21 18:00-03'"))) {
+    throw new Error(`liberação errada: ${travado.liberado_em}`);
+  }
+
+  const livre = await situacao("timestamptz '2026-11-21 18:00:01-03'");
+  if (livre.bloqueio !== 'nenhum' || livre.dias_seguidos !== 0) throw new Error(JSON.stringify(livre));
+});
+
+await test('aceite: só motorista online e liberado aceita corrida', async () => {
+  await seed();
+  const [r] = await rows(`
+    insert into public.rides (passenger_id, city_id, modal, quoted_price_cents, pricing_band, pricing_reason, quoted_at)
+    values ($1, 4, 'car', 1380, 'diurna', 'clock', now()) returning id`, [P]);
+  await expectError(`update public.rides set status = 'accepted', driver_id = '${D}' where id = '${r.id}'`, /online/);
+
+  await jornada([['online', "now() - interval '12 hours 5 minutes'"]]);
+  await expectError(`update public.rides set status = 'accepted', driver_id = '${D}' where id = '${r.id}'`, /jornada/);
+});
+
+await test('tarefa periódica tira do ar quem passou de 12 horas online', async () => {
+  await seed();
+  await jornada([['online', "now() - interval '12 hours 5 minutes'"]]);
+  const [{ n }] = await rows(`select private.encerrar_jornadas_excedidas() as n`);
+  if (n !== 1) throw new Error(`encerrou ${n}`);
+  const [u] = await rows(`select status, source from public.shift_events where partner_id = $1
+    order by occurred_at desc, id desc limit 1`, [D]);
+  if (u.status !== 'offline' || u.source !== 'system_fatigue') throw new Error(JSON.stringify(u));
+});
+
+await test('jornada e ganhos: motorista vê só os dele; visitante não alcança', async () => {
+  await seed();
+  await db.query(`insert into public.rides (passenger_id, driver_id, city_id, modal, status, quoted_price_cents,
+      pricing_band, pricing_reason, quoted_at, finished_at)
+    values ($1, $2, 4, 'car', 'completed', 1380, 'diurna', 'clock', now(), clock_timestamp())`, [P, D]);
+  await asUser(D);
+  const [{ j }] = await rows(`select public.minha_jornada() as j`);
+  if (j.limite_segundos !== 43200 || !('liberado_em' in j)) throw new Error(JSON.stringify(j));
+  const [{ g }] = await rows(`select public.meus_ganhos() as g`);
+  if (g.hoje.corridas !== 1 || g.hoje.valor_cents !== 1380) throw new Error(JSON.stringify(g));
+  await expectError(`select * from private.jornada_em('${X}', now())`, /permission denied/);
+  await asUser(X);
+  const [{ g: outro }] = await rows(`select public.meus_ganhos() as g`);
+  if (outro.hoje.corridas !== 0) throw new Error('viu corrida de outro motorista');
+  await asUser(null, 'anon');
+  await expectError(`select public.minha_jornada()`, /permission denied/);
+  await expectError(`select public.meus_ganhos()`, /permission denied/);
 });
 
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);

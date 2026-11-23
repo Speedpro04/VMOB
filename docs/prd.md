@@ -107,6 +107,8 @@ A VMob é uma plataforma regional de mobilidade e logística, operada 24 horas p
 
 - Operação fora das sete cidades do item 1.1.
 - Despacho entre cidades: o pareamento é feito pela cidade de origem da corrida (o destino pode estar em cidade vizinha, ver item 3.5). A proposta [VMob Volta](vmob-volta.md) mudaria este ponto, mas ainda não foi aprovada.
+
+> **DECIDIDO (23/11/2026).** O fundador mudou o pareamento: o motorista cadastrado e aprovado na VMob pega corrida em qualquer cidade liberada, pela **localização dele no momento** (embarque até 10 km em linha reta, raio a calibrar no piloto). Quem é de Pindamonhangaba e está em Taubaté pega corrida em Taubaté. Sem localização recente (2 minutos), vale a cidade de cadastro. A cota por cidade continua pela cidade de cadastro. Falta o jurídico confirmar se a regra de cada prefeitura (OTTV e similares) exige cadastro do motorista em cada município.
 - Transporte de cargas pesadas, itens proibidos (ver capítulo 10) e dinheiro em espécie sem escolta.
 - Vínculo empregatício com motoristas: eles são parceiros (CPF e depois MEI). A equipe de suporte é CLT.
 
@@ -840,6 +842,7 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 | Login no app | Não definido (o primeiro protótipo usava código por SMS) | E-mail com código de uso único, sem senha. SMS e WhatsApp descartados por custo e por exigirem provedor pago. O celular fica para o cadastro, como contato na corrida. Antes do piloto, ligar um serviço de envio de e-mail próprio no Supabase (22/11/2026) |
 | Descanso da jornada | 8 h contínuas depois das 12 h online | 11 h contínuas; o ciclo de 6 dias seguidos com 24 h de folga continua (22/11/2026) |
 | Valor por km do carro | Faixas de R$ 1,60 (fraco), R$ 1,75 (pico) e R$ 1,85 (madrugada) | R$ 1,70 em qualquer horário; acima de 15 km, R$ 1,80 na corrida inteira; madrugada (0h às 5h), R$ 1,90 (23/11/2026) |
+| Pareamento de corridas | Só a cidade de cadastro do motorista (item 1.4) | Pela localização do motorista: embarque até 10 km, em qualquer cidade liberada; o cadastro aprovado basta (23/11/2026) |
 | Jornada no servidor | Regras de borda em aberto | Corrida que estoura as 12 h termina e o motorista sai do ar; janela de 24 h e descanso de 11 h valem juntas, com horário de liberação mostrado no app; folga depois de 6 dias seguidos com corrida (23/11/2026) |
 | Backend | Supabase sem schema | Backend auditável para futura ISO/IEC 27001 e 27701: trilha somente inclusão com selo SHA-256, RLS e regras no banco, aplicado no projeto `perrnmuiqrgcsomsebzx` (12/11/2026) |
 | Projeto Supabase | `ygijmtzipvsvdcbvurhg`, não reconhecido pelo fundador | Projeto novo, exclusivo da VMob: `perrnmuiqrgcsomsebzx` (12/11/2026) |

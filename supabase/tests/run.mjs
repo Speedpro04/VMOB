@@ -866,5 +866,147 @@ await test('cadastro do passageiro: data de nascimento e cidade; parceiro não t
   if (l.d !== '[dado pessoal]') throw new Error(`data de nascimento vazou no log: ${l.d}`);
 });
 
+// ---------------------------------------------------------------------------
+// Corrida do lado do motorista (23/11/2026)
+// ---------------------------------------------------------------------------
+
+await test('motorista: fica online, vê a corrida da cidade e leva até o fim', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await asUser(P);
+  const [{ id }] = await rows(pedido());
+
+  await asUser(D);
+  const [{ antes }] = await rows(`select public.corridas_disponiveis() as antes`);
+  if (antes.length !== 0) throw new Error('mostrou corrida com o motorista offline');
+
+  await db.exec(`select public.ficar_online()`);
+  const [{ lista }] = await rows(`select public.corridas_disponiveis() as lista`);
+  if (lista.length !== 1 || lista[0].id !== id || lista[0].passageiro !== 'Maria') throw new Error(JSON.stringify(lista));
+  if (lista[0].parte_cents !== Math.round(lista[0].preco_cents * 0.75)) throw new Error('parte do motorista errada');
+  if (JSON.stringify(lista).includes('Souza') || JSON.stringify(lista).includes('+55')) throw new Error('expôs dado do passageiro');
+
+  await db.exec(`select public.aceitar_corrida('${id}')`);
+  await asAdmin();
+  const [{ s1 }] = await rows(`select private.status_do_parceiro('${D}') as s1`);
+  await asUser(D);
+  if (s1 !== 'on_ride') throw new Error(`status depois do aceite: ${s1}`);
+  await expectError(`select public.ficar_offline()`, /termine a corrida/);
+  const [{ atual }] = await rows(`select public.minha_corrida_motorista() as atual`);
+  if (atual.status !== 'accepted' || atual.passageiro !== 'Maria') throw new Error(JSON.stringify(atual));
+
+  await expectError(`select public.concluir_corrida('${id}')`, /não está em andamento/);
+  await db.exec(`select public.iniciar_corrida('${id}')`);
+  await db.exec(`select public.concluir_corrida('${id}')`);
+  await asAdmin();
+  const [{ s2 }] = await rows(`select private.status_do_parceiro('${D}') as s2`);
+  await asUser(D);
+  if (s2 !== 'online') throw new Error(`status depois de concluir: ${s2}`);
+  const [{ nada }] = await rows(`select public.minha_corrida_motorista() as nada`);
+  if (nada !== null) throw new Error('corrida concluída continuou ativa');
+
+  await asUser(P);
+  const [{ c }] = await rows(`select public.minha_corrida($1) as c`, [id]);
+  if (c.status !== 'completed') throw new Error(`passageiro viu ${c.status}`);
+});
+
+await test('motorista: corrida de outra cidade e bloqueio ficam de fora; o primeiro aceite leva', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  // Segundo motorista, na mesma cidade.
+  await db.exec(`update public.profiles set kind = 'driver', city_id = 4, status = 'active' where id = '${X}'`);
+  await asUser(P);
+  const [{ id }] = await rows(pedido());
+
+  await asUser(D);
+  await db.exec(`select public.ficar_online()`);
+  await asUser(X);
+  await db.exec(`select public.ficar_online()`);
+  await db.exec(`select public.aceitar_corrida('${id}')`);
+  await asUser(D);
+  await expectError(`select public.aceitar_corrida('${id}')`, /já foi aceita/);
+
+  // Bloqueio: o passageiro bloqueou D; a próxima corrida não aparece para D.
+  await asAdmin();
+  await db.exec(`update public.rides set status = 'cancelled', cancel_reason = 'teste' where id = '${id}'`);
+  await db.exec(`insert into public.shift_events (partner_id, status) values ('${X}', 'online')`);
+  await db.exec(`insert into public.user_blocks (blocker_id, blocked_id) values ('${P}', '${D}')`);
+  await asUser(P);
+  const [{ id: outra }] = await rows(pedido());
+  await asUser(D);
+  const [{ lista }] = await rows(`select public.corridas_disponiveis() as lista`);
+  if (lista.length !== 0) throw new Error('motorista bloqueado viu a corrida');
+  await expectError(`select public.aceitar_corrida('${outra}')`, /não está disponível/);
+
+  // Outra cidade: motorista de Pindamonhangaba não vê corrida de Taubaté.
+  await asAdmin();
+  await db.exec(`update public.cities set active = true where id = 5`);
+  await db.exec(`update public.profiles set city_id = 5 where id = '${X}'`);
+  await asUser(X);
+  const [{ deoutra }] = await rows(`select public.corridas_disponiveis() as deoutra`);
+  if (deoutra.length !== 0) throw new Error('viu corrida de outra cidade');
+});
+
+await test('motorista: cancela antes do embarque com motivo; passageiro e visitante não usam as funções', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await asUser(P);
+  const [{ id }] = await rows(pedido());
+  await expectError(`select public.ficar_online()`, /motorista aprovado/);
+  await expectError(`select public.aceitar_corrida('${id}')`, /motorista aprovado/);
+  await asUser(D);
+  await db.exec(`select public.ficar_online()`);
+  await db.exec(`select public.aceitar_corrida('${id}')`);
+  await expectError(`select public.cancelar_corrida_motorista('${id}', ' ')`, /motivo/);
+  await db.exec(`select public.cancelar_corrida_motorista('${id}', 'Pneu furado')`);
+  const [r] = await rows(`select status, cancel_reason from public.rides where id = $1`, [id]);
+  if (r.status !== 'cancelled' || !r.cancel_reason.startsWith('motorista:')) throw new Error(JSON.stringify(r));
+  await asUser(null, 'anon');
+  await expectError(`select public.corridas_disponiveis()`, /permission denied/);
+});
+
+await test('motorista: vê corridas perto de onde está, em qualquer cidade liberada', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  // Motorista cadastrado em Pindamonhangaba; a corrida é em Taubaté.
+  await db.exec(`update public.cities set active = true where id = 5`);
+  await db.exec(`update public.profiles set city_id = 5 where id = '${D}'`);
+  await asUser(P);
+  const [{ id }] = await rows(pedido());
+
+  await asUser(D);
+  await db.exec(`select public.ficar_online()`);
+  let [{ lista }] = await rows(`select public.corridas_disponiveis() as lista`);
+  if (lista.length !== 0) throw new Error('sem localização, viu corrida fora da cidade de cadastro');
+
+  // Em Taubaté, a 1 km do embarque: vê e aceita.
+  await db.exec(`select public.informar_localizacao(-23.0300, -45.5600)`);
+  [{ lista }] = await rows(`select public.corridas_disponiveis() as lista`);
+  if (lista.length !== 1 || lista[0].id !== id) throw new Error(JSON.stringify(lista));
+
+  // Em Pindamonhangaba, longe do embarque: não vê nem aceita.
+  await db.exec(`select public.informar_localizacao(-22.9246, -45.4613)`);
+  [{ lista }] = await rows(`select public.corridas_disponiveis() as lista`);
+  if (lista.length !== 0) throw new Error('viu corrida a mais de 10 km');
+  await expectError(`select public.aceitar_corrida('${id}')`, /longe de você/);
+
+  // Localização vencida volta para a cidade de cadastro.
+  await db.exec(`select public.informar_localizacao(-23.0300, -45.5600)`);
+  await asAdmin();
+  await db.exec(`update public.partner_locations set updated_at = now() - interval '5 minutes' where partner_id = '${D}'`);
+  await asUser(D);
+  [{ lista }] = await rows(`select public.corridas_disponiveis() as lista`);
+  if (lista.length !== 0) throw new Error('localização vencida ainda valeu');
+
+  // A posição é auditada com as coordenadas escondidas, e outro usuário não a vê.
+  await asAdmin();
+  const [l] = await rows(`select new_data::text t from audit.log where table_name = 'partner_locations' order by id desc limit 1`);
+  if (!l || l.t.includes('-23.03')) throw new Error(`log expôs a localização: ${l && l.t}`);
+  await asUser(P);
+  const deOutro = await rows(`select * from public.partner_locations`);
+  if (deOutro.length) throw new Error('passageiro viu a localização do motorista');
+  await expectError(`select public.informar_localizacao(-23, -45)`, /motorista aprovado/);
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@expo-google-fonts/archivo": "*",
+    "@expo-google-fonts/inter": "*",
     "react": "*",
     "react-native": "*",
     "react-native-safe-area-context": "*"

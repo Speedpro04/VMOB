@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { type Secao, secaoCompleta, useFicha } from '../../lib/ficha';
-import { supabase } from '../../lib/supabase';
 
 const SECOES: { secao: Secao; titulo: string; detalhe: string; rota: Href }[] = [
   { secao: 'dados', titulo: 'Seus dados', detalhe: 'Nome, CPF, celular e cidade', rota: '/cadastro/dados' },
@@ -34,18 +33,15 @@ export default function Cadastro() {
   return (
     <Tela
       rodape={
-        <>
-          {tudoPronto || !proxima ? (
-            <Botao rotulo="Enviar para análise" tamanho="motorista" carregando={enviando} onPress={enviarParaAnalise} />
-          ) : (
-            <Botao
-              rotulo={comecou ? 'Continuar cadastro' : 'Começar cadastro'}
-              tamanho="motorista"
-              onPress={() => router.push(proxima.rota)}
-            />
-          )}
-          <Botao variante="secundario" tamanho="motorista" rotulo="Sair" onPress={() => supabase.auth.signOut()} />
-        </>
+        tudoPronto || !proxima ? (
+          <Botao rotulo="Enviar para análise" tamanho="motorista" carregando={enviando} onPress={enviarParaAnalise} />
+        ) : (
+          <Botao
+            rotulo={comecou ? 'Continuar cadastro' : 'Começar cadastro'}
+            tamanho="motorista"
+            onPress={() => router.push(proxima.rota)}
+          />
+        )
       }
     >
       <View style={{ gap: tokens.space.s2, marginTop: tokens.space.s4 }}>
@@ -99,7 +95,7 @@ export default function Cadastro() {
 const styles = StyleSheet.create({
   lista: {
     backgroundColor: tokens.color.surface,
-    borderRadius: tokens.radius.base,
+    borderRadius: tokens.radius.bloco,
     overflow: 'hidden',
   },
   linha: {

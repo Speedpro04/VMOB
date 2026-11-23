@@ -1,16 +1,26 @@
-import { fontesArchivo, tokens } from '@vmob/tema';
+import { useSessao } from '@vmob/supabase';
+import { fontesDaMarca, type ItemMenu, MenuDoApp, paletas, TemaDoApp } from '@vmob/tema';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import { CorridaProvider } from '../lib/corrida';
+import { supabase } from '../lib/supabase';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function Layout() {
-  const [carregou, erro] = useFonts(fontesArchivo);
+  const [carregou, erro] = useFonts(fontesDaMarca);
+  const sessao = useSessao(supabase);
+
+  // Menu hambúrguer do cabeçalho: entrar sem sessão, sair com sessão.
+  const menu = useMemo<ItemMenu[]>(() => {
+    if (sessao === undefined) return [];
+    if (sessao) return [{ rotulo: 'Sair', aoTocar: () => void supabase.auth.signOut() }];
+    return [{ rotulo: 'Entrar com meu e-mail', aoTocar: () => router.push('/entrar') }];
+  }, [sessao]);
 
   useEffect(() => {
     if (carregou || erro) void SplashScreen.hideAsync();
@@ -19,17 +29,21 @@ export default function Layout() {
   if (!carregou && !erro) return null;
 
   return (
-    <CorridaProvider>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: tokens.color.bg },
-          animation: 'slide_from_right',
-        }}
-      >
-        <Stack.Screen name="destino" options={{ animation: 'slide_from_bottom' }} />
-      </Stack>
-    </CorridaProvider>
+    <TemaDoApp centro="clara">
+      <MenuDoApp itens={menu}>
+        <CorridaProvider>
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: paletas.clara.fundo },
+              animation: 'slide_from_right',
+            }}
+          >
+            <Stack.Screen name="destino" options={{ animation: 'slide_from_bottom' }} />
+          </Stack>
+        </CorridaProvider>
+      </MenuDoApp>
+    </TemaDoApp>
   );
 }

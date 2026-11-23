@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Texto } from './Texto';
 import { tokens } from './tokens';
+import { usePaleta } from './zona';
 
 type MarcarProps = {
   rotulo: string;
@@ -12,6 +13,7 @@ type MarcarProps = {
 
 /** Caixa de confirmação com área de toque na linha inteira. */
 export function Marcar({ rotulo, ajuda, marcado, aoMudar }: MarcarProps) {
+  const p = usePaleta();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -20,7 +22,7 @@ export function Marcar({ rotulo, ajuda, marcado, aoMudar }: MarcarProps) {
       onPress={() => aoMudar(!marcado)}
       style={styles.linha}
     >
-      <View style={[styles.caixa, marcado && styles.caixaMarcada]}>
+      <View style={[styles.caixa, { borderColor: p.borderStrong }, marcado && styles.caixaMarcada]}>
         {marcado ? <View style={styles.miolo} /> : null}
       </View>
       <View style={styles.textos}>
@@ -46,9 +48,8 @@ const styles = StyleSheet.create({
   caixa: {
     width: tokens.size.icon,
     height: tokens.size.icon,
-    borderRadius: tokens.radius.base,
+    borderRadius: tokens.radius.item,
     borderWidth: 2,
-    borderColor: tokens.color.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -58,7 +59,7 @@ const styles = StyleSheet.create({
   miolo: {
     width: 12,
     height: 12,
-    borderRadius: tokens.radius.base,
+    borderRadius: tokens.radius.item,
     backgroundColor: tokens.color.action,
   },
   textos: {

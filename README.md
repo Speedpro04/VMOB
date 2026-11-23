@@ -11,7 +11,7 @@ Repositorio do produto **VMob** (antigo Vale Car) — plataforma regional de mob
 | `VMob [atualizado].pdf` | PRD v3.0 em PDF, mantido como histórico. Edição: outubro de 2026. |
 | `apps/vmob/` | App **VMob** do passageiro (Expo SDK 58, React Native, Expo Router). |
 | `apps/vmob-driver/` | App **VMob Driver** do motorista, com alvos de toque de 56px. |
-| `packages/tema/` | Tokens da VMob (gerados do `axos-design` por `npm run tokens`), fontes Archivo e componentes base: `Texto`, `Botao`, `Campo`, `Aviso`, `Tela`, `Logo`, `ListaCidades`. |
+| `packages/tema/` | Tokens da VMob (gerados do `axos-design` por `npm run tokens`), fonte Inter e componentes base: `Texto`, `Botao`, `Campo`, `Aviso`, `Tela`, `Logo`, `ListaCidades`. |
 | `packages/supabase/` | Cliente Supabase dos apps (recusa outro projeto e a chave secreta), sessão, cidades e telefone. |
 | `packages/mapa/` | Mapa da Mapbox em estilo escuro (nativo e web) e busca de endereços restrita às sete cidades. |
 | `packages/acesso/` | Entrada por e-mail com código (sem senha), comum aos dois apps. |
@@ -31,6 +31,14 @@ npm run driver         # app do motorista
 npm run typecheck      # TypeScript em todos os pacotes
 npm run tokens         # regera packages/tema/src/tokens.ts a partir do axos-design
 ```
+
+Para ver os dois apps sempre em formato celular (375x812), com os servidores web nas portas 8081 e 8082 rodando:
+
+```bash
+node tools/celular/servidor.mjs   # abre em http://localhost:8090
+```
+
+A página põe cada app numa moldura de celular, com botões para o passageiro, o motorista ou os dois lado a lado. Funciona no Chrome e no navegador do Claude. O app continua responsivo nos três modos; só a pré-visualização fica fixa no celular.
 
 O mapa e a busca de endereços usam a Mapbox. Coloque o token **público** (`pk.`) em `EXPO_PUBLIC_MAPBOX_TOKEN`, no `.env.local` do app. Sem ele, o app mostra o aviso "Mapa indisponível". No navegador o mapa usa o Mapbox GL JS. No celular, o SDK nativo não roda no Expo Go: é preciso um build de desenvolvimento (`npx expo run:android` com o Android Studio instalado, ou um build pelo EAS).
 

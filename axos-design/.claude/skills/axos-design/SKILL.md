@@ -9,7 +9,7 @@ Fonte unica: `tokens/axos.tokens.json` (gere CSS com `node scripts/build-tokens.
 
 ## Regras fixas
 - Dark mode como tema unico. Sem tema claro.
-- Paineis e produtos: Archivo (sem serifa), raio de borda 5px, texto nitido, negrito sem exagero e sem peso fino demais, bons espacamentos, poucas cores.
+- Paineis e produtos: Inter (sem serifa; desde 23/11/2026, antes Archivo), raio de borda 5px, texto nitido, negrito sem exagero e sem peso fino demais, bons espacamentos, poucas cores.
 - Marca e marketing: Cormorant Garamond (display) + Montserrat; azul marinho #0A2540 com acentos dourados.
 - Emojis nunca. Icones vetoriais com traco uniforme.
 - Contraste minimo WCAG AA. Alvo de toque minimo de 44px no mobile.

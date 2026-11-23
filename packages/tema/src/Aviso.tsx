@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Botao } from './Botao';
 import { Texto } from './Texto';
 import { tokens } from './tokens';
+import { usePaleta } from './zona';
 
 type AvisoProps = {
   tipo: 'erro' | 'info';
@@ -14,10 +15,11 @@ type AvisoProps = {
 /** Bloco de aviso. Nunca usa o laranja de ação; o tipo vai escrito, não só na cor. */
 export function Aviso({ tipo, mensagem, acao }: AvisoProps) {
   const cor = tipo === 'erro' ? 'danger' : 'info';
+  const p = usePaleta();
   return (
     <View
       accessibilityRole="alert"
-      style={[styles.aviso, { borderLeftColor: tokens.color[cor] }]}
+      style={[styles.aviso, { backgroundColor: p.surface, borderLeftColor: p[cor] }]}
     >
       <Texto variante="labelM" cor={cor}>
         {tipo === 'erro' ? 'Algo deu errado' : 'Aviso'}
@@ -30,8 +32,7 @@ export function Aviso({ tipo, mensagem, acao }: AvisoProps) {
 
 const styles = StyleSheet.create({
   aviso: {
-    backgroundColor: tokens.color.surface,
-    borderRadius: tokens.radius.base,
+    borderRadius: tokens.radius.bloco,
     borderLeftWidth: 4,
     padding: tokens.space.s4,
     gap: tokens.space.s3,

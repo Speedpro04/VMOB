@@ -1,6 +1,31 @@
 [data-product="v-mob"] {
   --axos-color-brand-white: #FFFFFF;
   --axos-color-brand-orange: #D9500A;
-  --axos-color-action: #FF751F;
+  --axos-color-action: #CC4D01;
+  --axos-color-action-hover: #B84500;
+  --axos-color-action-pressed: #A63E00;
+  --axos-color-on-brand: #FFFFFF;
+  --axos-color-action-text: #FF751F;
   --axos-color-bg: #091C40;
+  --axos-color-canvas: #1C2026;
+  --axos-color-surface: #2A3038;
+  --axos-color-surface-raised: #363D47;
+  --axos-color-border: #4A525E;
+  --axos-color-border-strong: #8E97A6;
+  --axos-color-text-muted: #B5BDC9;
+  --axos-color-claro-canvas: #ECEAE4;
+  --axos-color-claro-surface: #FFFFFF;
+  --axos-color-claro-surface-raised: #E4E1DA;
+  --axos-color-claro-border: #CFCBC2;
+  --axos-color-claro-border-strong: #726E66;
+  --axos-color-claro-text: #0A1B44;
+  --axos-color-claro-text-muted: #465063;
+  --axos-color-claro-danger: #B3261E;
+  --axos-color-claro-success: #1A6B43;
+  --axos-color-claro-warning: #845400;
+  --axos-color-claro-info: #1F5C87;
+  --axos-color-claro-action-text: #B34100;
+  --axos-radius-bloco: 6px;
+  --axos-radius-item: 3px;
+  --axos-radius-pilula: 999px;
 }

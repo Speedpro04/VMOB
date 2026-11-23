@@ -80,7 +80,7 @@ figcraft-cli render tela.figcraft -o tela.png --scale 2
 figcraft-cli export tela.figcraft -o exports/ --format svg
 ```
 
-**Fontes.** O texto usa as fontes do sistema. Instale a Archivo antes de renderizar, ou o resultado sai com outra fonte.
+**Fontes.** O texto usa as fontes do sistema. Instale a Inter antes de renderizar, ou o resultado sai com outra fonte.
 
 ## VectorCraft
 

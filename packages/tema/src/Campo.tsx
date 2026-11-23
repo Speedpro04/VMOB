@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 
 import { estiloTexto, Texto } from './Texto';
 import { tokens } from './tokens';
+import { usePaleta } from './zona';
 
 export type CampoProps = TextInputProps & {
   rotulo: string;
@@ -15,6 +16,7 @@ export type CampoProps = TextInputProps & {
 
 export function Campo({ rotulo, erro, ajuda, tamanho = 'padrao', style, onFocus, onBlur, ...props }: CampoProps) {
   const [focado, setFocado] = useState(false);
+  const p = usePaleta();
 
   return (
     <View style={styles.grupo}>
@@ -23,8 +25,8 @@ export function Campo({ rotulo, erro, ajuda, tamanho = 'padrao', style, onFocus,
       </Texto>
       <TextInput
         accessibilityLabel={rotulo}
-        placeholderTextColor={tokens.color.textMuted}
-        selectionColor={tokens.color.action}
+        placeholderTextColor={p.textMuted}
+        selectionColor={p.acaoTexto}
         {...props}
         onFocus={(e) => {
           setFocado(true);
@@ -35,11 +37,12 @@ export function Campo({ rotulo, erro, ajuda, tamanho = 'padrao', style, onFocus,
           onBlur?.(e);
         }}
         style={[
-          estiloTexto(tamanho === 'motorista' ? 'titleS' : 'bodyM'),
+          estiloTexto(tamanho === 'motorista' ? 'titleS' : 'bodyM', 'text', false, undefined, p),
           styles.campo,
+          { backgroundColor: p.surfaceRaised, borderColor: p.border },
           { minHeight: tamanho === 'motorista' ? tokens.size.touchDriver : tokens.size.touchMin },
-          focado && { borderColor: tokens.color.borderStrong },
-          erro ? { borderColor: tokens.color.danger } : null,
+          focado && { borderColor: p.borderStrong },
+          erro ? { borderColor: p.danger } : null,
           style,
         ]}
       />
@@ -61,10 +64,8 @@ const styles = StyleSheet.create({
     gap: tokens.space.s2,
   },
   campo: {
-    backgroundColor: tokens.color.surfaceRaised,
-    borderColor: tokens.color.border,
     borderWidth: 1,
-    borderRadius: tokens.radius.base,
+    borderRadius: tokens.radius.item,
     paddingHorizontal: tokens.space.s4,
   },
 });

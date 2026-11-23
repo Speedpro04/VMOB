@@ -6,20 +6,36 @@ import { contrast, loadTokens, parseArgs, runCli } from './lib.mjs';
 
 const TEXT = 4.5;
 const UI = 3;
-const SURFACES = ['bg', 'surface', 'surface-raised'];
+// Zona escura: cabecalho e rodape no marinho (bg) e o centro do VMob Driver em grafite (canvas).
+const SURFACES = ['bg', 'canvas', 'surface', 'surface-raised'];
+// Zona clara: o centro do VMob passageiro em off-white (23/11/2026), tokens com prefixo claro-.
+const SURFACES_CLARO = ['claro-canvas', 'claro-surface', 'claro-surface-raised'];
 
-function pairs() {
+function pairsDaZona(surfaces, p, color) {
   const list = [];
-  for (const surface of SURFACES) {
-    for (const fg of ['text', 'text-muted', 'brand-white', 'danger', 'success', 'warning', 'info']) {
-      list.push({ fg, bg: surface, min: TEXT, uso: 'texto' });
+  // Sem action-text, o produto ainda usa o proprio action como texto.
+  const acaoTexto = color(`${p}action-text`) ? `${p}action-text` : 'action';
+  for (const surface of surfaces) {
+    const elevada = surface.endsWith('surface-raised');
+    for (const fg of ['text', 'text-muted', 'danger', 'success', 'warning', 'info']) {
+      list.push({ fg: p + fg, bg: surface, min: TEXT, uso: 'texto' });
     }
-    list.push({ fg: 'border-strong', bg: surface, min: UI, uso: 'borda funcional' });
-    // O laranja de acao como texto vale so em bg e surface; em surface-raised e permitido como icone.
-    list.push({ fg: 'action', bg: surface, min: surface === 'surface-raised' ? UI : TEXT, uso: surface === 'surface-raised' ? 'icone' : 'texto' });
+    if (!p) list.push({ fg: 'brand-white', bg: surface, min: TEXT, uso: 'texto' });
+    list.push({ fg: p + 'border-strong', bg: surface, min: UI, uso: 'borda funcional' });
+    // O laranja de acao como texto vale so no fundo e em surface; em surface-raised e permitido como icone.
+    list.push({ fg: acaoTexto, bg: surface, min: elevada ? UI : TEXT, uso: elevada ? 'icone' : 'texto' });
+    // O botao laranja fica no rodape (bg) ou direto no fundo da zona (canvas), nunca sobre card:
+    // precisa se destacar desse fundo (3:1, componente de interface).
+    if (/(^|-)(bg|canvas)$/.test(surface)) list.push({ fg: 'action', bg: surface, min: UI, uso: 'botao sobre o fundo' });
     // O laranja da logo so vale como icone ou elemento grande.
-    if (surface !== 'surface-raised') list.push({ fg: 'brand-orange', bg: surface, min: UI, uso: 'logo e icone' });
+    if (!elevada) list.push({ fg: 'brand-orange', bg: surface, min: UI, uso: 'logo e icone' });
   }
+  return list;
+}
+
+function pairs(color) {
+  const list = pairsDaZona(SURFACES, '', color);
+  if (color('claro-canvas')) list.push(...pairsDaZona(SURFACES_CLARO, 'claro-', color));
   for (const action of ['action', 'action-hover', 'action-pressed']) {
     list.push({ fg: 'on-brand', bg: action, min: TEXT, uso: 'texto do botao' });
   }
@@ -33,7 +49,7 @@ runCli(() => {
   const results = [];
   const missing = new Set();
 
-  for (const pair of pairs()) {
+  for (const pair of pairs(color)) {
     const [fg, bg] = [color(pair.fg), color(pair.bg)];
     if (!fg) missing.add(pair.fg);
     if (!bg) missing.add(pair.bg);
@@ -44,7 +60,7 @@ runCli(() => {
 
   // Camadas vizinhas precisam se distinguir, mesmo sem exigencia formal da WCAG.
   const warnings = [];
-  for (const [a, b] of [['bg', 'surface'], ['surface', 'surface-raised']]) {
+  for (const [a, b] of [['canvas', 'surface'], ['surface', 'surface-raised'], ['claro-canvas', 'claro-surface'], ['claro-surface', 'claro-surface-raised']]) {
     if (!color(a) || !color(b)) continue;
     const ratio = contrast(color(a), color(b));
     if (ratio < 1.2) warnings.push(`${a} e ${b} quase nao se distinguem (${ratio.toFixed(2)}:1)`);

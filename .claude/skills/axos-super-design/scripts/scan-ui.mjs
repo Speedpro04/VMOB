@@ -54,12 +54,15 @@ function checkLine(line, ctx, report) {
     if (/var\(|tokens?\.|radius/i.test(value)) continue;
     if (/^(50%|9{2,}\d*(px)?|100%)$/.test(value)) { report('aviso', 'raio', `raio redondo (${value}): so para avatar e marcador de mapa`); continue; }
     const numbers = [...value.matchAll(/(\d*\.?\d+)/g)].map(m => Number(m[1]));
-    if (numbers.some(n => n !== 5 && n !== 0)) report('erro', 'raio', `raio ${value}; o padrao e 5px`);
+    // 5px na base Axos; na VMob, 6px nos blocos e 3px nos itens (23/11/2026). Prefira os tokens.
+    if (numbers.some(n => ![0, 3, 5, 6].includes(n))) report('erro', 'raio', `raio ${value}; use 5px (base), ou 6px em bloco e 3px em item na VMob`);
   }
 
   for (const match of code.matchAll(/font-?family\s*[:=]\s*([^;}\n]+)/gi)) {
     const families = match[1].split(',').map(f => f.replace(/["'`{}()]/g, '').trim().toLowerCase()).filter(Boolean);
     if (/var\(|tokens?\./i.test(match[1])) continue;
+    // Expressao JS sem texto literal (ex.: familiaPorPeso[peso]): a fonte vem de uma tabela, nao de um nome solto.
+    if (!/["'`]/.test(match[1]) && /^[A-Za-z_$][\w$.]*\[/.test(match[1].trim())) continue;
     const bad = families.filter(f => !FONTS.includes(f) && !GENERIC_FONTS.some(g => f.startsWith(g)));
     if (bad.length) report('erro', 'fonte', `fonte fora da marca: ${bad.join(', ')}`);
   }

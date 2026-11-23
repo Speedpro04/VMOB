@@ -28,9 +28,14 @@ Regras para qualquer agente de IA (Claude, Codex, Cursor e outros) que trabalhe 
 
 - A fonte é `axos-design/tokens/` mais a skill `.claude/skills/axos-super-design/`. Não invente cor, fonte ou raio.
 - Logo oficial: `axos-design/brand/logos/vmob-logo-oficial.jpg`. Nas telas, use `vmob-logo-oficial-transparente.png` (mesmo traço e cores, sem o fundo marinho; 22/11/2026). Não redesenhe nem recolora.
-- Fundo `#091C40` (desde 22/11/2026; o marinho da logo, `#0A1B44`, segue no texto do botão, `on-brand`). Botões e rota usam `action #FF751F`, **não** o laranja da logo (`#D9500A`), que reprova no contraste AA.
+- Layout (23/11/2026): cabeçalho no marinho `#091C40` (`bg`) com a logo à esquerda e o menu hambúrguer branco à direita, nos dois apps. O rodapé não tem faixa própria: o botão fica no fundo da área central, 10px acima da borda de baixo. A área central muda por app para eles ficarem bem distintos: **off-white** `#ECEAE4` no VMob (passageiro, tokens `claro-*`) e **grafite** `#1C2026` no VMob Driver (`canvas`). Use `Tela` ou `Cabecalho` e as cores de `usePaleta()`, nunca uma cor fixa de zona.
+- Botão de ação: `action #CC4D01` com texto branco (`on-brand`, 4,54:1). É o `#D55101` pedido pelo fundador, fechado até passar no AA; o `#D55101` e o laranja da logo (`#D9500A`) reprovam com qualquer texto. Laranja como texto ou link usa `action-text` (`#FF751F`) na zona escura e `claro-action-text` (`#B34100`) na clara.
+- Botão em pílula (pontas arredondadas), com 47px de altura nos dois apps. No rodapé ocupa 75% da largura no celular e até 270px no tablet e no computador.
+- Tipografia (23/11/2026): tamanhos +2px (corpo 17px, rótulo 16px, mínimo 14px) e um nível a mais de peso (corpo 500, rótulos e títulos 600, o teto da marca).
 - Depois de mudar tokens: `node axos-design/scripts/build-tokens.mjs` e `node .claude/skills/axos-super-design/scripts/audit-contrast.mjs --product v-mob --proposta`.
-- Dark mode único, Archivo, raio de 5px, sem emojis.
+- Sem modo claro e escuro alternável: cada zona tem uma paleta fixa. Sem emojis.
+- Tipografia: **Inter** em todo o sistema (23/11/2026; antes Archivo), pesos 400, 500 e 600, embutida nos apps por `@expo-google-fonts/inter`.
+- Raio (23/11/2026): **6px** nos blocos junto das bordas do celular (cards, listas, avisos, folha do mapa) e **3px** nos itens dentro deles (campos, opções, caixa de marcar); o botão é a exceção, em pílula. Use `tokens.radius.bloco` e `tokens.radius.item`.
 
 ## Segredos
 

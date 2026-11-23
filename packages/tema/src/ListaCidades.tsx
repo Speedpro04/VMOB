@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Aviso } from './Aviso';
 import { Texto } from './Texto';
 import { tokens } from './tokens';
+import { usePaleta } from './zona';
 
 type CidadeItem = { id: number; name: string; active: boolean };
 
@@ -16,16 +17,19 @@ type ListaCidadesProps = {
 
 /** As cidades da área da VMob, com o status de cada uma escrito por extenso. */
 export function ListaCidades({ estado, aoTentarDeNovo }: ListaCidadesProps) {
+  const p = usePaleta();
+  const lista = [styles.lista, { backgroundColor: p.surface }];
+  const linha = [styles.linha, { borderBottomColor: p.border }];
   if (estado.tipo === 'erro') {
     return <Aviso tipo="erro" mensagem={estado.mensagem} acao={{ rotulo: 'Tentar de novo', aoTocar: aoTentarDeNovo }} />;
   }
 
   if (estado.tipo === 'carregando') {
     return (
-      <View style={styles.lista} accessibilityLabel="Carregando cidades" accessibilityState={{ busy: true }}>
+      <View style={lista} accessibilityLabel="Carregando cidades" accessibilityState={{ busy: true }}>
         {Array.from({ length: 4 }, (_, i) => (
-          <View key={i} style={styles.linha}>
-            <View style={styles.esqueleto} />
+          <View key={i} style={linha}>
+            <View style={[styles.esqueleto, { backgroundColor: p.surfaceRaised }]} />
           </View>
         ))}
       </View>
@@ -40,9 +44,9 @@ export function ListaCidades({ estado, aoTentarDeNovo }: ListaCidadesProps) {
   const ordenadas = [...estado.cidades].sort((a, b) => Number(b.active) - Number(a.active));
 
   return (
-    <View style={styles.lista}>
+    <View style={lista}>
       {ordenadas.map((cidade) => (
-        <View key={cidade.id} style={styles.linha}>
+        <View key={cidade.id} style={linha}>
           <Texto variante="bodyM" cor={cidade.active ? 'text' : 'textMuted'}>
             {cidade.name}
           </Texto>
@@ -57,8 +61,7 @@ export function ListaCidades({ estado, aoTentarDeNovo }: ListaCidadesProps) {
 
 const styles = StyleSheet.create({
   lista: {
-    backgroundColor: tokens.color.surface,
-    borderRadius: tokens.radius.base,
+    borderRadius: tokens.radius.bloco,
     overflow: 'hidden',
   },
   linha: {
@@ -68,12 +71,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: tokens.color.border,
   },
   esqueleto: {
     width: 140,
     height: 12,
-    borderRadius: tokens.radius.base,
-    backgroundColor: tokens.color.surfaceRaised,
+    borderRadius: tokens.radius.item,
   },
 });

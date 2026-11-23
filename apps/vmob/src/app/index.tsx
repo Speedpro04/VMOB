@@ -1,5 +1,5 @@
 import { useCidades, useSessao } from '@vmob/supabase';
-import { Botao, ListaCidades, Logo, Tela, Texto, tokens } from '@vmob/tema';
+import { Botao, ListaCidades, Tela, Texto, tokens } from '@vmob/tema';
 import { Redirect, router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -13,8 +13,6 @@ export default function BoasVindas() {
 
   return (
     <Tela rodape={<Botao rotulo="Entrar com meu e-mail" onPress={() => router.push('/entrar')} />}>
-      <Logo style={{ alignSelf: 'center', marginTop: tokens.space.s8 }} />
-
       <View style={{ gap: tokens.space.s2 }}>
         <Texto variante="titleL" accessibilityRole="header">
           A mobilidade urbana do Vale do Paraíba

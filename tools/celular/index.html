@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VMob no celular</title>
+  <style>
+    /* Ferramenta de desenvolvimento: mostra os apps sempre numa moldura de celular de 375x812,
+       sem depender do tamanho da janela. O app em si continua responsivo nos três modos. */
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #1C2026; color: #E8EEF5; font-family: system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    nav { display: flex; gap: 8px; justify-content: center; padding: 8px; }
+    nav button { font: inherit; font-size: 13px; color: #E8EEF5; background: #2A3038; border: 1px solid #4A525E;
+                 border-radius: 3px; padding: 6px 12px; cursor: pointer; }
+    nav button[aria-pressed="true"] { border-color: #8E97A6; background: #363D47; font-weight: 600; }
+    main { flex: 1; min-height: 0; display: flex; gap: 24px; justify-content: center; align-items: flex-start; padding: 8px; }
+    figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    figcaption { font-size: 12px; color: #B5BDC9; }
+    .moldura { width: 375px; height: 812px; border: 1px solid #4A525E; border-radius: 6px; overflow: hidden;
+               transform-origin: top center; }
+    .moldura iframe { width: 375px; height: 812px; border: 0; display: block; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <nav>
+    <button data-ver="passageiro">Passageiro</button>
+    <button data-ver="motorista">Motorista</button>
+    <button data-ver="os-dois">Os dois</button>
+  </nav>
+  <main>
+    <figure id="passageiro">
+      <div class="moldura"><iframe src="http://localhost:8081/" title="VMob (passageiro)"></iframe></div>
+      <figcaption>VMob · localhost:8081</figcaption>
+    </figure>
+    <figure id="motorista">
+      <div class="moldura"><iframe src="http://localhost:8082/" title="VMob Driver (motorista)"></iframe></div>
+      <figcaption>VMob Driver · localhost:8082</figcaption>
+    </figure>
+  </main>
+  <script>
+    const figuras = { passageiro: document.getElementById('passageiro'), motorista: document.getElementById('motorista') };
+    const botoes = document.querySelectorAll('nav button');
+
+    // Reduz a moldura para caber na janela, sem mudar o tamanho de 375x812 que o app enxerga.
+    function ajustar() {
+      const visiveis = Object.values(figuras).filter((f) => !f.hidden);
+      const main = document.querySelector('main');
+      const largura = (main.clientWidth - 16 - 24 * (visiveis.length - 1)) / visiveis.length;
+      const altura = main.clientHeight - 16 - 24;
+      const escala = Math.min(1, largura / 375, altura / 812);
+      for (const f of visiveis) {
+        const m = f.querySelector('.moldura');
+        m.style.transform = `scale(${escala})`;
+        m.style.marginBottom = `${812 * (escala - 1)}px`;
+        m.style.marginLeft = m.style.marginRight = `${(375 * (escala - 1)) / 2}px`;
+      }
+    }
+
+    function mostrar(ver) {
+      figuras.passageiro.hidden = ver === 'motorista';
+      figuras.motorista.hidden = ver === 'passageiro';
+      botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ver === ver)));
+      localStorage.setItem('ver', ver);
+      ajustar();
+    }
+
+    botoes.forEach((b) => b.addEventListener('click', () => mostrar(b.dataset.ver)));
+    addEventListener('resize', ajustar);
+    mostrar(new URLSearchParams(location.search).get('ver') || localStorage.getItem('ver') || 'passageiro');
+  </script>
+</body>
+</html>

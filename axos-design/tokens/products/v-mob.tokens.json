@@ -1,14 +1,81 @@
 {
-  "_nota": "Camada V Mob sobre a base Axos. So o que difere da base. Cores revistas em 12/11/2026 para seguir a logo oficial (brand/logos/vmob-logo-oficial.jpg); valores amostrados do JPEG. Em 22/11/2026 o fundador testou #2C2C54 e fixou o fundo do app em #091C40.",
+  "_nota": "Camada V Mob sobre a base Axos. So o que difere da base. Cores revistas em 12/11/2026 para seguir a logo oficial (brand/logos/vmob-logo-oficial.jpg); valores amostrados do JPEG. Em 22/11/2026 o fundador testou #2C2C54 e fixou o fundo do app em #091C40. Em 23/11/2026 o fundador definiu o layout: cabecalho e rodape no marinho (bg), area central operacional em grafite frio (canvas) e cards em grafite mais claro. No mesmo dia, para os dois apps ficarem bem distintos, o VMob (passageiro) passou a usar a area central off-white (familia claro-*); o VMob Driver segue no grafite.",
   "color": {
-    "brand-white":  { "value": "#FFFFFF", "uso": "V do wordmark e traco do carro na logo" },
-    "brand-orange": { "value": "#D9500A", "uso": "MOB do wordmark; logo, marketing e areas grandes. Nao use como texto pequeno nem como fundo de botao com texto: 4,1:1 sobre o marinho" },
-    "action":       { "value": "#FF751F", "uso": "acao principal no app (botao, rota, destaque); laranja mais claro que passa no AA sobre o marinho" },
-    "bg":           { "value": "#091C40", "uso": "fundo do app, azul-marinho definido pelo fundador em 22/11/2026; praticamente o mesmo marinho da logo (#0A1B44)" }
+    "brand-white": {
+      "value": "#FFFFFF",
+      "uso": "V do wordmark e traco do carro na logo"
+    },
+    "brand-orange": {
+      "value": "#D9500A",
+      "uso": "MOB do wordmark; logo, marketing e areas grandes. Nao use como texto pequeno nem como fundo de botao com texto: 4,1:1 sobre o marinho"
+    },
+    "action": {
+      "value": "#CC4D01",
+      "uso": "preenchimento do botao de acao, rota e marcadores; tom pedido pelo fundador em 23/11/2026 (#D55101) fechado ate passar no AA com texto branco (4,54:1). Como texto sobre fundo escuro use action-text"
+    },
+    "action-hover": {
+      "value": "#B84500",
+      "uso": "botao de acao em foco ou hover (5,40:1 com texto branco)"
+    },
+    "action-pressed": {
+      "value": "#A63E00",
+      "uso": "botao de acao pressionado (6,34:1 com texto branco)"
+    },
+    "on-brand": {
+      "value": "#FFFFFF",
+      "uso": "texto e icone sobre o laranja de acao (#CC4D01); desde 23/11/2026, antes era o marinho sobre o #FF751F"
+    },
+    "action-text": {
+      "value": "#FF751F",
+      "uso": "laranja de acao como texto, link ou contorno na zona escura (marinho e grafite); o #CC4D01 reprova como texto ali (3,7:1)"
+    },
+    "bg": {
+      "value": "#091C40",
+      "uso": "marinho da marca: cabecalho com a logo, rodape com o botao de acao e barra de status; definido pelo fundador em 22/11/2026, praticamente o mesmo marinho da logo (#0A1B44)"
+    },
+    "canvas": {
+      "value": "#1C2026",
+      "uso": "area central operacional entre o cabecalho e o rodape: grafite frio (23/11/2026), para nao ofuscar a noite e casar com o mapa escuro"
+    },
+    "surface": {
+      "value": "#2A3038",
+      "uso": "cards, folhas e campos sobre o grafite"
+    },
+    "surface-raised": {
+      "value": "#363D47",
+      "uso": "elementos sobre uma folha: campos, chips, item selecionado, botao secundario"
+    },
+    "border": {
+      "value": "#4A525E",
+      "uso": "divisores e bordas decorativas"
+    },
+    "border-strong": {
+      "value": "#8E97A6",
+      "uso": "bordas funcionais: campos e controles (3:1)"
+    },
+    "text-muted": {
+      "value": "#B5BDC9",
+      "uso": "texto secundario, neutro para o grafite"
+    },
+    "claro-canvas": { "value": "#ECEAE4", "uso": "area central do VMob (passageiro): off-white quente (23/11/2026), para os dois apps ficarem bem distintos" },
+    "claro-surface": { "value": "#FFFFFF", "uso": "cards e folhas sobre o off-white" },
+    "claro-surface-raised": { "value": "#E4E1DA", "uso": "campos, chips, item selecionado e botao secundario na zona clara" },
+    "claro-border": { "value": "#CFCBC2", "uso": "divisores e bordas decorativas na zona clara" },
+    "claro-border-strong": { "value": "#726E66", "uso": "bordas funcionais na zona clara (3:1)" },
+    "claro-text": { "value": "#0A1B44", "uso": "texto na zona clara: o marinho da logo" },
+    "claro-text-muted": { "value": "#465063", "uso": "texto secundario na zona clara" },
+    "claro-danger": { "value": "#B3261E", "uso": "erro na zona clara" },
+    "claro-success": { "value": "#1A6B43", "uso": "confirmacao na zona clara" },
+    "claro-warning": { "value": "#845400", "uso": "alerta na zona clara" },
+    "claro-info": { "value": "#1F5C87", "uso": "informacao neutra na zona clara" },
+    "claro-action-text": { "value": "#B34100", "uso": "laranja de acao como texto, link ou contorno na zona clara; o #FF751F reprova como texto sobre o off-white (2,2:1). O botao laranja continua #FF751F com texto on-brand" }
+  },
+  "radius": {
+    "bloco": { "value": "6px", "uso": "blocos junto das bordas do celular: cards, listas, avisos, folha do mapa (fundador, 23/11/2026)" },
+    "item": { "value": "3px", "uso": "itens dentro dos blocos: campos, opcoes, caixa de marcar, esqueletos e marcador de destino" },
+    "pilula": { "value": "999px", "uso": "botoes (pontas arredondadas, fundador em 23/11/2026) e tracos do menu hamburguer" }
   },
   "_pendente": [
-    "surface, border e text-muted derivados do marinho (proposta em .claude/skills/axos-super-design/assets/v-mob.proposta.tokens.json)",
-    "fonte do app (herda Archivo da base ate decisao)",
     "confirmar os hex com o arquivo vetorial da logo, quando existir"
   ]
 }

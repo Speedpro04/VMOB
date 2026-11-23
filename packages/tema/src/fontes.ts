@@ -1,17 +1,14 @@
-import {
-  Archivo_400Regular,
-  Archivo_500Medium,
-  Archivo_600SemiBold,
-} from '@expo-google-fonts/archivo';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 
 /**
- * Archivo em três pesos. O teto da marca é 600, por isso não existe 700.
- * Carregue com `useFonts(fontesArchivo)` no layout raiz de cada app.
+ * Inter em três pesos, em todo o sistema (decisão do fundador em 23/11/2026; antes era Archivo).
+ * Vai dentro do app, então é igual no Android, no iPhone e no navegador. O teto da marca é 600,
+ * por isso não existe 700. Carregue com `useFonts(fontesDaMarca)` no layout raiz de cada app.
  */
-export const fontesArchivo = {
-  Archivo_400Regular,
-  Archivo_500Medium,
-  Archivo_600SemiBold,
+export const fontesDaMarca = {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
 };
 
 export type Peso = 'regular' | 'medium' | 'semibold';
@@ -21,7 +18,7 @@ export type Peso = 'regular' | 'medium' | 'semibold';
  * Cada peso é uma família diferente.
  */
 export const familiaPorPeso: Record<Peso, string> = {
-  regular: 'Archivo_400Regular',
-  medium: 'Archivo_500Medium',
-  semibold: 'Archivo_600SemiBold',
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
 };

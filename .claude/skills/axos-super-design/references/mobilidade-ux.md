@@ -22,7 +22,7 @@ Leia ao desenhar telas de VMob, VMob Driver, VMob Express Parceiro ou Corporatio
 | Motociclista | De capacete e luvas, parado para operar | Alvos grandes, poucos passos, câmera e QR Code rápidos |
 | Equipe Axos | Mesa, muitos dados | Densidade, filtros, trilha de auditoria (ver `paineis-e-marca.md`) |
 
-**Segurança acima de tudo para quem dirige.** Com o veículo em movimento, mostre só o essencial. Nada de formulário, texto longo ou modal sobre a navegação. Alertas que exigem leitura esperam a parada. Recomendação: testar a legibilidade sob sol forte, porque o tema único é escuro.
+**Segurança acima de tudo para quem dirige.** Com o veículo em movimento, mostre só o essencial. Nada de formulário, texto longo ou modal sobre a navegação. Alertas que exigem leitura esperam a parada. Recomendação: testar a legibilidade sob sol forte, porque o centro do app do motorista é grafite.
 
 ## App VMob (passageiro)
 

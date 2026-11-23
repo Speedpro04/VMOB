@@ -11,7 +11,7 @@ export default function LayoutCadastro() {
   if (ficha && (ficha.status === 'submitted' || ficha.status === 'approved')) return <Redirect href="/inicio" />;
   return (
     <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.color.bg }, animation: 'slide_from_right' }}
+      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.color.canvas }, animation: 'slide_from_right' }}
     />
   );
 }

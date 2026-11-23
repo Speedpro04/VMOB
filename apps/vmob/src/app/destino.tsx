@@ -8,7 +8,7 @@ import {
   type Sugestao,
 } from '@vmob/mapa';
 import { useCidades } from '@vmob/supabase';
-import { Aviso, Botao, Campo, limiteDeLargura, margemLateral, Texto, tokens, useModoTela } from '@vmob/tema';
+import { Aviso, Botao, Cabecalho, Campo, limiteDeLargura, margemLateral, Texto, tokens, useModoTela, usePaleta } from '@vmob/tema';
 import { router } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, type TextInput, View } from 'react-native';
@@ -38,6 +38,7 @@ const ESPERA_DIGITACAO_MS = 300;
 
 /** Busca de embarque e destino. Abre com o foco no destino. */
 export default function Destino() {
+  const p = usePaleta();
   const { origem, destino, definirOrigem, definirDestino } = useCorrida();
   const { estado: estadoCidades } = useCidades(supabase);
   const cidades = estadoCidades.tipo === 'pronto' ? estadoCidades.cidades : null;
@@ -127,8 +128,9 @@ export default function Destino() {
   }
 
   return (
-    <SafeAreaView style={styles.tela} edges={['top', 'bottom']}>
-      <View style={[styles.coluna, limiteDeLargura]}>
+    <View style={[styles.tela, { backgroundColor: p.fundo }]}>
+      <Cabecalho />
+      <SafeAreaView style={[styles.coluna, limiteDeLargura]} edges={['bottom']}>
       <View style={[styles.cabecalho, { paddingHorizontal: margem }]}>
         <Texto variante="titleL" accessibilityRole="header">
           Para onde?
@@ -136,7 +138,7 @@ export default function Destino() {
         <Botao variante="secundario" rotulo="Fechar" onPress={() => voltar()} />
       </View>
 
-      <View style={[styles.campos, { paddingHorizontal: margem }]}>
+      <View style={[styles.campos, { borderBottomColor: p.border, paddingHorizontal: margem }]}>
         <Campo
           ref={refOrigem}
           rotulo="Embarque"
@@ -184,8 +186,8 @@ export default function Destino() {
           />
         )}
       </ScrollView>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -202,6 +204,7 @@ function Resultados({
   aoEscolher: (s: Sugestao) => void;
   aoTentarDeNovo: () => void;
 }) {
+  const p = usePaleta();
   switch (busca.tipo) {
     case 'curto':
       return (
@@ -214,8 +217,8 @@ function Resultados({
         <View accessibilityLabel="Buscando endereços" accessibilityState={{ busy: true }}>
           {[0, 1, 2].map((i) => (
             <View key={i} style={styles.linha}>
-              <View style={[styles.esqueleto, { width: 180 }]} />
-              <View style={[styles.esqueleto, { width: 240, height: 10 }]} />
+              <View style={[styles.esqueleto, { width: 180, backgroundColor: p.surfaceRaised }]} />
+              <View style={[styles.esqueleto, { width: 240, height: 10, backgroundColor: p.surfaceRaised }]} />
             </View>
           ))}
         </View>
@@ -240,7 +243,7 @@ function Resultados({
               accessibilityLabel={`${s.nome}, ${s.detalhe}`}
               disabled={ocupado}
               onPress={() => aoEscolher(s)}
-              style={({ pressed }) => [styles.linha, pressed && { backgroundColor: tokens.color.surface }]}
+              style={({ pressed }) => [styles.linha, { borderBottomColor: p.border }, pressed && { backgroundColor: p.surface }]}
             >
               <Texto variante="bodyM" numberOfLines={1}>
                 {s.nome}
@@ -260,7 +263,6 @@ function Resultados({
 const styles = StyleSheet.create({
   tela: {
     flex: 1,
-    backgroundColor: tokens.color.bg,
   },
   coluna: {
     flex: 1,
@@ -270,13 +272,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: tokens.space.s4,
-    paddingTop: tokens.space.s4,
+    paddingTop: tokens.space.s6,
   },
   campos: {
     padding: tokens.space.s4,
     gap: tokens.space.s3,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: tokens.color.border,
   },
   resultados: {
     padding: tokens.space.s4,
@@ -288,11 +289,9 @@ const styles = StyleSheet.create({
     paddingVertical: tokens.space.s2,
     gap: tokens.space.s1,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: tokens.color.border,
   },
   esqueleto: {
     height: 12,
-    borderRadius: tokens.radius.base,
-    backgroundColor: tokens.color.surfaceRaised,
+    borderRadius: tokens.radius.item,
   },
 });

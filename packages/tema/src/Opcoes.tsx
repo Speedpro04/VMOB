@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Texto } from './Texto';
 import { tokens } from './tokens';
+import { usePaleta } from './zona';
 
 type OpcoesProps<T extends string | number> = {
   rotulo: string;
@@ -13,6 +14,7 @@ type OpcoesProps<T extends string | number> = {
 
 /** Escolha única em botões. O item escolhido ganha borda dupla e texto mais pesado, não só cor. */
 export function Opcoes<T extends string | number>({ rotulo, opcoes, valor, aoEscolher, tamanho = 'padrao' }: OpcoesProps<T>) {
+  const p = usePaleta();
   return (
     <View style={styles.grupo} accessibilityRole="radiogroup" accessibilityLabel={rotulo}>
       <Texto variante="labelM" cor="textMuted">
@@ -29,11 +31,12 @@ export function Opcoes<T extends string | number>({ rotulo, opcoes, valor, aoEsc
               onPress={() => aoEscolher(o.valor)}
               style={[
                 styles.opcao,
+                { borderColor: p.border, backgroundColor: p.surfaceRaised },
                 { minHeight: tamanho === 'motorista' ? tokens.size.touchDriver : tokens.size.touchMin },
-                ativo && styles.ativa,
+                ativo && [styles.ativa, { borderColor: p.borderStrong, backgroundColor: p.surface }],
               ]}
             >
-              <Texto variante="labelM" peso={ativo ? 'semibold' : undefined}>
+              <Texto variante="labelM" peso={ativo ? 'semibold' : 'medium'}>
                 {o.rotulo}
               </Texto>
             </Pressable>
@@ -58,14 +61,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: tokens.space.s4,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: tokens.radius.base,
+    borderRadius: tokens.radius.item,
     borderWidth: 1,
-    borderColor: tokens.color.border,
-    backgroundColor: tokens.color.surfaceRaised,
   },
   ativa: {
     borderWidth: 2,
-    borderColor: tokens.color.borderStrong,
-    backgroundColor: tokens.color.surface,
   },
 });

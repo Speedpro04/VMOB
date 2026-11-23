@@ -15,7 +15,7 @@ Produto novo que precise de paleta própria ganha `tokens/products/<produto>.tok
 
 Quem usa painel trabalha horas nele. Priorize leitura, densidade e rapidez.
 
-- Archivo, raio de 5px, dark mode, bons espaçamentos e poucas cores, como no app.
+- Inter (desde 23/11/2026), raio de 5px, bons espaçamentos e poucas cores, como no app.
 - Tabelas: números alinhados à direita com numerais tabulares, cabeçalho fixo, filtros persistentes.
 - Indicadores: o número principal vem com período e comparação. Um número sozinho não informa nada.
 - Toda ação sensível de homologação, tarifa, bloqueio ou fundo pede confirmação e registra quem fez.

@@ -2,6 +2,23 @@ import { ActivityIndicator, Pressable, type PressableProps, StyleSheet, View } f
 
 import { Texto } from './Texto';
 import { tokens } from './tokens';
+import { usePaleta } from './zona';
+
+/**
+ * Altura visível do botão (fundador, 23/11/2026): 25% menor que os 44px de antes (33px), mais
+ * 4px e depois 3px em cima e embaixo para dar volume: 47px. É a mesma nos dois apps e nos dois
+ * tamanhos, para os botões não ficarem desiguais. A área de toque é maior que o desenho: veja `ALVO`.
+ */
+const ALTURA_BOTAO = 33 + 2 * 4 + 2 * 3;
+const ALTURA = { padrao: ALTURA_BOTAO, motorista: ALTURA_BOTAO } as const;
+
+/** Área de toque: 44px no padrão e 56px no motorista (alvo para quem está ao volante), sem mudar o desenho. */
+const ALVO = { padrao: tokens.size.touchMin, motorista: tokens.size.touchDriver } as const;
+
+function folgaDeToque(altura: number, alvo: number) {
+  const folga = Math.max(0, Math.ceil((alvo - altura) / 2));
+  return { top: folga, bottom: folga };
+}
 
 export type BotaoProps = Omit<PressableProps, 'children' | 'style'> & {
   rotulo: string;
@@ -10,7 +27,7 @@ export type BotaoProps = Omit<PressableProps, 'children' | 'style'> & {
    * `secundario` serve para as demais ações.
    */
   variante?: 'acao' | 'secundario';
-  /** `motorista` usa 56px de altura, para quem está ao volante. */
+  /** Os dois tamanhos têm a mesma altura visível (47px); `motorista` toca com 56px, `padrao` com 44px. */
   tamanho?: 'padrao' | 'motorista';
   carregando?: boolean;
 };
@@ -26,28 +43,31 @@ export function Botao({
   const inativo = disabled || carregando;
   const acao = variante === 'acao';
   const corTexto = acao ? 'onBrand' : 'text';
+  const p = usePaleta();
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: inativo, busy: carregando }}
       disabled={inativo}
+      hitSlop={folgaDeToque(ALTURA[tamanho], ALVO[tamanho])}
       {...props}
       style={({ pressed }) => [
         styles.base,
-        { minHeight: tamanho === 'motorista' ? tokens.size.touchDriver : tokens.size.touchMin },
-        acao ? styles.acao : styles.secundario,
+        // Pontas arredondadas (pílula), pedido do fundador em 23/11/2026.
+        { minHeight: ALTURA[tamanho], borderRadius: tokens.radius.pilula },
+        acao ? styles.acao : [styles.secundario, { backgroundColor: p.surfaceRaised, borderColor: p.border }],
         acao && pressed && { backgroundColor: tokens.color.actionPressed },
-        !acao && pressed && { backgroundColor: tokens.color.surface },
+        !acao && pressed && { backgroundColor: p.surface },
         inativo && styles.inativo,
       ]}
     >
       <View style={styles.conteudo}>
         {carregando ? (
-          <ActivityIndicator color={tokens.color[corTexto]} accessibilityLabel="Carregando" />
+          <ActivityIndicator size="small" color={acao ? tokens.color.onBrand : p.text} accessibilityLabel="Carregando" />
         ) : (
           <Texto
-            variante={tamanho === 'motorista' ? 'titleS' : 'labelM'}
+            variante="labelM"
             cor={corTexto}
             // A ação principal usa 600, o teto de peso da marca, para o rótulo pesar sobre o laranja.
             peso={acao ? 'semibold' : undefined}
@@ -62,7 +82,6 @@ export function Botao({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: tokens.radius.base,
     paddingHorizontal: tokens.space.s4,
     justifyContent: 'center',
   },
@@ -74,9 +93,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.color.action,
   },
   secundario: {
-    backgroundColor: tokens.color.surfaceRaised,
     borderWidth: 1,
-    borderColor: tokens.color.border,
   },
   inativo: {
     opacity: 0.5,

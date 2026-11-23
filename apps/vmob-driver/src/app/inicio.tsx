@@ -6,7 +6,6 @@ const CADASTRO = '/cadastro' as Href;
 import { View } from 'react-native';
 
 import { useFicha } from '../lib/ficha';
-import { supabase } from '../lib/supabase';
 
 /** Depois do login: leva ao cadastro, mostra a análise ou o início do motorista aprovado. */
 export default function Inicio() {
@@ -17,7 +16,7 @@ export default function Inicio() {
 
   if (erro) {
     return (
-      <Tela rodape={<Botao variante="secundario" tamanho="motorista" rotulo="Sair" onPress={() => supabase.auth.signOut()} />}>
+      <Tela>
         <Aviso tipo="erro" mensagem={erro} acao={{ rotulo: 'Tentar de novo', aoTocar: () => void recarregar() }} />
       </Tela>
     );
@@ -25,19 +24,12 @@ export default function Inicio() {
 
   if (!ficha || ficha.status === 'draft' || ficha.status === 'rejected') return <Redirect href={CADASTRO} />;
 
-  const sair = <Botao variante="secundario" tamanho="motorista" rotulo="Sair" onPress={() => supabase.auth.signOut()} />;
-
   if (ficha.status === 'submitted') {
     return (
       <Tela
-        rodape={
-          <>
-            <Botao variante="secundario" tamanho="motorista" rotulo="Atualizar situação" onPress={() => void recarregar()} />
-            {sair}
-          </>
-        }
+        rodape={<Botao tamanho="motorista" rotulo="Atualizar situação" onPress={() => void recarregar()} />}
       >
-        <View style={{ gap: tokens.space.s2, marginTop: tokens.space.s8 }}>
+        <View style={{ gap: tokens.space.s2 }}>
           <Texto variante="titleL" accessibilityRole="header">
             Cadastro em análise
           </Texto>
@@ -52,8 +44,8 @@ export default function Inicio() {
 
   // Aprovado. A próxima etapa do app traz o botão Ficar online, a jornada e as corridas.
   return (
-    <Tela rodape={sair}>
-      <View style={{ gap: tokens.space.s2, marginTop: tokens.space.s8 }}>
+    <Tela>
+      <View style={{ gap: tokens.space.s2 }}>
         <Texto variante="titleL" accessibilityRole="header">
           Cadastro aprovado
         </Texto>

@@ -24,13 +24,13 @@ Se o produto não estiver claro, deduza pelo repositório e pela conversa. Pergu
 
 Estas regras vêm do `axos-design` e do PRD. Cada uma tem um motivo; use o motivo para decidir casos que a regra não cobre.
 
-- **Dark mode é o tema único.** Não crie tema claro nem alternador. O mapa escuro reduz fadiga à noite e economiza bateria em telas AMOLED, e um tema só mantém o produto simples.
-- **Painéis e produtos usam Archivo.** Pesos 400, 500 e 600. O "negrito sem exagero" da marca significa que 600 é o teto, e peso fino demais perde nitidez em tela escura.
-- **Raio de borda de 5px.** Use em botões, cards, campos, chips e folhas. Só avatar e marcador de mapa, que são redondos por natureza, fogem disso.
+- **Cada zona tem uma paleta fixa, sem alternador de tema.** Na VMob (23/11/2026): cabeçalho no marinho `bg`, centro off-white no passageiro (`claro-*`) e grafite no motorista (`canvas`). Painéis e o resto da Axos seguem escuros. Veja `references/vmob-tokens.md`.
+- **Painéis e produtos usam Inter** (decisão do fundador em 23/11/2026; antes Archivo). Pesos 400, 500 e 600. O "negrito sem exagero" da marca significa que 600 é o teto, e peso fino demais perde nitidez em tela escura.
+- **Raio de borda de 5px** na base Axos. Na VMob (23/11/2026): **6px** nos blocos junto das bordas da tela (cards, listas, avisos, folhas) e **3px** nos itens dentro deles (botões, campos, chips), pelos tokens `radius-bloco` e `radius-item`. Só avatar e marcador de mapa, que são redondos por natureza, fogem disso.
 - **Poucas cores.** A hierarquia vem de tamanho, peso e espaço. A cor de ação aparece para indicar ação, não para decorar.
 - **Sem emojis, em nenhum lugar.** Use ícones vetoriais com traço uniforme, cor via `currentColor`.
 - **Contraste mínimo WCAG AA:** 4,5:1 para texto, 3:1 para texto grande, ícones e bordas funcionais.
-- **Alvo de toque mínimo de 44px.** Para quem está ao volante ou de capacete, use 56px.
+- **Alvo de toque mínimo de 44px.** Para quem está ao volante ou de capacete, use 56px. O desenho pode ser menor que o alvo (o botão da VMob tem 47px), desde que o `hitSlop` complete a área de toque.
 - **Tokens são a fonte única.** Não invente cor, fonte, raio ou espaço; veja a seção 3.
 - **O nome é VMob, junto.** Em texto de interface, escreva VMob, VMob Driver, VMob Express. `v-mob` é só o identificador técnico.
 
@@ -81,7 +81,7 @@ Armadilhas que já apareceram ao entregar HTML:
 - O atributo `hidden` não esconde elementos SVG. Use `display: none` por classe.
 - `h1` a `h6`, `b` e `strong` vêm com peso 700 do navegador. Declare o peso, ou zere no início do CSS, para não passar do teto de 600.
 - Um arquivo autocontido declara os tokens no `:root` e usa `var()` no resto.
-- Archivo por `<link>` do Google Fonts é dependência externa. Defina a alternativa `system-ui, sans-serif`, teste sem internet e avise na entrega.
+- Inter por `<link>` do Google Fonts é dependência externa. Defina a alternativa `system-ui, sans-serif`, teste sem internet e avise na entrega.
 - Se a entrega tiver um painel para alternar estados, deixe claro que ele fica fora do app.
 
 **Verificar.** Rode os scripts da seção 6 e olhe o resultado renderizado, em tamanho de celular (390 x 844). O script não enxerga hierarquia nem alinhamento; só a imagem mostra isso. Corrija antes de entregar.
@@ -132,7 +132,7 @@ As ferramentas ArtCraft estão em alpha e precisam estar instaladas. Confira com
 Antes de dizer que terminou, confirme:
 
 - [ ] Só usa tokens; valores de proposta estão sinalizados
-- [ ] Dark mode, sem emojis, poucas cores, um botão laranja (`action`) por tela
+- [ ] Paleta da zona certa (`usePaleta()`), sem emojis, poucas cores, um botão laranja (`action`) por tela
 - [ ] `audit-contrast` e `scan-ui` sem erros
 - [ ] Resultado renderizado e conferido em 1x e 2x
 - [ ] Estados de carregando, vazio, erro e sem conexão resolvidos

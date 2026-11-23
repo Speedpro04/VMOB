@@ -1,6 +1,6 @@
 import { CENTRO_TAUBATE, enderecoDe, Mapa } from '@vmob/mapa';
 import { useCidades, useSessao } from '@vmob/supabase';
-import { Aviso, Botao, limiteDeLargura, margemLateral, Texto, tokens, useModoTela } from '@vmob/tema';
+import { Aviso, Botao, Cabecalho, limiteDeLargura, margemLateral, Texto, tokens, useModoTela, usePaleta } from '@vmob/tema';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase';
 export default function Inicio() {
   const sessao = useSessao(supabase);
   const margem = margemLateral[useModoTela()];
+  const p = usePaleta();
   const { estado: localizacao, tentarDeNovo } = useLocalizacao();
   const { origem, destino, definirOrigem, definirDestino } = useCorrida();
   const { estado: estadoCidades } = useCidades(supabase);
@@ -65,7 +66,8 @@ export default function Inicio() {
   if (sessao === null) return <Redirect href="/" />;
 
   return (
-    <View style={styles.tela}>
+    <View style={[styles.tela, { backgroundColor: p.fundo }]}>
+      <Cabecalho />
       <View style={[styles.coluna, limiteDeLargura]}>
       <View style={styles.areaMapa}>
         <Mapa
@@ -75,12 +77,9 @@ export default function Inicio() {
           destino={destino?.coordenada}
           mostrarLocalizacao={localizacao.tipo === 'ok'}
         />
-        <SafeAreaView edges={['top']} style={[styles.topo, { padding: margem }]} pointerEvents="box-none">
-          <Botao variante="secundario" rotulo="Sair" onPress={() => supabase.auth.signOut()} />
-        </SafeAreaView>
       </View>
 
-      <SafeAreaView edges={['bottom']} style={[styles.folha, { paddingHorizontal: margem }]}>
+      <SafeAreaView edges={['bottom']} style={[styles.folha, { backgroundColor: p.fundo, paddingHorizontal: margem }]}>
         <AvisoLocalizacao
           estado={localizacao}
           temOrigem={!!origem}
@@ -119,7 +118,11 @@ export default function Inicio() {
               accessibilityRole="search"
               accessibilityLabel="Buscar destino"
               onPress={() => router.push('/destino')}
-              style={({ pressed }) => [styles.campoBusca, pressed && { borderColor: tokens.color.borderStrong }]}
+              style={({ pressed }) => [
+                styles.campoBusca,
+                { backgroundColor: p.surface, borderColor: p.borderStrong },
+                pressed && { backgroundColor: p.surfaceRaised },
+              ]}
             >
               <Texto variante="bodyM" cor="textMuted">
                 Digite o endereço ou o lugar
@@ -208,7 +211,6 @@ function Trecho({ rotulo, nome, detalhe }: { rotulo: string; nome: string; detal
 const styles = StyleSheet.create({
   tela: {
     flex: 1,
-    backgroundColor: tokens.color.bg,
   },
   coluna: {
     flex: 1,
@@ -216,16 +218,9 @@ const styles = StyleSheet.create({
   areaMapa: {
     flex: 1,
   },
-  topo: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    padding: tokens.space.s4,
-  },
   folha: {
-    backgroundColor: tokens.color.surface,
-    borderTopLeftRadius: tokens.radius.base,
-    borderTopRightRadius: tokens.radius.base,
+    borderTopLeftRadius: tokens.radius.bloco,
+    borderTopRightRadius: tokens.radius.bloco,
     paddingHorizontal: tokens.space.s4,
     paddingTop: tokens.space.s4,
     paddingBottom: tokens.space.s4,
@@ -238,10 +233,8 @@ const styles = StyleSheet.create({
     minHeight: tokens.size.touchDriver,
     justifyContent: 'center',
     paddingHorizontal: tokens.space.s4,
-    backgroundColor: tokens.color.surfaceRaised,
     borderWidth: 1,
-    borderColor: tokens.color.border,
-    borderRadius: tokens.radius.base,
+    borderRadius: tokens.radius.item,
   },
   trecho: {
     gap: tokens.space.s1,

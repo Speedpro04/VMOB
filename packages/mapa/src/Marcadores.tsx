@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
   destinoFora: {
     width: 22,
     height: 22,
-    borderRadius: tokens.radius.base,
+    borderRadius: tokens.radius.item,
     backgroundColor: tokens.color.action,
     alignItems: 'center',
     justifyContent: 'center',

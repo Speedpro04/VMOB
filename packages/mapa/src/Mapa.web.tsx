@@ -1,6 +1,6 @@
 import 'mapbox-gl/dist/mapbox-gl.css';
 
-import { tokens } from '@vmob/tema';
+import { tokens, usePaleta } from '@vmob/tema';
 import mapboxgl from 'mapbox-gl';
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
@@ -64,10 +64,11 @@ export function Mapa({ token, centro, origem, destino, margemInferior = 0, style
     }
   }, [origem, destino, centro, margemInferior]);
 
+  const fundo = usePaleta().fundo;
   if (!valido) return <SemMapa style={style} />;
 
   return (
-    <View style={[{ flex: 1, backgroundColor: tokens.color.bg }, style]}>
+    <View style={[{ flex: 1, backgroundColor: fundo }, style]}>
       <div ref={container} style={{ position: 'absolute', inset: 0 }} />
     </View>
   );
@@ -107,7 +108,7 @@ function criarDestino(): HTMLElement {
   Object.assign(el.style, {
     width: '22px',
     height: '22px',
-    borderRadius: `${tokens.radius.base}px`,
+    borderRadius: `${tokens.radius.item}px`,
     background: tokens.color.action,
     display: 'flex',
     alignItems: 'center',

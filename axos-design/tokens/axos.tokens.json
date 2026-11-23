@@ -12,7 +12,7 @@
     "success":    { "value": "#30A46C" }
   },
   "font": {
-    "ui":      { "value": "Archivo, system-ui, sans-serif" },
+    "ui":      { "value": "Inter, system-ui, sans-serif" },
     "display": { "value": "'Cormorant Garamond', serif" },
     "brand":   { "value": "Montserrat, system-ui, sans-serif" }
   },

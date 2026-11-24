@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /teste.html
+
+Sitemap: https://vmob.online/sitemap.xml

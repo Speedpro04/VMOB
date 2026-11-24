@@ -1,5 +1,5 @@
 import { CENTRO_TAUBATE, Mapa } from '@vmob/mapa';
-import { formatarReais, limparEndereco, mensagemDeErro, useSessao } from '@vmob/supabase';
+import { formatarReais, limparEndereco, linksDoCelular, mensagemDeErro, useSessao } from '@vmob/supabase';
 import {
   Aviso,
   Botao,
@@ -18,7 +18,7 @@ import {
 } from '@vmob/tema';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { avaliacoesAdiadas, type CorridaDoPassageiro, useAcompanhamento } from '../lib/acompanhamento';
@@ -154,6 +154,7 @@ function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
           <Texto variante="bodyS" cor="textMuted">
             Confira a placa antes de entrar no carro.
           </Texto>
+          <Contato corrida={corrida} />
         </View>
       ) : null}
 
@@ -191,6 +192,47 @@ function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
         ) : (
           <Botao variante="secundario" rotulo="Cancelar corrida" onPress={() => setCancelando(true)} />
         )
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Chat e celular do motorista, só entre o aceite e o fim da corrida (decisão de 23/11/2026).
+ * O celular vem do servidor, que só responde com a corrida ativa.
+ */
+function Contato({ corrida }: { corrida: CorridaDoPassageiro }) {
+  const ativa = corrida.status === 'accepted' || corrida.status === 'in_progress';
+  const [celular, setCelular] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ativa) {
+      setCelular(null);
+      return;
+    }
+    let vale = true;
+    supabase.rpc('contato_do_motorista', { p_corrida: corrida.id }).then(({ data }) => {
+      if (vale) setCelular((data as string | null) ?? null);
+    });
+    return () => {
+      vale = false;
+    };
+  }, [ativa, corrida.id]);
+
+  if (!ativa) return null;
+  const links = celular ? linksDoCelular(celular) : null;
+  return (
+    <View style={styles.contato}>
+      <Botao rotulo="Conversar com o motorista" onPress={() => router.push({ pathname: '/chat', params: { id: corrida.id } })} />
+      {links ? (
+        <View style={styles.linhaBotoes}>
+          <View style={styles.metade}>
+            <Botao rotulo="Ligar" onPress={() => void Linking.openURL(links.ligar)} />
+          </View>
+          <View style={styles.metade}>
+            <Botao rotulo="WhatsApp" onPress={() => void Linking.openURL(links.whatsapp)} />
+          </View>
+        </View>
       ) : null}
     </View>
   );
@@ -437,6 +479,17 @@ const styles = StyleSheet.create({
   },
   trecho: {
     gap: tokens.space.s1,
+  },
+  contato: {
+    gap: tokens.space.s2,
+    marginTop: tokens.space.s2,
+  },
+  linhaBotoes: {
+    flexDirection: 'row',
+    gap: tokens.space.s2,
+  },
+  metade: {
+    flex: 1,
   },
   linhaValor: {
     flexDirection: 'row',

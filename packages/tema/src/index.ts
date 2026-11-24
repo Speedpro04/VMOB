@@ -22,3 +22,4 @@ export { Opcoes } from './Opcoes';
 export { Marcar } from './Marcar';
 export { Estrelas } from './Estrelas';
 export { paletas, TemaDoApp, usePaleta, useZona, useZonaCentral, ZonaDeCor, type Paleta, type Zona } from './zona';
+export { Conversa, type MensagemNaTela } from './Conversa';

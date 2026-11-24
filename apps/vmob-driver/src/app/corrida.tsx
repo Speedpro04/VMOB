@@ -133,6 +133,8 @@ export default function CorridaDoMotorista() {
         ) : null}
       </View>
 
+      <Botao tamanho="motorista" rotulo="Mensagens para o passageiro" onPress={() => router.push('/chat')} />
+
       <Texto variante="bodyS" cor="textMuted">
         {indoBuscar
           ? 'Toque em Iniciar corrida quando o passageiro embarcar.'

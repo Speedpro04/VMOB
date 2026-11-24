@@ -18,3 +18,10 @@ export { useSessao } from './useSessao';
 export { celularValido, digitosTelefone, formatarTelefone, telefoneE164 } from './telefone';
 export { enderecoDeRetorno } from './retorno';
 export { formatarDuracao, formatarHora, formatarHorario, formatarReais, limparEndereco } from './formatos';
+export {
+  LIMITE_DA_MENSAGEM,
+  linksDoCelular,
+  MENSAGENS_RAPIDAS_DO_MOTORISTA,
+  type MensagemDaCorrida,
+  useChatDaCorrida,
+} from './chat';

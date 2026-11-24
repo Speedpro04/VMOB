@@ -23,6 +23,22 @@ const SUPABASE_STUB = `
   grant execute on function auth.uid() to anon, authenticated, service_role;
   grant usage on schema public to anon, authenticated, service_role;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  -- Mínimo do Realtime Authorization: realtime.messages com RLS, topic() e send().
+  create schema realtime;
+  create table realtime.messages (
+    id bigserial primary key, topic text not null, extension text not null,
+    payload jsonb, event text, private boolean, inserted_at timestamptz default now());
+  alter table realtime.messages enable row level security;
+  create function realtime.topic() returns text language sql stable as $$
+    select nullif(current_setting('realtime.topic', true), '')
+  $$;
+  create function realtime.send(payload jsonb, event text, topic text, private boolean default true)
+  returns void language sql as $$
+    insert into realtime.messages (topic, extension, payload, event, private) values ($3, 'broadcast', $1, $2, $4)
+  $$;
+  grant usage on schema realtime to authenticated;
+  grant select on realtime.messages to authenticated;
+  grant execute on function realtime.topic() to authenticated;
 `;
 
 const db = new PGlite();
@@ -1065,6 +1081,100 @@ await test('chuva: céu nublado, leitura velha ou cidade longe não cobram chuva
   const lidos = await rows(`select chovendo from public.city_weather`);
   if (!lidos.length) throw new Error('visitante não leu o clima');
   await expectError(`update public.city_weather set chovendo = true`, /permission denied/);
+});
+
+// ---------------------------------------------------------------------------
+// Chat da corrida (24/11/2026)
+async function ouvirCanal(uid, rideId) {
+  await asUser(uid);
+  await db.query(`select set_config('realtime.topic', $1, true)`, [`ride:${rideId}`]);
+  const r = await rows(`select payload from realtime.messages where topic = $1`, [`ride:${rideId}`]);
+  await asAdmin();
+  return r;
+}
+
+await test('chat: passageiro e motorista conversam na corrida ativa, pelo canal privado', async () => {
+  await seed();
+  const id = await newRide('accepted');
+  await asUser(P);
+  await db.query(`insert into public.ride_messages (ride_id, body) values ($1, '  Estou de camisa azul  ')`, [id]);
+  await asUser(D);
+  await db.query(`insert into public.ride_messages (ride_id, body, quick_reply) values ($1, 'qualquer coisa', 'na_porta')`, [id]);
+  const lidas = await rows(`select sender_id, body, quick_reply from public.ride_messages where ride_id = $1`, [id]);
+  if (lidas.length !== 2) throw new Error(`motorista leu ${lidas.length}`);
+  const rapida = lidas.find(m => m.quick_reply);
+  if (rapida.body !== 'Estou na porta' || rapida.sender_id !== D) throw new Error(JSON.stringify(rapida));
+  if (!lidas.some(m => m.body === 'Estou de camisa azul')) throw new Error('texto não foi aparado');
+  await asAdmin();
+  // O banco espalhou as duas no canal; o passageiro ouve, outro usuário não.
+  const doPassageiro = await ouvirCanal(P, id);
+  if (doPassageiro.length !== 2) throw new Error(`passageiro ouviu ${doPassageiro.length}`);
+  if ((await ouvirCanal(X, id)).length) throw new Error('outro usuário ouviu o canal');
+});
+
+await test('chat: quem não é da corrida não lê nem escreve, e ninguém escreve em nome de outro', async () => {
+  await seed();
+  const id = await newRide('in_progress');
+  await asUser(P);
+  await db.query(`insert into public.ride_messages (ride_id, body) values ($1, 'oi')`, [id]);
+  await expectError(`insert into public.ride_messages (ride_id, sender_id, body) values ('${id}', '${D}', 'falso')`, /permission denied/);
+  await expectError(`insert into public.ride_messages (ride_id, body, quick_reply) values ('${id}', 'x', 'inventado')`, /desconhecida/);
+  await expectError(`insert into public.ride_messages (ride_id, body) values ('${id}', '${'a'.repeat(501)}')`, /check/);
+  await expectError(`update public.ride_messages set body = 'editado'`, /permission denied/);
+  await expectError(`delete from public.ride_messages`, /permission denied/);
+  await asUser(X);
+  if ((await rows(`select 1 from public.ride_messages where ride_id = $1`, [id])).length) throw new Error('outro usuário leu o chat');
+  await expectError(`insert into public.ride_messages (ride_id, body) values ('${id}', 'intruso')`, /row-level security/);
+  // A equipe de suporte lê para disputas.
+  await asUser(S);
+  const [{ n }] = await rows(`select count(*)::int n from public.ride_messages where ride_id = $1`, [id]);
+  if (n !== 1) throw new Error(`suporte leu ${n}`);
+});
+
+await test('chat: fecha com a corrida concluída, e o histórico continua para os dois', async () => {
+  await seed();
+  const id = await newRide('in_progress');
+  await asUser(D);
+  await db.query(`insert into public.ride_messages (ride_id, body, quick_reply) values ($1, '', 'a_caminho_destino')`, [id]);
+  await asAdmin();
+  await db.query(`update public.rides set status = 'completed' where id = $1`, [id]);
+  await asUser(P);
+  await expectError(`insert into public.ride_messages (ride_id, body) values ('${id}', 'depois')`, /row-level security/);
+  const [{ n }] = await rows(`select count(*)::int n from public.ride_messages where ride_id = $1`, [id]);
+  if (n !== 1) throw new Error(`histórico com ${n}`);
+  await asAdmin();
+  if ((await ouvirCanal(P, id)).length) throw new Error('canal aberto depois da corrida');
+  // Corrida ainda sem motorista também não tem chat.
+  const pedida = await newRide('requested');
+  await asUser(P);
+  await expectError(`insert into public.ride_messages (ride_id, body) values ('${pedida}', 'cadê?')`, /row-level security/);
+});
+
+await test('chat: texto da mensagem é mascarado no log de auditoria', async () => {
+  await seed();
+  const id = await newRide('accepted');
+  await asUser(P);
+  await db.query(`insert into public.ride_messages (ride_id, body) values ($1, 'meu apto é o 42')`, [id]);
+  await asAdmin();
+  const [r] = await rows(`select new_data ->> 'body' body from audit.log where table_name = 'ride_messages'`);
+  if (r.body !== '[dado pessoal]') throw new Error(`texto vazou: ${r.body}`);
+});
+
+await test('celular do motorista: só para o passageiro e só com a corrida ativa', async () => {
+  await seed();
+  await db.exec(`update public.profiles set phone = '+5512991234567' where id = '${D}'`);
+  const id = await newRide('accepted');
+  await asUser(P);
+  let [{ tel }] = await rows(`select public.contato_do_motorista($1) tel`, [id]);
+  if (tel !== '+5512991234567') throw new Error(`veio ${tel}`);
+  await asUser(X);
+  await expectError(`select public.contato_do_motorista('${id}')`, /não encontrada/);
+  await asAdmin();
+  await db.query(`update public.rides set status = 'in_progress' where id = $1`, [id]);
+  await db.query(`update public.rides set status = 'completed' where id = $1`, [id]);
+  await asUser(P);
+  [{ tel }] = await rows(`select public.contato_do_motorista($1) tel`, [id]);
+  if (tel !== null) throw new Error('celular apareceu depois da corrida');
 });
 
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);

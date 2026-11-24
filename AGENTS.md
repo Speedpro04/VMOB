@@ -46,6 +46,7 @@ Regras para qualquer agente de IA (Claude, Codex, Cursor e outros) que trabalhe 
 - **Cidades liberadas:** Taubaté e Pindamonhangaba (Pinda liberada para teste do fundador).
 - **Chat da corrida** (24/11/2026, migration `20261124000100`, aplicada em produção): tabela `ride_messages` e canal privado `ride:<id>` pelo Realtime, só com a corrida aceita ou em andamento; o banco espalha a mensagem, o app só grava. O celular do motorista sai por `contato_do_motorista`, só com a corrida ativa. Em aberto: mensagens rápidas do passageiro e prazo de guarda das mensagens.
 - **Migrations aplicadas em produção pelo SQL Editor** (o `/mcp` do Supabase não está autenticado). Ao criar uma, entregue também o SQL pronto para colar, com trava que recusa banco errado ou aplicação repetida.
+- **Tarifa de chuva ajustada** (24/11/2026, migration `20261124000200_chuva_ajuste`, aplicada em produção e conferida: leitura com chance de 64% ficou sem chuva).
 - **Pendente:** Play Store e App Store (build nativo, deep link de "Esqueci minha senha"), pagamento Pix pelo VMob Pay.
 
 ## Segredos

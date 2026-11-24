@@ -1042,15 +1042,18 @@ await test('preço: corrida de até 3 km sai a R$ 2,00 por km em qualquer horár
   }
 });
 
-await test('chuva: R$ 2,00 por km e R$ 0,95 por minuto com leitura recente de chuva', async () => {
+await test('chuva: R$ 2,00 por km e R$ 0,70 por minuto com leitura recente de chuva', async () => {
   await seed();
   // Leitura do Open-Meteo: código 61 (chuva fraca) em Taubaté.
-  await db.exec(`select private.gravar_clima(4::smallint, '{"current": {"precipitation": 0.4, "weather_code": 61}}'::jsonb)`);
+  await db.exec(`select private.gravar_clima(4::smallint, '{"current": {"precipitation": 0.6, "weather_code": 61}}'::jsonb)`);
   const [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, '2026-11-23 10:00-03')`);
-  if (c.faixa !== 'chuva' || !c.chuva || c.preco_cents !== 6 * 200 + 12 * 95) throw new Error(JSON.stringify(c));
+  if (c.faixa !== 'chuva' || !c.chuva || c.preco_cents !== 6 * 200 + 12 * 70) throw new Error(JSON.stringify(c));
   // De madrugada também.
   const [m] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, '2026-11-23 02:00-03')`);
   if (m.faixa !== 'chuva') throw new Error(JSON.stringify(m));
+  // Caso do fundador (24/11/2026): 18,3 km e 33 min com chuva = R$ 59,70.
+  const [f] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.90, -45.46, 18.3, 33, '2026-11-24 18:00-03')`);
+  if (f.faixa !== 'chuva' || f.preco_cents !== 5970) throw new Error(JSON.stringify(f));
 
   // Pedido grava a chuva e a fonte.
   await cadastrarPassageiro();
@@ -1061,12 +1064,18 @@ await test('chuva: R$ 2,00 por km e R$ 0,95 por minuto com leitura recente de ch
   if (!r.rain || !r.rain_source.startsWith('open-meteo') || r.pricing_band !== 'chuva') throw new Error(JSON.stringify(r));
 });
 
-await test('chuva: céu nublado, leitura velha ou cidade longe não cobram chuva', async () => {
+await test('chuva: céu nublado, garoa fraca, leitura velha ou cidade longe não cobram chuva', async () => {
   await seed();
   // Nublado (código 3), sem precipitação.
   await db.exec(`select private.gravar_clima(4::smallint, '{"current": {"precipitation": 0, "weather_code": 3}}'::jsonb)`);
   let [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, '2026-11-23 10:00-03')`);
   if (c.chuva || c.faixa !== 'padrao') throw new Error(JSON.stringify(c));
+  // Garoa estimada pelo modelo (0,1 a 0,4 mm, código de garoa ou trovoada) não é chuva (24/11/2026).
+  for (const [mm, cod] of [[0.1, 51], [0.2, 95], [0.4, 61]]) {
+    await db.exec(`select private.gravar_clima(4::smallint, '{"current": {"precipitation": ${mm}, "weather_code": ${cod}}}'::jsonb)`);
+    [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, '2026-11-23 10:00-03')`);
+    if (c.chuva) throw new Error(`${mm} mm cobrou chuva`);
+  }
   // Chuva, mas leitura de 40 minutos atrás.
   await db.exec(`select private.gravar_clima(4::smallint, '{"current": {"precipitation": 2, "weather_code": 63}}'::jsonb)`);
   await db.exec(`update public.city_weather set lido_em = now() - interval '40 minutes' where city_id = 4`);

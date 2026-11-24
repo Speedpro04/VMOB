@@ -1,15 +1,22 @@
 -- =============================================================================
 -- VMob | Ajuste da tarifa de chuva (fundador, 24/11/2026)
 -- Uma corrida de 18,3 km e 33 min em Pindamonhangaba saiu R$ 67,95 com tarifa
--- de chuva, num dia em que não chovia lá. Duas mudanças:
---   1. Só conta como chuva leitura com 0,5 mm ou mais nos 15 minutos (cerca de
---      2 mm/h). Antes valia qualquer 0,1 mm ou código de garoa/trovoada: o
---      Open-Meteo é um modelo e marca garoa fraca quando a rua está seca.
+-- de chuva, num dia em que não chovia lá. O Open-Meteo é um modelo: marcava
+-- garoa de 0,1 mm, e qualquer 0,1 mm ligava a chuva. Mudanças:
+--   1. Só é chuva com chance de chuva de 75% ou mais E 0,5 mm ou mais nos 15
+--      minutos da leitura (cerca de 2 mm/h). A chance passa a ser lida e
+--      guardada em city_weather.chance_chuva_pct.
 --   2. Com chuva, o carro sai a R$ 2,00 por km (sem mudança) e R$ 0,70 por
 --      minuto (era R$ 0,95). A corrida acima, com chuva, sai R$ 59,70.
--- As leituras já gravadas são reavaliadas pela regra nova. As outras faixas
--- não mudam. Mesmas assinaturas: os privilégios das funções continuam.
+-- As leituras atuais não têm a chance: ficam sem chuva até a próxima leitura
+-- (até 10 minutos). As outras faixas não mudam.
 -- =============================================================================
+
+alter table public.city_weather
+  add column chance_chuva_pct smallint check (chance_chuva_pct between 0 and 100);
+
+comment on column public.city_weather.chance_chuva_pct is
+  'Chance de chuva (%) do Open-Meteo na leitura. Chuva = 75% ou mais e 0,5 mm ou mais.';
 
 create or replace function private.gravar_clima(p_city smallint, p_resposta jsonb)
 returns void
@@ -21,19 +28,22 @@ declare
   atual  jsonb := p_resposta -> 'current';
   chuva  numeric := coalesce((atual ->> 'precipitation')::numeric, 0);
   codigo integer := (atual ->> 'weather_code')::integer;
+  chance smallint := (atual ->> 'precipitation_probability')::smallint;
   chove  boolean;
 begin
   if atual is null then
     return;
   end if;
-  -- Chuva que molha: 0,5 mm ou mais nos 15 minutos da leitura (cerca de 2 mm/h).
-  -- O código de tempo fica guardado, mas não decide: o modelo marca garoa e
-  -- trovoada com 0,1 a 0,2 mm quando na rua não está chovendo.
-  chove := chuva >= 0.5;
-  insert into public.city_weather (city_id, chovendo, precipitacao_mm, codigo_tempo, fonte, lido_em)
-  values (p_city, chove, chuva, codigo, 'open-meteo', clock_timestamp())
+  -- Chuva de verdade: chance de chuva de 75% ou mais E 0,5 mm ou mais nos 15
+  -- minutos da leitura (cerca de 2 mm/h). As duas precisam concordar: o modelo
+  -- marca garoa de 0,1 a 0,2 mm e chance alta com a rua seca. Sem a chance na
+  -- resposta, não é chuva. O código de tempo fica guardado, mas não decide.
+  chove := coalesce(chance >= 75, false) and chuva >= 0.5;
+  insert into public.city_weather (city_id, chovendo, precipitacao_mm, chance_chuva_pct, codigo_tempo, fonte, lido_em)
+  values (p_city, chove, chuva, chance, codigo, 'open-meteo', clock_timestamp())
   on conflict (city_id) do update
     set chovendo = excluded.chovendo, precipitacao_mm = excluded.precipitacao_mm,
+        chance_chuva_pct = excluded.chance_chuva_pct,
         codigo_tempo = excluded.codigo_tempo, fonte = excluded.fonte, lido_em = excluded.lido_em;
 end;
 $$;
@@ -96,8 +106,42 @@ begin
 end;
 $$;
 
+-- -----------------------------------------------------------------------------
+-- A leitura passa a pedir também a chance de chuva.
+-- Nos testes locais (sem pg_cron e pg_net) este bloco não roda.
+-- -----------------------------------------------------------------------------
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_net')
+     and exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create or replace function private.pedir_clima()
+    returns integer
+    language plpgsql
+    security definer
+    set search_path = ''
+    as $f$
+    declare
+      c record;
+      n integer := 0;
+      pedido bigint;
+    begin
+      for c in select id, center_lat, center_lng from public.cities where active and center_lat is not null loop
+        select net.http_get(
+          'https://api.open-meteo.com/v1/forecast?latitude=' || c.center_lat || '&longitude=' || c.center_lng
+          || '&current=precipitation,precipitation_probability,weather_code&timezone=America%2FSao_Paulo'
+        ) into pedido;
+        insert into private.clima_pedidos (pedido_id, city_id) values (pedido, c.id);
+        n := n + 1;
+      end loop;
+      return n;
+    end;
+    $f$;
 
--- Reavalia as leituras atuais com a regra nova (a próxima leitura vem em até 10 min).
-update public.city_weather
-   set chovendo = precipitacao_mm >= 0.5
- where chovendo is distinct from (precipitacao_mm >= 0.5);
+    revoke all on function private.pedir_clima() from public;
+  end if;
+end;
+$$;
+
+
+-- Leituras antigas não têm a chance de chuva: deixam de contar como chuva.
+update public.city_weather set chovendo = false where chovendo;

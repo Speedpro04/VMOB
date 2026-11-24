@@ -405,10 +405,11 @@ const CPF_OK_2 = '11144477735';
 async function fichaCompleta(uid, extra = '') {
   await db.exec(`insert into public.driver_applications (partner_id, full_name, cpf, phone, city_id,
       cnh_number, cnh_category, cnh_expires_on, cnh_paid_activity, cnh_file,
-      vehicle_plate, vehicle_model, vehicle_color, vehicle_year, crlv_file, background_file)
+      vehicle_plate, vehicle_model, vehicle_color, vehicle_year, vehicle_has_ac, vehicle_four_doors,
+      crlv_file, background_file)
     values ('${uid}', 'Maria Souza', '${CPF_OK}', '+5512991234567', 4,
       '12345678901', 'B', current_date + 365, true, '${uid}/cnh.jpg',
-      'ABC1D23', 'Onix', 'Prata', 2021, '${uid}/crlv.pdf', '${uid}/antecedentes.pdf') ${extra}`);
+      'ABC1D23', 'Onix', 'Prata', 2021, true, true, '${uid}/crlv.pdf', '${uid}/antecedentes.pdf') ${extra}`);
 }
 
 async function equipe(role) {
@@ -463,6 +464,32 @@ await test('cadastro: envio incompleto, sem EAR ou com CNH vencida é recusado',
   await db.exec(`update public.driver_applications set cnh_paid_activity = true, cnh_expires_on = current_date - 1
     where partner_id = '${X}'`);
   await expectError(`select public.submit_driver_application()`, /vencida/);
+});
+
+await test('cadastro: carro com mais de 15 anos, sem ar ou sem 4 portas é recusado', async () => {
+  await seed();
+  const ano = Number((await rows(`select extract(year from now() at time zone 'America/Sao_Paulo')::int a`))[0].a);
+  await asUser(X);
+  await fichaCompleta(X);
+  await db.exec(`update public.driver_applications set vehicle_year = ${ano - 16} where partner_id = '${X}'`);
+  await expectError(`select public.submit_driver_application()`, /no máximo 15 anos/);
+  await db.exec(`update public.driver_applications set vehicle_year = ${ano - 15}, vehicle_has_ac = false where partner_id = '${X}'`);
+  await expectError(`select public.submit_driver_application()`, /ar-condicionado/);
+  await db.exec(`update public.driver_applications set vehicle_has_ac = true, vehicle_four_doors = null where partner_id = '${X}'`);
+  await expectError(`select public.submit_driver_application()`, /4 portas/);
+  // Com 15 anos exatos, ar e 4 portas, passa.
+  await db.exec(`update public.driver_applications set vehicle_four_doors = true where partner_id = '${X}'`);
+  await db.exec(`select public.submit_driver_application()`);
+  // Na aprovação a regra vale de novo: carro que passou de 15 anos é barrado.
+  await asAdmin();
+  await db.exec(`alter table public.driver_applications disable trigger driver_applications_veiculo;
+                 update public.driver_applications set vehicle_year = ${ano - 20} where partner_id = '${X}';
+                 alter table public.driver_applications enable trigger driver_applications_veiculo`);
+  await equipe('ops');
+  await asUser(O);
+  await expectError(`select public.review_driver_application('${X}', true)`, /no máximo 15 anos/);
+  // Recusar continua possível.
+  await db.exec(`select public.review_driver_application('${X}', false, 'Carro acima de 15 anos')`);
 });
 
 await test('cadastro: ficha enviada fica travada para o motorista', async () => {

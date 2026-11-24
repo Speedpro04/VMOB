@@ -20,6 +20,8 @@ export type Ficha = {
   vehicle_model: string | null;
   vehicle_color: string | null;
   vehicle_year: number | null;
+  vehicle_has_ac: boolean | null;
+  vehicle_four_doors: boolean | null;
   crlv_file: string | null;
   background_file: string | null;
   submitted_at: string | null;
@@ -43,7 +45,7 @@ export function secaoCompleta(ficha: Ficha | null, secao: Secao): boolean {
     case 'cnh':
       return !!(ficha.cnh_number && ficha.cnh_category && ficha.cnh_expires_on && ficha.cnh_paid_activity && ficha.cnh_file);
     case 'veiculo':
-      return !!(ficha.vehicle_plate && ficha.vehicle_model && ficha.vehicle_color && ficha.vehicle_year && ficha.crlv_file);
+      return !!(ficha.vehicle_plate && ficha.vehicle_model && ficha.vehicle_color && ficha.vehicle_year && ficha.vehicle_has_ac && ficha.vehicle_four_doors && ficha.crlv_file);
     case 'antecedentes':
       return !!ficha.background_file;
   }

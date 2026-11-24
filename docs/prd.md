@@ -733,6 +733,8 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 - Acompanhamento da regulação federal do trabalho por aplicativo e adaptação das regras de jornada, se necessário.
 - Cadastro conforme a Lei 13.640/2018, nos municípios que regulamentam o serviço: CNH de categoria B ou superior com a informação de atividade remunerada, certidão negativa de antecedentes, CRLV em dia e veículo dentro dos requisitos de idade e características. A lei também manda os municípios exigirem seguro de Acidentes Pessoais a Passageiros (APP) e inscrição do motorista no INSS como contribuinte individual.
 
+> **DECIDIDO (24/11/2026), carro do motorista.** O veículo precisa ter no máximo 15 anos de uso, pelo ano do modelo (em 2026, modelo 2011 ou mais novo), ar-condicionado funcionando e 4 portas. Ar e portas são declarados pelo motorista e conferidos pela equipe no CRLV. O servidor recusa o envio e a aprovação fora da regra (`supabase/migrations/20261124000300_requisitos_do_veiculo.sql`), e o app mostra todos os requisitos antes de o motorista começar o cadastro. Revalidação de quem já foi aprovado, prazo da análise e validade da certidão de antecedentes seguem em aberto. A frota executiva (item 11.2) mantém a própria regra.
+
 > **EM ABERTO.** A norma de Taubaté para operadoras de aplicativo (OTTV) citada neste documento não foi localizada nas fontes consultadas em novembro de 2026, e este PRD ainda não detalha a lista de documentos da homologação. Falta confirmar com o jurídico o que vale em cada cidade, inclusive o seguro APP, que pode ser requisito de lançamento.
 
 ### 13.2 Indicadores de acompanhamento

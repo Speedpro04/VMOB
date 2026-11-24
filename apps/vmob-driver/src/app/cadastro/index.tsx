@@ -3,12 +3,13 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Requisitos } from '../../components/Requisitos';
 import { type Secao, secaoCompleta, useFicha } from '../../lib/ficha';
 
 const SECOES: { secao: Secao; titulo: string; detalhe: string; rota: Href }[] = [
   { secao: 'dados', titulo: 'Seus dados', detalhe: 'Nome, CPF, celular e cidade', rota: '/cadastro/dados' },
   { secao: 'cnh', titulo: 'CNH', detalhe: 'Categoria B ou superior, com atividade remunerada', rota: '/cadastro/cnh' },
-  { secao: 'veiculo', titulo: 'Veículo', detalhe: 'Placa, modelo, cor, ano e CRLV', rota: '/cadastro/veiculo' },
+  { secao: 'veiculo', titulo: 'Veículo', detalhe: 'Até 15 anos de uso, ar-condicionado e 4 portas', rota: '/cadastro/veiculo' },
   { secao: 'antecedentes', titulo: 'Antecedentes', detalhe: 'Certidão negativa de antecedentes criminais', rota: '/cadastro/antecedentes' },
 ];
 
@@ -52,6 +53,8 @@ export default function Cadastro() {
           São quatro partes, uma de cada vez. Você pode parar e continuar depois: o que já foi salvo fica guardado.
         </Texto>
       </View>
+
+      <Requisitos />
 
       {ficha?.status === 'rejected' && ficha.review_note ? (
         <Aviso tipo="info" mensagem={`Seu cadastro precisa de ajuste: ${ficha.review_note}`} />

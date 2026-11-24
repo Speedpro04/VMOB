@@ -16,16 +16,16 @@ type TelaEmailProps = {
   tamanho?: 'padrao' | 'motorista';
   /** Chamado quando a pessoa entra (ou cria a conta e já entra). */
   aoEntrar: () => void;
-  /** Mantido por compatibilidade com o acesso por código; não é mais usado. */
+  /** Conta criada (ou ainda sem confirmação): leva à tela do código de 6 dígitos enviado por e-mail. */
   aoEnviarCodigo?: (email: string) => void;
 };
 
 /**
- * Acesso por e-mail e senha (decisão do fundador, 23/11/2026): entrar e criar conta não
- * mandam e-mail, e o limite de envio do Supabase deixa de travar o uso. Só "Esqueci minha
- * senha" manda um link por e-mail.
+ * Acesso por e-mail e senha (decisão do fundador, 23/11/2026). Desde 24/11/2026 o e-mail sai
+ * pelo SMTP próprio (Resend, vmob.online): criar conta manda um código de 6 dígitos para
+ * confirmar o e-mail, e "Esqueci minha senha" manda um link.
  */
-export function TelaEmail({ cliente, titulo, tamanho = 'padrao', aoEntrar }: TelaEmailProps) {
+export function TelaEmail({ cliente, titulo, tamanho = 'padrao', aoEntrar, aoEnviarCodigo }: TelaEmailProps) {
   const [modo, setModo] = useState<Modo>('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -59,6 +59,13 @@ export function TelaEmail({ cliente, titulo, tamanho = 'padrao', aoEntrar }: Tel
 
     if (modo === 'entrar') {
       const { error } = await cliente.auth.signInWithPassword({ email: destino, password: senha });
+      if (error && /not confirmed/i.test(error.message) && aoEnviarCodigo) {
+        // Conta criada sem confirmar o e-mail: manda um código novo e leva à tela do código.
+        await cliente.auth.resend({ type: 'signup', email: destino, options: { emailRedirectTo: enderecoDeRetorno() } });
+        setEnviando(false);
+        aoEnviarCodigo(destino);
+        return;
+      }
       setEnviando(false);
       if (error) setErro(/invalid/i.test(error.message) ? 'E-mail ou senha não conferem.' : mensagemDeErro(error));
       else aoEntrar();
@@ -77,7 +84,8 @@ export function TelaEmail({ cliente, titulo, tamanho = 'padrao', aoEntrar }: Tel
         return;
       }
       if (data.session) aoEntrar();
-      else setAviso('Conta criada. Enviamos um link para confirmar seu e-mail; depois, entre com a sua senha.');
+      else if (aoEnviarCodigo) aoEnviarCodigo(destino);
+      else setAviso('Conta criada. Enviamos um código para confirmar seu e-mail.');
       return;
     }
 

@@ -38,7 +38,8 @@ export function TelaCodigo({ cliente, email, tamanho = 'padrao', aoEntrar, aoTro
     if (!completo || confirmando) return;
     setConfirmando(true);
     setErro(null);
-    const { error } = await cliente.auth.verifyOtp({ email, token: codigo, type: 'email' });
+    // Confirmação do cadastro: o código vem do modelo "Confirm signup" ({{ .Token }}).
+    const { error } = await cliente.auth.verifyOtp({ email, token: codigo, type: 'signup' });
     setConfirmando(false);
     if (error) {
       setErro(mensagemDeErro(error));
@@ -51,13 +52,10 @@ export function TelaCodigo({ cliente, email, tamanho = 'padrao', aoEntrar, aoTro
     setReenviando(true);
     setErro(null);
     setAviso(null);
-    const { error } = await cliente.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: true, emailRedirectTo: enderecoDeRetorno() },
-    });
+    const { error } = await cliente.auth.resend({ type: 'signup', email, options: { emailRedirectTo: enderecoDeRetorno() } });
     setReenviando(false);
     if (error) setErro(mensagemDeErro(error));
-    else setAviso('Enviamos um e-mail novo. Confira também a caixa de spam.');
+    else setAviso('Enviamos um código novo. Confira também a caixa de spam.');
   }
 
   return (
@@ -65,17 +63,17 @@ export function TelaCodigo({ cliente, email, tamanho = 'padrao', aoEntrar, aoTro
       rodape={
         <>
           <Botao rotulo="Confirmar código" tamanho={tamanho} carregando={confirmando} disabled={!completo} onPress={confirmar} />
-          <Botao variante="secundario" rotulo="Mandar o e-mail de novo" tamanho={tamanho} carregando={reenviando} onPress={reenviar} />
+          <Botao variante="secundario" rotulo="Mandar o código de novo" tamanho={tamanho} carregando={reenviando} onPress={reenviar} />
         </>
       }
     >
       <View style={{ gap: tokens.space.s2 }}>
         <Texto variante="titleL" accessibilityRole="header">
-          Confira seu e-mail
+          Confirme seu e-mail
         </Texto>
         <Texto variante="bodyM" cor="textMuted">
-          Enviamos para {email}. Toque no link do e-mail neste mesmo aparelho para entrar. Se o e-mail trouxer um
-          código, digite abaixo. Se não chegar em alguns minutos, confira a caixa de spam.
+          Enviamos um código de 6 números para {email}, de nao-responda@vmob.online. Digite abaixo para confirmar seu
+          e-mail e entrar. Se não chegar em alguns minutos, confira a caixa de spam.
         </Texto>
         <Texto
           variante="labelM"

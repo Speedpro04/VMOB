@@ -1,0 +1,45 @@
+<!--
+  VMob | Modelo "Confirm signup" do Supabase Auth (24/11/2026).
+  Colar em Authentication → Emails → Templates → Confirm signup, no campo do corpo (Source).
+  Assunto (Subject): Seu código da VMob: {{ .Token }}
+  Envio pelo SMTP próprio (Resend, nao-responda@vmob.online). O app pede o código de 6 números,
+  então o e-mail não leva link. Cores dos tokens: bg #091C40, action #CC4D01, claro-* do passageiro.
+-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <body style="margin:0;padding:0;background:#ECEAE4;font-family:Inter,Arial,Helvetica,sans-serif;color:#0A1B44;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ECEAE4;padding:24px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#FFFFFF;border-radius:6px;overflow:hidden;">
+            <tr>
+              <td style="background:#091C40;padding:20px 24px;color:#FFFFFF;font-size:22px;font-weight:600;">VMob</td>
+            </tr>
+            <tr>
+              <td style="padding:28px 24px 8px 24px;font-size:20px;font-weight:600;">Confirme seu e-mail</td>
+            </tr>
+            <tr>
+              <td style="padding:0 24px 20px 24px;font-size:17px;line-height:1.5;font-weight:500;">
+                Digite este código no app da VMob para confirmar seu e-mail e entrar:
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:0 24px 24px 24px;">
+                <div style="display:inline-block;padding:14px 24px;border:1px solid #726E66;border-radius:3px;font-size:32px;font-weight:600;letter-spacing:8px;font-variant-numeric:tabular-nums;">{{ .Token }}</div>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0 24px 28px 24px;font-size:15px;line-height:1.5;color:#465063;">
+                O código vale por 1 hora. Se você não criou uma conta na VMob, ignore este e-mail: nada acontece sem o código.
+                A VMob nunca pede este código por telefone ou mensagem.
+              </td>
+            </tr>
+          </table>
+          <p style="max-width:480px;margin:16px auto 0 auto;font-size:14px;line-height:1.5;color:#465063;">
+            VMob, mobilidade do Vale do Paraíba. Este endereço só envia e-mails; respostas não são lidas.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

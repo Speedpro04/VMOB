@@ -266,6 +266,11 @@ function Valor({
           {String(rota.km).replace('.', ',')} km · {rota.min} min
         </Texto>
       </View>
+      {cotacao.chuva ? (
+        <Texto variante="labelM" cor="info">
+          Chovendo agora perto do embarque: vale a tarifa de chuva.
+        </Texto>
+      ) : null}
       <Texto variante="bodyS" cor="textMuted">
         Valor de carro {NOME_DA_FAIXA[cotacao.faixa]}: {formatarReais(cotacao.km_cents)} por km e{' '}
         {formatarReais(cotacao.minuto_cents)} por minuto. Espera em paradas e mudança de destino alteram o valor.

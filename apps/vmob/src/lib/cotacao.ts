@@ -7,7 +7,9 @@ import { supabase } from './supabase';
 
 export type Cotacao = {
   preco_cents: number;
-  faixa: 'curta' | 'padrao' | 'longa' | 'madrugada';
+  faixa: 'chuva' | 'curta' | 'padrao' | 'longa' | 'madrugada';
+  /** Chuva medida agora perto do embarque (Open-Meteo). */
+  chuva: boolean;
   km_cents: number;
   minuto_cents: number;
   km: number;
@@ -17,6 +19,7 @@ export type Cotacao = {
 
 /** Como cada faixa aparece no texto do valor (decisão do fundador, 23/11/2026). */
 export const NOME_DA_FAIXA: Record<Cotacao['faixa'], string> = {
+  chuva: 'com chuva agora',
   curta: 'em corridas de até 3 km',
   padrao: 'em corridas de 3 a 15 km',
   longa: 'em corridas acima de 15 km',

@@ -354,7 +354,8 @@ await test('só admin ou ops libera cidade, com motivo auditado', async () => {
   const [c] = await rows('select active from public.cities where id = 1');
   if (!c.active) throw new Error('Jacareí não foi liberada');
   const [log] = await rows(`select actor_id, reason from audit.log
-    where table_name = 'cities' and operation = 'UPDATE' and record_id = '1'`);
+    where table_name = 'cities' and operation = 'UPDATE' and record_id = '1'
+    order by id desc limit 1`);
   if (!log || log.actor_id !== O || log.reason !== 'liberação de Jacareí') {
     throw new Error(`auditoria incompleta: ${JSON.stringify(log)}`);
   }
@@ -1023,6 +1024,47 @@ await test('preço: corrida de até 3 km sai a R$ 2,00 por km em qualquer horár
     const [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -23.0100, -45.5500, $1, $2, $3::timestamptz)`, [km, min, quando]);
     if (c.faixa !== faixa || c.preco_cents !== preco) throw new Error(`${quando} ${km} km: ${JSON.stringify(c)}`);
   }
+});
+
+await test('chuva: R$ 2,00 por km e R$ 0,95 por minuto com leitura recente de chuva', async () => {
+  await seed();
+  // Leitura do Open-Meteo: código 61 (chuva fraca) em Taubaté.
+  await db.exec(`select private.gravar_clima(4::smallint, '{"current": {"precipitation": 0.4, "weather_code": 61}}'::jsonb)`);
+  const [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, '2026-11-23 10:00-03')`);
+  if (c.faixa !== 'chuva' || !c.chuva || c.preco_cents !== 6 * 200 + 12 * 95) throw new Error(JSON.stringify(c));
+  // De madrugada também.
+  const [m] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, '2026-11-23 02:00-03')`);
+  if (m.faixa !== 'chuva') throw new Error(JSON.stringify(m));
+
+  // Pedido grava a chuva e a fonte.
+  await cadastrarPassageiro();
+  await asUser(P);
+  const [{ id }] = await rows(pedido());
+  await asAdmin();
+  const [r] = await rows(`select rain, rain_source, pricing_band from public.rides where id = $1`, [id]);
+  if (!r.rain || !r.rain_source.startsWith('open-meteo') || r.pricing_band !== 'chuva') throw new Error(JSON.stringify(r));
+});
+
+await test('chuva: céu nublado, leitura velha ou cidade longe não cobram chuva', async () => {
+  await seed();
+  // Nublado (código 3), sem precipitação.
+  await db.exec(`select private.gravar_clima(4::smallint, '{"current": {"precipitation": 0, "weather_code": 3}}'::jsonb)`);
+  let [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, '2026-11-23 10:00-03')`);
+  if (c.chuva || c.faixa !== 'padrao') throw new Error(JSON.stringify(c));
+  // Chuva, mas leitura de 40 minutos atrás.
+  await db.exec(`select private.gravar_clima(4::smallint, '{"current": {"precipitation": 2, "weather_code": 63}}'::jsonb)`);
+  await db.exec(`update public.city_weather set lido_em = now() - interval '40 minutes' where city_id = 4`);
+  [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, '2026-11-23 10:00-03')`);
+  if (c.chuva) throw new Error('leitura velha cobrou chuva');
+  // Chovendo só em Guaratinguetá: embarque em Taubaté não paga chuva.
+  await db.exec(`select private.gravar_clima(7::smallint, '{"current": {"precipitation": 3, "weather_code": 65}}'::jsonb)`);
+  [c] = await rows(`select * from private.cotacao(-23.0262, -45.5557, -22.98, -45.54, 6, 12, '2026-11-23 10:00-03')`);
+  if (c.chuva) throw new Error('cobrou chuva de outra cidade');
+  // Qualquer pessoa pode ver o clima, mas não alterar.
+  await asUser(null, 'anon');
+  const lidos = await rows(`select chovendo from public.city_weather`);
+  if (!lidos.length) throw new Error('visitante não leu o clima');
+  await expectError(`update public.city_weather set chovendo = true`, /permission denied/);
 });
 
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);

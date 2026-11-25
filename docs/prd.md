@@ -49,7 +49,7 @@ A VMob (antigo Vale Car) é uma plataforma regional de mobilidade e logística p
 | Tarifa do carro | km: R$ 1,75 pico, R$ 1,60 fraco, R$ 1,85 madrugada; minuto R$ 0,35 (R$ 0,85 na chuva) |
 | Tarifa dinâmica | o km de R$ 1,60 sobe para R$ 1,75 quando a densidade de chamadas da região passa do limite crítico; parâmetros próprios por cidade |
 | Tarifa da moto | passageiro: mesmas faixas de km do carro; entrega: R$ 1,60/km fixo; minuto R$ 0,30 (R$ 0,50 na chuva) |
-| Jornada | máximo de 12 h online em 24 h; descanso de 11 h; 6 dias seguidos e 24 h de folga obrigatória |
+| Jornada | máximo de 12 h online em 24 h; descanso de 11 h; um dia de folga escolhido por semana; 6 dias seguidos e 24 h de folga obrigatória |
 | Formalização | parceiro entra como CPF e tem 365 dias para virar MEI; depois, sem CNPJ, perde saque e novas corridas |
 | Piloto | Taubaté, só carro, 120 motoristas cadastrados (cerca de 100 online por dia) |
 | Meta e teto | meta de 1.800 motoristas e 400 motociclistas; teto de 2.000 e 500, imposto no banco de dados |
@@ -101,7 +101,7 @@ A VMob é uma plataforma regional de mobilidade e logística, operada 24 horas p
 | VMob Driver | Motorista parceiro de carro | Aceite de corridas (Urbana e Corporation), saldo e repasses do VMob Pay, jornada, guincho |
 | VMob Express Parceiro | Motociclista e entregador | Corridas de passageiro por moto, entregas, QR Code, prova de entrega |
 | Painel administrativo | Equipe Axos Hub | Cadastro e homologação, tarifas, consulta do fundo no VMob Pay, indicadores, suporte, jurídico |
-| Painel operacional do VMob Pay | Equipe Axos Hub (fase 1); motoristas e passageiros talvez depois | Sidebar com gráficos detalhados: entrada e divisão 75/20/5, cidades, motoristas, passageiros, melhores e piores horários por dia, semana e mês, reserva do fundo, estornos de clientes (motivos ainda em aberto), conciliação e uma aba Desenvolvimento (saúde do sistema e crescimento financeiro). O VMob Pay só trata de dinheiro; indicadores não financeiros ficam no painel administrativo. Requisito em `docs/painel-operacional.md` do VMOB-PAY |
+| Painel operacional do VMob Pay | Equipe Axos Hub (fase 1); motoristas e passageiros talvez depois | Sidebar com gráficos detalhados: entrada e divisão 75/20/5, cidades, motoristas, passageiros, melhores e piores horários por dia, semana e mês, reserva do fundo, estornos de clientes (motivos ainda em aberto), conciliação e uma aba Desenvolvimento (saúde do sistema e crescimento financeiro). Desde 25/11/2026 o painel também mostra dados do motorista (online por cidade e por hora, folgas, ficha com nota e reclamações), entregues pela VMob, sem o Pay ler o banco da VMob. Requisito em `docs/painel-operacional.md` do VMOB-PAY |
 
 ### 1.4 Fora de escopo nesta fase
 
@@ -805,7 +805,7 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 | 8 | Orçamento por categoria e reserva mínima do fundo | 9 | Criar antes do lançamento |
 | 9 | Uso de parte da reserva para custos iniciais da empresa | 9 | Descartar, porque o fundo é anunciado como proteção dos parceiros; se adotado, regra escrita e transparente |
 | 10 | Regras de borda da jornada (corrida em andamento, descanso fracionado, desconexão) e conflito entre a janela móvel e o descanso de 11 horas | 5 | Terminar a corrida e depois bloquear; mostrar o horário exato de liberação |
-| 11 | Janela da média de notas, mínimo de avaliações, reincidência e contestação | 8 | 100 corridas ou 90 dias; mínimo de 20 |
+| 11 | Janela da média de notas e mínimo de avaliações. Reincidência, escada de medidas e defesa decididas em 25/11/2026 (cap. 8.3) | 8 | 100 corridas ou 90 dias; mínimo de 20 |
 | 12 | Parceiro de guincho e regras de elegibilidade | 9 | Cotar na região |
 | 13 | Segurança e regulação do passageiro de moto, e posição no app | 10 | Validação jurídica por cidade |
 | 14 | Limite do seguro de cargas por pedido | 10 | Definir com a seguradora |
@@ -876,6 +876,9 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 | Tarifa de chuva | Minuto R$ 0,85 (carro), sem automação | R$ 2,00 por km e R$ 0,70 por minuto, dia e madrugada; leitura automática do Open-Meteo a cada 10 minutos; chuva só com chance de 75% ou mais e 0,5 mm em 15 min (23 e 24/11/2026) |
 | Valor por km do carro | Faixas de R$ 1,60 (fraco), R$ 1,75 (pico) e R$ 1,85 (madrugada) | Até 3 km, R$ 2,00; de 3 a 15 km, R$ 1,70; acima de 15 km, R$ 1,80 na corrida inteira; madrugada (0h às 5h), R$ 1,90 acima de 3 km (23/11/2026) |
 | Pareamento de corridas | Só a cidade de cadastro do motorista (item 1.4) | Pela localização do motorista: embarque até 10 km, em qualquer cidade liberada; o cadastro aprovado basta (23/11/2026) |
+| Folga semanal | Só a folga automática depois de 6 dias seguidos | O motorista escolhe um dia por semana (segunda a domingo) até segunda às 18h; sem escolha, terça ou quarta; mínimo de 30% trabalhando por dia em cada cidade (25/11/2026) |
+| Regras de conduta | Gatilhos de alerta sem medidas definidas | Escada orientação, advertência, suspensão e exclusão; casos graves suspendem na hora; defesa de 7 dias; volta ao zero em 90 dias; decisão sempre de uma pessoa (25/11/2026) |
+| Dados de motorista no painel | O painel do VMob Pay só trata de dinheiro | O painel mostra motoristas online, folgas e a ficha curta, entregues pela VMob; sem posição, celular nem documentos (25/11/2026) |
 | Jornada no servidor | Regras de borda em aberto | Corrida que estoura as 12 h termina e o motorista sai do ar; janela de 24 h e descanso de 11 h valem juntas, com horário de liberação mostrado no app; folga depois de 6 dias seguidos com corrida (23/11/2026) |
 | Backend | Supabase sem schema | Backend auditável para futura ISO/IEC 27001 e 27701: trilha somente inclusão com selo SHA-256, RLS e regras no banco, aplicado no projeto `perrnmuiqrgcsomsebzx` (12/11/2026) |
 | Projeto Supabase | `ygijmtzipvsvdcbvurhg`, não reconhecido pelo fundador | Projeto novo, exclusivo da VMob: `perrnmuiqrgcsomsebzx` (12/11/2026) |

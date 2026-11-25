@@ -7,7 +7,7 @@ Regras para qualquer agente de IA (Claude, Codex, Cursor e outros) que trabalhe 
 - Este repositório é **só da VMob e do VMob Pay**. Não cite, crie nem recupere outros produtos da Axos.
 - "Axos Hub / Atlas Corporation" é a empresa dona. A **Solara** do PRD é a IA embutida na VMob e fica.
 - O VMob Pay tem repositório (`VMOB-PAY`) e banco Supabase próprios (ref `odwmcqttpaunmferkrlu`, criado em 2026-11-13). Carteira, split, saques e fundo de 5% **nunca** entram no banco da VMob, e este repositório nunca acessa o banco do Pay: a integração é só pelo contrato (`docs/contrato-vmob.md` no VMOB-PAY).
-- O painel operacional com gráficos financeiros (entrada, cidades, motoristas, passageiros, horários, reserva) mora no VMob Pay, não aqui. Fase 1 só para a equipe.
+- O painel operacional com gráficos financeiros (entrada, cidades, motoristas, passageiros, horários, reserva) mora no VMob Pay, não aqui. Fase 1 só para a equipe. Desde 25/11/2026 ele também mostra dados do motorista (online, folga, ficha curta), que a VMob entrega por `painel_motoristas`, nunca com o Pay lendo este banco.
 - A referência de produto é `docs/prd.md` (PRD v3.1). Não invente regra de negócio: o que o PRD marca como "em aberto" continua em aberto.
 
 ## Backend (Supabase)
@@ -37,12 +37,12 @@ Regras para qualquer agente de IA (Claude, Codex, Cursor e outros) que trabalhe 
 - Tipografia: **Inter** em todo o sistema (23/11/2026; antes Archivo), pesos 400, 500 e 600, embutida nos apps por `@expo-google-fonts/inter`.
 - Raio (23/11/2026): **6px** nos blocos junto das bordas do celular (cards, listas, avisos, folha do mapa) e **3px** nos itens dentro deles (campos, opções, caixa de marcar); o botão é a exceção, em pílula. Use `tokens.radius.bloco` e `tokens.radius.item`.
 
-## Estado do produto (23/11/2026)
+## Estado do produto (25/11/2026)
 
 - **No ar:** `https://vmob.online` (passageiro) e `https://motorista.vmob.online` (motorista), pelo EasyPanel, que publica o ramo `main` com o `Dockerfile` da raiz (cópia de `deploy/Dockerfile`). Passo a passo em `docs/deploy-easypanel.md`. Página de teste com os dois apps lado a lado: `https://vmob.online/teste.html` (no computador, `node tools/celular/servidor.mjs` em `localhost:8090`).
 - **Acesso:** e-mail e senha, mínimo de 8 caracteres. E-mail sai pelo SMTP próprio desde 24/11/2026: Resend (plano grátis, 100 por dia) com o domínio `vmob.online` verificado na Hostinger, remetente `VMob <nao-responda@vmob.online>`. Criar conta pede um código de 6 números (modelo em `supabase/templates/confirmar-cadastro.html`), com "Confirm email" ligado no Supabase. "Esqueci minha senha" manda link. A confirmação do celular por WhatsApp ou SMS foi descartada em 24/11/2026: o código por e-mail basta.
 - **Preço do carro** (`private.cotacao`, decisões do fundador): **com chuva** (Open-Meteo, lido a cada 10 min em `public.city_weather`; só conta com chance de chuva de 75% ou mais e 0,5 mm ou mais em 15 min, desde 24/11/2026) R$ 2,00/km e R$ 0,70/min em qualquer horário e distância; sem chuva: até 3 km R$ 2,00/km; madrugada (0h às 5h) R$ 1,90/km; acima de 15 km R$ 1,80/km na corrida inteira; de 3 a 15 km R$ 1,70/km; minuto R$ 0,35. Tarifa mínima, demanda e seguro seguem em aberto (PRD 3.7). O preço é sempre do servidor.
-- **Pareamento:** o motorista aprovado vê e aceita corridas com embarque até 10 km da posição dele, em qualquer cidade liberada; sem posição recente, vale a cidade de cadastro. Jornada (12 h, 11 h de descanso, folga após 6 dias) imposta no banco.
+- **Pareamento:** o motorista aprovado vê e aceita corridas com embarque até 10 km da posição dele, em qualquer cidade liberada; sem posição recente, vale a cidade de cadastro. Jornada (12 h, 11 h de descanso, um dia de folga escolhido por semana, folga após 6 dias seguidos) imposta no banco.
 - **Cidades liberadas:** Taubaté e Pindamonhangaba (Pinda liberada para teste do fundador).
 - **Chat da corrida** (24/11/2026, migration `20261124000100`, aplicada em produção): tabela `ride_messages` e canal privado `ride:<id>` pelo Realtime, só com a corrida aceita ou em andamento; o banco espalha a mensagem, o app só grava. O celular do motorista sai por `contato_do_motorista`, só com a corrida ativa. Em aberto: mensagens rápidas do passageiro e prazo de guarda das mensagens.
 - **Migrations aplicadas em produção pelo SQL Editor** (o `/mcp` do Supabase não está autenticado). Ao criar uma, entregue também o SQL pronto para colar, com trava que recusa banco errado ou aplicação repetida.

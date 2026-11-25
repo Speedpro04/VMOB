@@ -3,8 +3,9 @@ import { formatarDuracao, formatarHora, formatarHorario } from '@vmob/supabase';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { EscolhaDaFolga, ResumoDaSemana } from '../components/FolgaDaSemana';
 import { useFicha } from '../lib/ficha';
-import { type Jornada, useJornada } from '../lib/servidor';
+import { type Jornada, useJornada, useSemana } from '../lib/servidor';
 
 const STATUS: Record<Jornada['status'], string> = {
   online: 'Você está online',
@@ -16,6 +17,7 @@ const BLOQUEIO: Record<Exclude<Jornada['bloqueio'], 'nenhum'>, string> = {
   limite_diario: 'Você chegou a 12 horas online nas últimas 24 horas.',
   descanso: 'Seu descanso de 11 horas está em andamento.',
   folga: 'Depois de 6 dias seguidos, é hora da folga de 24 horas.',
+  folga_escolhida: 'Hoje é o seu dia de folga.',
 };
 
 const ALERTA: Record<Jornada['alertas'][number], string> = {
@@ -30,7 +32,12 @@ const ALERTA: Record<Jornada['alertas'][number], string> = {
  */
 export default function TelaJornada() {
   const { usuarioId, carregando: carregandoFicha } = useFicha();
-  const { dado, carregando, erro, recarregar } = useJornada();
+  const { dado, carregando, erro, recarregar: recarregarJornada } = useJornada();
+  const semana = useSemana();
+  const recarregar = () => {
+    recarregarJornada();
+    semana.recarregar();
+  };
   const p = usePaleta();
 
   if (carregandoFicha) return null;
@@ -77,9 +84,12 @@ export default function TelaJornada() {
             <Aviso key={a} tipo="info" mensagem={ALERTA[a]} />
           ))}
 
+          {semana.dado ? <ResumoDaSemana semana={semana.dado} /> : null}
+          {semana.dado ? <EscolhaDaFolga semana={semana.dado} aoMudar={semana.recarregar} /> : null}
+
           <View style={[styles.bloco, { backgroundColor: p.surface }]}>
             <Texto variante="labelM" cor="textMuted">
-              Folga
+              Folga depois de 6 dias seguidos
             </Texto>
             <Texto variante="titleM" tabular>
               {dado.dias_seguidos} de 6 dias seguidos
@@ -98,8 +108,8 @@ export default function TelaJornada() {
       ) : null}
 
       <Texto variante="bodyS" cor="textMuted">
-        Para sua segurança: no máximo 12 horas online a cada 24 horas, 11 horas de descanso e folga depois de 6 dias
-        trabalhados. Os horários vêm do servidor da VMob, não do relógio do celular.
+        Para sua segurança: no máximo 12 horas online a cada 24 horas, 11 horas de descanso, um dia de folga por semana
+        e folga depois de 6 dias trabalhados. Os horários vêm do servidor da VMob, não do relógio do celular.
       </Texto>
     </Tela>
   );

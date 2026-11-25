@@ -425,6 +425,15 @@ Conta como tempo de volante qualquer período nos status Online ou Em Corrida. O
 > - Corrida só é aceita por motorista online e liberado, e uma tarefa a cada minuto tira do ar quem passou de 12 horas online.
 > - Continuam em aberto: o tempo limite de desconexão e se o alerta de 11h30 respeita o silêncio do telefone.
 
+> **DECIDIDO (25/11/2026).** Folga escolhida pelo motorista (`supabase/migrations/20261125000100_folga_escolhida.sql`):
+> - A semana vai de segunda a domingo. O motorista escolhe um dia de folga por semana, na tela Jornada, até segunda às 18h, e pode trocar até esse prazo. Na segunda antes das 18h a escolha vale para a semana que começou (terça a domingo); depois, para a semana seguinte.
+> - Quem não escolher fica com terça ou quarta, a que tiver mais vaga na cidade (tarefa toda segunda às 18h05).
+> - Em cada dia, pelo menos 30% dos motoristas aprovados da cidade trabalham, arredondado para cima. Dia lotado some das opções. Pelo menos 1 motorista pode folgar em qualquer dia, para a folga nunca ficar impossível.
+> - No dia de folga, das 0h às 24h, o "Ficar online" trava; quem está em corrida termina e sai do ar, quem está livre sai do ar em até 1 minuto.
+> - A folga depois de 6 dias seguidos continua valendo.
+> - A tela Jornada mostra também as horas de hoje e da semana e os dias com corrida.
+> - Painel: a função `painel_motoristas` (só equipe ou `service_role`) entrega motoristas online, em corrida, sem sinal, de folga, em descanso e fora do ar por cidade, online por hora do dia, folgas da semana e a ficha curta de cada um (nome, cidade, situação, horas, folga, nota e reclamações sérias em 30 dias), sem posição, celular nem documentos. Online ou em corrida sem posição há mais de 3 minutos conta como "sem sinal". O caminho até o painel do VMob Pay segue em aberto no repositório do Pay.
+
 ### 5.5 Contexto regulatório
 
 O projeto de regulamentação do trabalho por aplicativo é o PLP 152/2025, na Câmara dos Deputados. Segundo as fontes consultadas em novembro de 2026, a última movimentação localizada é de abril de 2026: a votação na comissão especial foi cancelada, e o substitutivo daquele momento tirou o limite de 12 horas e o botão de pânico obrigatório previstos antes. No STF, o Tema 1.291, sobre vínculo de emprego de motoristas de aplicativo, seguia sem julgamento em outubro de 2026. As principais plataformas já limitam o tempo online em 12 horas, com descanso menor. O descanso de 11 horas da VMob (definido em 22/11/2026) é mais rigoroso e tem a mesma duração do intervalo mínimo entre jornadas da CLT (art. 66), usado aqui só como referência, já que o parceiro não é empregado, o que reforça o posicionamento de segurança, mas deve ser comunicado com cuidado para não ser visto como perda de renda. Acompanhe o texto final da lei e a decisão do STF: se eles mudarem o cenário, esta seção precisa ser revisada.

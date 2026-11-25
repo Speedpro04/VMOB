@@ -49,7 +49,7 @@ Regras para qualquer agente de IA (Claude, Codex, Cursor e outros) que trabalhe 
 - **Tarifa de chuva ajustada** (24/11/2026, migration `20261124000200_chuva_ajuste`, aplicada em produção e conferida: leitura com chance de 64% ficou sem chuva).
 - **Carro do motorista** (24/11/2026, migration `20261124000300_requisitos_do_veiculo`): até 15 anos de uso pelo ano do modelo, ar-condicionado e 4 portas, travados no envio e na aprovação; requisitos à vista no início do cadastro.
 - **Regras de conduta** (25/11/2026, PRD 8.3): escada orientação, advertência, suspensão e exclusão; casos graves suspendem na hora; defesa de 7 dias; volta ao zero em 90 dias. Tela "Regras de conduta" no menu do VMob Driver. A equipe aplica à mão; nada é automático.
-- **Em decisão:** folga escolhida pelo motorista (semana de segunda, escolha até segunda às 18h, sem escolha cai em terça ou quarta, mínimo de motoristas por dia) e motoristas online no painel do VMob Pay pelo contrato.
+- **Folga escolhida** (25/11/2026, migration `20261125000100_folga_escolhida`, SQL em `supabase/sql-editor/`): semana de segunda a domingo, escolha na tela Jornada até segunda às 18h, sem escolha cai em terça ou quarta, mínimo de 30% dos motoristas da cidade trabalhando por dia (para cima, sempre 1 vaga), dia de folga trava o "Ficar online". `painel_motoristas` entrega online por cidade e por hora e a ficha curta, só para equipe ou `service_role`; "sem sinal" = sem posição há 3 min. Falta ligar ao painel do VMob Pay (caminho em aberto em `docs/painel-operacional.md` do Pay).
 - **Pendente:** Play Store e App Store (build nativo, deep link de "Esqueci minha senha"), pagamento Pix pelo VMob Pay.
 
 ## Segredos

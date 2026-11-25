@@ -1214,5 +1214,128 @@ await test('celular do motorista: só para o passageiro e só com a corrida ativ
   if (tel !== null) throw new Error('celular apareceu depois da corrida');
 });
 
+// ---------------------------------------------------------------------------
+// Folga escolhida e painel de motoristas (25/11/2026)
+// ---------------------------------------------------------------------------
+
+// Mais motoristas aprovados em Taubaté (cidade 4), além de D.
+async function maisMotoristas(n) {
+  const ids = [];
+  for (let i = 0; i < n; i++) {
+    const id = `00000000-0000-0000-0000-0000000001${String(i).padStart(2, '0')}`;
+    await db.query(`insert into auth.users (id) values ($1)`, [id]);
+    await db.query(`update public.profiles set kind = 'driver', city_id = 4, status = 'active' where id = $1`, [id]);
+    ids.push(id);
+  }
+  return ids;
+}
+
+await test('folga: motorista escolhe um dia da semana aberta e pode trocar', async () => {
+  await seed();
+  await asUser(D);
+  const [{ s }] = await rows(`select public.minha_semana() s`);
+  const livres = s.escolha.opcoes.filter((o) => o.livre).map((o) => o.dia);
+  if (!livres.length) throw new Error(`sem opção: ${JSON.stringify(s.escolha)}`);
+  const [{ s: depois }] = await rows(`select public.escolher_folga($1) s`, [livres[0]]);
+  if (depois.escolha.escolhido !== livres[0] || depois.escolha.escolhida_por !== 'driver') {
+    throw new Error(JSON.stringify(depois.escolha));
+  }
+  if (livres.length > 1) {
+    const [{ s: troca }] = await rows(`select public.escolher_folga($1) s`, [livres.at(-1)]);
+    if (troca.escolha.escolhido !== livres.at(-1)) throw new Error('não trocou');
+  }
+  // Hoje já chegou; dia fora da semana aberta também não vale.
+  await expectError(`select public.escolher_folga((now() at time zone 'America/Sao_Paulo')::date)`, /folga/);
+  await expectError(`select public.escolher_folga('${s.escolha.semana}'::date + 7)`, /folga/);
+});
+
+await test('folga: com 30% mínimo trabalhando, o dia lota e some das opções', async () => {
+  await seed();
+  const outros = await maisMotoristas(3); // 4 aprovados: 2 trabalham (30% para cima), 2 podem folgar
+  const [{ semana }] = await rows(`select private.semana_da_escolha(clock_timestamp()) semana`);
+  const [{ dia }] = await rows(`select max($1::date + i)::text dia from generate_series(0, 6) i`, [semana]); // domingo
+  for (const id of outros.slice(0, 2)) {
+    await db.query(`insert into public.driver_days_off (partner_id, week_start, day_off, city_id, chosen_by)
+      values ($1, $2, $3, 4, 'driver')`, [id, semana, dia]);
+  }
+  await asUser(D);
+  const [{ s }] = await rows(`select public.minha_semana() s`);
+  const domingo = s.escolha.opcoes.find((o) => o.dia === dia);
+  if (!domingo || domingo.livre) throw new Error(`domingo devia estar cheio: ${JSON.stringify(s.escolha.opcoes)}`);
+  await expectError(`select public.escolher_folga('${dia}')`, /cheio/);
+});
+
+await test('folga: numa cidade com 1 motorista, ele sempre pode folgar', async () => {
+  await seed();
+  const [{ v }] = await rows(`select private.vagas_de_folga(4::smallint, '2026-12-06') v`);
+  if (v !== 1) throw new Error(`vagas ${v}`);
+});
+
+await test('folga: quem não escolheu fica com terça ou quarta, a que tiver vaga', async () => {
+  await seed();
+  const [outro] = await maisMotoristas(1); // 2 aprovados: 1 folga por dia
+  const [{ n }] = await rows(`select private.distribuir_folgas('2026-11-30') n`);
+  if (n !== 2) throw new Error(`distribuiu ${n}`);
+  const dias = (await rows(`select day_off::text d, chosen_by from public.driver_days_off
+    where week_start = '2026-11-30' order by day_off`)).map((r) => `${r.d}/${r.chosen_by}`);
+  if (dias.join() !== '2026-12-01/system,2026-12-02/system') throw new Error(dias.join());
+  const [{ n: de_novo }] = await rows(`select private.distribuir_folgas('2026-11-30') n`);
+  if (de_novo !== 0) throw new Error('distribuiu duas vezes');
+  void outro;
+});
+
+await test('folga: no dia escolhido o Ficar online trava e a tarefa tira do ar', async () => {
+  await seed();
+  await jornada([['online', "now() - interval '1 hour'"]]); // estava online antes de virar o dia
+  await db.exec(`insert into public.driver_days_off (partner_id, week_start, day_off, city_id, chosen_by)
+    select '${D}', private.inicio_da_semana(h), h, 4, 'driver'
+      from (select (now() at time zone 'America/Sao_Paulo')::date h) x`);
+  const j = await situacao();
+  if (j.bloqueio !== 'folga_escolhida') throw new Error(JSON.stringify(j));
+  await expectError(`insert into public.shift_events (partner_id, status) values ('${D}', 'online')`, /folga/);
+
+  const [{ n }] = await rows(`select private.encerrar_jornadas_excedidas() n`);
+  if (n !== 1) throw new Error(`tirou ${n}`);
+});
+
+await test('folga: motorista vê só a dele e não grava direto na tabela', async () => {
+  await seed();
+  await db.exec(`insert into public.driver_days_off (partner_id, week_start, day_off, city_id, chosen_by)
+    values ('${D}', '2026-11-30', '2026-12-01', 4, 'system')`);
+  await asUser(D);
+  const [{ n }] = await rows(`select count(*)::int n from public.driver_days_off`);
+  if (n !== 1) throw new Error(`viu ${n}`);
+  await expectError(`insert into public.driver_days_off (partner_id, week_start, day_off, city_id, chosen_by)
+    values ('${D}', '2026-12-07', '2026-12-08', 4, 'driver')`, /permission denied/);
+  await asUser(X);
+  const [{ n: outro }] = await rows(`select count(*)::int n from public.driver_days_off`);
+  if (outro !== 0) throw new Error('viu folga de outro');
+  await expectError(`select public.escolher_folga('2026-12-08')`, /motorista aprovado/);
+});
+
+await test('painel: equipe vê motoristas online, em corrida e sem sinal; motorista não vê', async () => {
+  await seed();
+  const [outro] = await maisMotoristas(1);
+  await jornada([['online', "now() - interval '2 hours'"]]); // D online sem posição: sem sinal
+  await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'online')`, [outro]);
+  await db.query(`insert into public.partner_locations (partner_id, lat, lng) values ($1, -23.02, -45.55)`, [outro]);
+
+  await asUser(S);
+  const [{ p }] = await rows(`select public.painel_motoristas() p`);
+  const taubate = p.por_cidade.find((c) => c.cidade === 'Taubaté');
+  if (!taubate || taubate.aprovados !== 2 || taubate.online !== 1 || taubate.sem_sinal !== 1) {
+    throw new Error(JSON.stringify(p.por_cidade));
+  }
+  const ficha = p.motoristas.find((m) => m.id === D);
+  if (ficha.situacao !== 'sem_sinal' || !(ficha.horas_hoje >= 0)) throw new Error(JSON.stringify(ficha));
+  if (JSON.stringify(p).includes('-23.02') || 'cpf' in ficha || 'telefone' in ficha) throw new Error('dado demais no painel');
+  if (!p.online_por_hora.length) throw new Error('sem série por hora');
+
+  await asUser(D);
+  await expectError(`select public.painel_motoristas()`, /equipe/);
+  await asUser(null, 'anon');
+  await expectError(`select public.painel_motoristas()`, /permission denied/);
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

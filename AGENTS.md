@@ -48,6 +48,8 @@ Regras para qualquer agente de IA (Claude, Codex, Cursor e outros) que trabalhe 
 - **Migrations aplicadas em produção pelo SQL Editor** (o `/mcp` do Supabase não está autenticado). Ao criar uma, entregue também o SQL pronto para colar, com trava que recusa banco errado ou aplicação repetida.
 - **Tarifa de chuva ajustada** (24/11/2026, migration `20261124000200_chuva_ajuste`, aplicada em produção e conferida: leitura com chance de 64% ficou sem chuva).
 - **Carro do motorista** (24/11/2026, migration `20261124000300_requisitos_do_veiculo`): até 15 anos de uso pelo ano do modelo, ar-condicionado e 4 portas, travados no envio e na aprovação; requisitos à vista no início do cadastro.
+- **Regras de conduta** (25/11/2026, PRD 8.3): escada orientação, advertência, suspensão e exclusão; casos graves suspendem na hora; defesa de 7 dias; volta ao zero em 90 dias. Tela "Regras de conduta" no menu do VMob Driver. A equipe aplica à mão; nada é automático.
+- **Em decisão:** folga escolhida pelo motorista (semana de segunda, escolha até segunda às 18h, sem escolha cai em terça ou quarta, mínimo de motoristas por dia) e motoristas online no painel do VMob Pay pelo contrato.
 - **Pendente:** Play Store e App Store (build nativo, deep link de "Esqueci minha senha"), pagamento Pix pelo VMob Pay.
 
 ## Segredos

@@ -510,7 +510,21 @@ A avaliação é bidirecional: o passageiro avalia o motorista e o motorista ava
 
 > **SUGESTÃO.** Para a nota ser justa: usar uma janela de 100 corridas (ou 90 dias, o que for maior), só aplicar o gatilho de 4,6 depois de 20 avaliações, e liberar a avaliação dos dois lados ao mesmo tempo para evitar notas de retaliação. Definir 'reincidência' como 3 ocorrências em 30 dias, a validar.
 
-> **EM ABERTO.** Falta definir a janela da média móvel, o mínimo de avaliações e o conceito de reincidência. Também falta o procedimento de contestação, em que o motorista pode pedir revisão de uma nota ou de um bloqueio.
+> **EM ABERTO.** Falta definir a janela da média móvel e o mínimo de avaliações.
+
+> **DECIDIDO (25/11/2026).** Escada de medidas, explicada ao motorista na tela "Regras de conduta" do VMob Driver. Por enquanto a equipe aplica as medidas à mão; o sistema não suspende nem exclui sozinho.
+>
+> | Degrau | Quando | O que acontece |
+> |---|---|---|
+> | 1. Orientação | Média abaixo de 4,6 ou primeira reclamação séria | Aviso no app e orientação da Solara |
+> | 2. Advertência | 3 reclamações sérias em 30 dias | Registro formal e conversa com a equipe |
+> | 3. Suspensão | Nova reclamação séria depois da advertência | De 3 a 7 dias sem ficar online |
+> | 4. Exclusão | Nova reclamação séria depois da suspensão | Descredenciamento definitivo |
+>
+> - Reclamação séria: avaliação com o motivo condução perigosa ou motorista grosseiro, ou reclamação feita à equipe.
+> - Casos graves pulam a escada, com suspensão imediata enquanto a equipe apura, e podem terminar em exclusão direto: assédio, violência ou ameaça, dirigir alcoolizado ou sob efeito de drogas, discriminação, outra pessoa dirigindo o carro e fraude.
+> - Defesa: antes de suspensão ou exclusão, o motivo vai para o e-mail do cadastro e o motorista tem 7 dias para responder. Nos casos graves, a defesa é ouvida durante a apuração. Suspensão e exclusão são sempre decididas por uma pessoa da equipe (LGPD, art. 20).
+> - Sem reclamação séria por 90 dias, o motorista volta ao começo. A exclusão é definitiva.
 
 ## 9. Retaguarda: guincho, fundo e suporte
 

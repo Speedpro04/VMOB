@@ -7,8 +7,8 @@ import { supabase } from '../lib/supabase';
 
 /**
  * Menu hambúrguer do VMob Driver (fundador, 23/11/2026):
- *   aprovado         Ganhos, Jornada, Meu cadastro, Sair
- *   em cadastro      Meu cadastro, Sair
+ *   aprovado         Ganhos, Jornada, Meu cadastro, Regras de conduta, Sair
+ *   em cadastro      Meu cadastro, Regras de conduta, Sair
  *   sem login        Entrar ou criar conta
  */
 export function MenuDoMotorista({ children }: { children: ReactNode }) {
@@ -20,11 +20,13 @@ export function MenuDoMotorista({ children }: { children: ReactNode }) {
 
     const sair = { rotulo: 'Sair', aoTocar: () => void supabase.auth.signOut() };
     const cadastro = { rotulo: 'Meu cadastro', aoTocar: () => router.push('/inicio') };
-    if (ficha?.status !== 'approved') return [cadastro, sair];
+    const regras = { rotulo: 'Regras de conduta', aoTocar: () => router.push('/regras') };
+    if (ficha?.status !== 'approved') return [cadastro, regras, sair];
     return [
       { rotulo: 'Ganhos', aoTocar: () => router.push('/ganhos') },
       { rotulo: 'Jornada', aoTocar: () => router.push('/jornada') },
       cadastro,
+      regras,
       sair,
     ];
   }, [carregando, usuarioId, ficha?.status]);

@@ -95,6 +95,8 @@ const styles = StyleSheet.create({
   cartao: {
     width: '100%',
     maxWidth: 420,
+    // 70px mais abaixo (fundador, 29/11/2026).
+    marginTop: 70,
     backgroundColor: VISUAL.bloco,
     borderWidth: 1,
     borderColor: VISUAL.borda,

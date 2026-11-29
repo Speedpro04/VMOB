@@ -33,8 +33,17 @@ export default function Entrar() {
     const { error } = await supabase.auth.signInWithPassword({ email: normalizarEmail(email), password: senha });
     if (error) {
       setEntrando(false);
-      const texto = `${error.code ?? ''} ${error.message}`.toLowerCase();
-      return setErro(texto.includes('invalid') ? 'E-mail ou senha não conferem.' : mensagemDeErro(error));
+      // Painel interno: o código do Supabase vai junto, para a equipe saber a causa exata.
+      const codigo = error.code ?? error.message;
+      const motivo =
+        error.code === 'invalid_credentials'
+          ? 'E-mail ou senha não conferem.'
+          : error.code === 'email_not_confirmed'
+            ? 'O e-mail dessa conta ainda não foi confirmado no Supabase.'
+            : `${error.message}`.toLowerCase().includes('api key')
+              ? 'A chave do Supabase no .env.local do painel está errada.'
+              : mensagemDeErro(error);
+      return setErro(`${motivo} (${codigo})`);
     }
     const { data: equipe } = await supabase.rpc('sou_da_equipe');
     if (!equipe) {

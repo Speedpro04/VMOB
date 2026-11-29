@@ -1431,5 +1431,81 @@ await test('painel operacional: frota mostra CNH vencendo e atendimento sinaliza
   if (c.motorista.id !== D || c.passageiro.id !== P || c.passageiro.chamados !== 3) throw new Error(JSON.stringify(c));
 });
 
+await test('painel operacional: aba Seguro conta corridas e km, e lista acidentes', async () => {
+  await seed();
+  await newRide('completed');
+  await db.exec(`update public.rides set distance_km = 6.5 where status = 'completed'`);
+  await newRide('in_progress');
+
+  await asUser(S);
+  await db.query(`insert into public.ops_incidents (city_id, category, description) values (4, 'acidente', 'batida leve no cruzamento')`);
+  const [{ s }] = await rows(`select public.painel_seguro() s`);
+  if (s.em_curso.com_passageiro !== 1) throw new Error(JSON.stringify(s.em_curso));
+  const hoje = s.periodos.find((p) => p.periodo === 'hoje');
+  if (hoje.iniciadas !== 2 || hoje.concluidas !== 1 || Number(hoje.km) !== 6.5) throw new Error(JSON.stringify(s.periodos));
+  if (s.por_dia.length !== 30 || s.sinistros.length !== 1) throw new Error(`${s.por_dia.length} dias, ${s.sinistros.length} sinistros`);
+  if (JSON.stringify(s).match(/cents|reais|valor/)) throw new Error('a aba de seguro não mostra dinheiro');
+  const [{ q }] = await rows(`select public.painel_seguro(5::smallint) q`);
+  if (q.periodos[0].iniciadas !== 0) throw new Error('filtro de cidade');
+
+  await asUser(P);
+  await expectError(`select public.painel_seguro()`, /equipe/);
+});
+
+await test('painel operacional: pulso mostra chuva, pedidos por hora e jornada perto do limite', async () => {
+  await seed();
+  await jornada([['online', "now() - interval '10 hours 30 minutes'"]]);
+  await db.exec(`insert into public.city_weather (city_id, chovendo, precipitacao_mm, chance_chuva_pct, fonte, lido_em)
+    values (4, true, 1.2, 90, 'open-meteo', now() - interval '1 hour')`);
+  await newRide('requested');
+
+  await asUser(S);
+  const [{ p }] = await rows(`select public.painel_pulso() p`);
+  const taubate = p.clima.find((c) => c.cidade === 'Taubaté');
+  if (!taubate?.chovendo || !taubate.desatualizado) throw new Error(JSON.stringify(p.clima));
+  if (p.pedidos_por_hora.reduce((s, h) => s + h.pedidos, 0) !== 1) throw new Error(JSON.stringify(p.pedidos_por_hora));
+  const d = p.jornada_no_limite.find((m) => m.id === D);
+  if (!d || d.nivel !== 'dez_horas' || !(d.horas_24h >= 10)) throw new Error(JSON.stringify(p.jornada_no_limite));
+});
+
+await test('painel operacional: frota traz a fila de cadastros em análise', async () => {
+  await seed();
+  await db.exec(`insert into public.driver_applications (partner_id, status, full_name, city_id, submitted_at)
+    values ('${X}', 'submitted', 'Fulano de Tal', 4, now() - interval '3 days')`);
+  await asUser(S);
+  const [{ f }] = await rows(`select public.painel_frota() f`);
+  if (f.cadastros.length !== 1 || f.cadastros[0].dias !== 3) throw new Error(JSON.stringify(f.cadastros));
+});
+
+await test('painel operacional: mapa, qualidade e saúde do sistema só para a equipe', async () => {
+  await seed();
+  const corrida = await newRide('completed');
+  await db.query(`insert into public.ratings (ride_id, author_id, target_id, stars, tags)
+    values ($1, $2, $3, 3, array['Motorista grosseiro ou inadequado'])`, [corrida, P, D]);
+  await db.query(`insert into public.ratings (ride_id, author_id, target_id, stars) values ($1, $2, $3, 5)`, [corrida, D, P]);
+  await db.query(`insert into public.partner_locations (partner_id, lat, lng) values ($1, -23.02, -45.55)`, [D]);
+  await jornada([['online', "now() - interval '1 hour'"]]);
+  await db.exec(`insert into public.rides (passenger_id, city_id, modal, quoted_price_cents, pricing_band, pricing_reason,
+    quoted_at, origin_lat, origin_lng) values ('${X}', 4, 'car', 1500, 'diurna', 'clock', now(), -23.03, -45.56)`);
+
+  await asUser(S);
+  const [{ m }] = await rows(`select public.painel_mapa() m`);
+  if (m.motoristas.length !== 1 || m.motoristas[0].situacao !== 'online' || m.pedidos.length !== 1) {
+    throw new Error(JSON.stringify(m));
+  }
+  const [{ q }] = await rows(`select public.painel_qualidade() q`);
+  if (Number(q.resumo.media_motoristas_30d) !== 3 || Number(q.resumo.media_passageiros_30d) !== 5) throw new Error(JSON.stringify(q.resumo));
+  if (q.abaixo_de_4_6[0]?.id !== D || q.motivos[0]?.motivo !== 'Motorista grosseiro ou inadequado') throw new Error(JSON.stringify(q));
+  if (q.estrelas.find((e) => e.estrelas === 3).total !== 1) throw new Error(JSON.stringify(q.estrelas));
+  const [{ s }] = await rows(`select public.painel_sistema() s`);
+  if (s.crescimento.length !== 14 || !(s.auditoria.registros_24h > 0)) throw new Error(JSON.stringify(s.auditoria));
+  if (JSON.stringify(s).includes('Fulano')) throw new Error('dado pessoal na saúde do sistema');
+
+  await asUser(D);
+  await expectError(`select public.painel_mapa()`, /equipe/);
+  await expectError(`select public.painel_qualidade()`, /equipe/);
+  await expectError(`select public.painel_sistema()`, /equipe/);
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

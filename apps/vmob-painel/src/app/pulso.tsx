@@ -3,11 +3,11 @@ import { Opcoes, Texto, tokens } from '@vmob/tema';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Cartao, Grade, Indicador, Linha, Secao, Vazio } from '../components/blocos';
+import { Cartao, Colunas, Etiqueta, Grade, Indicador, Linha, Secao, Vazio } from '../components/blocos';
 import { FiltroCidade } from '../components/FiltroCidade';
 import { Painel } from '../components/Painel';
 import { Aviso } from '../components/ui';
-import { percentual, type Pulso, useFuncaoDoPainel } from '../lib/painel';
+import { decimal, percentual, type Pulso, useFuncaoDoPainel } from '../lib/painel';
 
 /** Opções do tempo-limite da fila. O PRD não fixa esse número: fica a critério da operação. */
 const LIMITES = [3, 5, 10, 15];
@@ -48,7 +48,8 @@ export default function TelaPulso() {
 
 function Conteudo({ p }: { p: Pulso }) {
   const canceladas = p.hoje.canceladas_motorista + p.hoje.canceladas_passageiro + p.hoje.canceladas_outras;
-  const alertas = p.fila_excedida.length + p.surtos.length;
+  const alertas = p.fila_excedida.length + p.surtos.length + p.jornada_no_limite.length;
+  const chovendo = p.clima.filter((c) => c.chovendo);
 
   return (
     <>
@@ -79,6 +80,44 @@ function Conteudo({ p }: { p: Pulso }) {
             </Texto>
           </Cartao>
         ))}
+        {p.jornada_no_limite.length ? (
+          <Cartao tom="atencao">
+            <Texto variante="labelM" cor="warning">Perto do limite de 12 h de jornada</Texto>
+            <Texto variante="bodyS" cor="textMuted">O sistema tira do ar sozinho ao chegar em 12 h nas últimas 24 h. Bom avisar antes de mandar corrida longa.</Texto>
+            {p.jornada_no_limite.map((m) => (
+              <Linha
+                key={m.id}
+                colunas={[
+                  { conteudo: m.nome ?? 'Sem nome', peso: 3 },
+                  { conteudo: m.cidade, peso: 2 },
+                  { conteudo: `${decimal(m.horas_24h)} h em 24 h`, peso: 2 },
+                  { conteudo: <Etiqueta texto={m.nivel === 'onze_e_meia' ? 'Passou de 11h30' : 'Passou de 10 h'} tom={m.nivel === 'onze_e_meia' ? 'perigo' : 'atencao'} />, peso: 2, alinhar: 'direita' },
+                ]}
+              />
+            ))}
+          </Cartao>
+        ) : null}
+      </Secao>
+
+      <Secao titulo="Clima" apoio="Tarifa de chuva liga com chance de 75% ou mais e 0,5 mm ou mais em 15 minutos. Leitura a cada 10 min.">
+        <Grade>
+          {p.clima.map((c) => (
+            <Indicador
+              key={c.cidade}
+              rotulo={c.cidade}
+              valor={c.chovendo == null ? 'Sem leitura' : c.chovendo ? 'Chovendo' : 'Sem chuva'}
+              detalhe={
+                c.desatualizado
+                  ? 'Leitura atrasada: a tarifa pode estar errada'
+                  : `Chance ${c.chance_pct ?? '–'}% · ${decimal(c.mm)} mm · lido às ${c.lido_em ? formatarHora(c.lido_em) : '–'}`
+              }
+              tom={c.desatualizado ? 'perigo' : c.chovendo ? 'info' : 'neutro'}
+            />
+          ))}
+        </Grade>
+        {chovendo.length ? (
+          <Texto variante="bodyS" cor="textMuted">Tarifa de chuva valendo agora em {chovendo.map((c) => c.cidade).join(', ')}.</Texto>
+        ) : null}
       </Secao>
 
       <Secao titulo="Agora na rua" apoio={`${p.frota.aprovados} motoristas aprovados nesta seleção.`}>
@@ -119,6 +158,19 @@ function Conteudo({ p }: { p: Pulso }) {
         ) : null}
         {p.hoje.pedidas === 0 ? <Vazio texto="Nenhum pedido hoje nesta seleção." /> : null}
       </Secao>
+
+      {p.hoje.pedidas > 0 ? (
+        <Secao titulo="Pedidos por hora, hoje" apoio="Para ver os picos do dia e onde faltou motorista.">
+          <Cartao>
+            <Colunas
+              itens={Array.from({ length: Number(formatarHora(p.agora).slice(0, 2)) + 1 }, (_, h) => ({
+                rotulo: `${h}h`,
+                valor: p.pedidos_por_hora.find((x) => x.hora === h)?.pedidos ?? 0,
+              }))}
+            />
+          </Cartao>
+        </Secao>
+      ) : null}
     </>
   );
 }

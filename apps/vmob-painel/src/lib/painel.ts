@@ -33,12 +33,66 @@ export type Pulso = {
   };
   fila_excedida: { id: string; cidade: string; embarque: string | null; espera_min: number }[];
   surtos: { cidade: string; aguardando: number; ociosos: number }[];
+} & ExtrasDoPulso;
+
+export type ExtrasDoPulso = {
+  clima: { cidade: string; chovendo: boolean | null; chance_pct: number | null; mm: number | null; lido_em: string | null; desatualizado: boolean }[];
+  pedidos_por_hora: { hora: number; pedidos: number; concluidas: number }[];
+  jornada_no_limite: { id: string; nome: string | null; cidade: string; situacao: Situacao; horas_24h: number; nivel: 'dez_horas' | 'onze_e_meia' }[];
 };
+
+export type Seguro = {
+  agora: string;
+  em_curso: { com_passageiro: number; indo_buscar: number };
+  periodos: { periodo: 'hoje' | '7_dias' | 'mes'; iniciadas: number; concluidas: number; interrompidas: number; km: number; horas_rodadas: number }[];
+  por_cidade_mes: { cidade: string; concluidas: number; km: number }[];
+  por_dia: { dia: string; concluidas: number }[];
+  sinistros: { id: string; cidade: string; descricao: string; local: string | null; status: StatusOcorrencia; corrida: string | null; criado_em: string }[];
+};
+
+export type MapaAoVivo = {
+  agora: string;
+  motoristas: { id: string; nome: string | null; cidade: string; situacao: Situacao; lat: number; lng: number; ultimo_sinal: string }[];
+  pedidos: { id: string; cidade: string; embarque: string | null; lat: number; lng: number; espera_min: number }[];
+  corridas: { id: string; status: 'accepted' | 'in_progress'; motorista: string | null; de: [number, number]; para: [number, number] }[];
+};
+
+export type Qualidade = {
+  agora: string;
+  resumo: {
+    media_motoristas_30d: number | null;
+    avaliacoes_motoristas_30d: number;
+    media_passageiros_30d: number | null;
+    avaliacoes_passageiros_30d: number;
+    media_motoristas_geral: number | null;
+  };
+  estrelas: { estrelas: number; total: number }[];
+  motivos: { motivo: string; total: number }[];
+  por_cidade: { cidade: string; media: number; total: number }[];
+  abaixo_de_4_6: { id: string; nome: string | null; media: number; total: number }[];
+  destaques: { id: string; nome: string | null; media: number; total: number }[];
+};
+
+export type Sistema = {
+  agora: string;
+  clima: { cidade: string; lido_em: string | null; minutos: number | null }[];
+  jornada: { encerradas_7d: number; pela_equipe_7d: number; por_tempo_7d: number };
+  privacidade: { abertos: number; mais_antigo_dias: number | null; copias_abertas: number; exclusoes_abertas: number };
+  crescimento: { dia: string; passageiros: number; cadastros_motorista: number; aprovados: number }[];
+  auditoria: { registros_24h: number; ultimo_selo: string | null; selos_nao_exportados: number };
+};
+
+/** "3,5" para números com vírgula. */
+export function decimal(n: number | null | undefined, casas = 1): string {
+  if (n == null) return '–';
+  return Number(n).toFixed(casas).replace('.', ',');
+}
 
 export type Situacao = 'online' | 'em_corrida' | 'sem_sinal' | 'folga' | 'descanso' | 'fora_do_ar';
 
 export type Frota = {
   agora: string;
+  cadastros: { id: string; nome: string | null; cidade: string | null; enviado_em: string; dias: number }[];
   cotas: { cidade: string; ativa: boolean; cota: number | null; ativos: number; em_analise: number }[];
   motoristas: {
     id: string;
@@ -101,7 +155,7 @@ export type ContextoDaCorrida = {
 export type TipoChamado = 'reclamacao' | 'elogio' | 'objeto_esquecido' | 'cobranca';
 export type Urgencia = 'baixa' | 'media' | 'alta';
 export type StatusChamado = 'novo' | 'em_analise' | 'resolvido';
-export type CategoriaOcorrencia = 'bloqueio_via' | 'area_risco' | 'conflito_embarque' | 'falha_app' | 'outro';
+export type CategoriaOcorrencia = 'bloqueio_via' | 'area_risco' | 'conflito_embarque' | 'falha_app' | 'acidente' | 'outro';
 export type StatusOcorrencia = 'ativo' | 'em_analise' | 'resolvido';
 
 export const TIPOS_DE_CHAMADO: { valor: TipoChamado; rotulo: string }[] = [
@@ -128,6 +182,7 @@ export const CATEGORIAS_DE_OCORRENCIA: { valor: CategoriaOcorrencia; rotulo: str
   { valor: 'area_risco', rotulo: 'Área de risco' },
   { valor: 'conflito_embarque', rotulo: 'Conflito no embarque' },
   { valor: 'falha_app', rotulo: 'Falha no app' },
+  { valor: 'acidente', rotulo: 'Acidente (sinistro)' },
   { valor: 'outro', rotulo: 'Outro' },
 ];
 

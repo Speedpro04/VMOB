@@ -45,7 +45,7 @@ variáveis o contêiner **não sobe** (falha fechado, nunca abre sem senha). No 
 
 O servidor cifra a senha ao subir (bcrypt, `caddy hash-password`) e esquece a original.
 Depois dela vem o login normal do painel, que só aceita quem tem papel ativo em
-`public.staff`. O painel não precisa de `EXPO_PUBLIC_MAPBOX_TOKEN` nem de Redirect URL no Supabase.
+`public.staff`. O painel usa o mesmo `EXPO_PUBLIC_MAPBOX_TOKEN` dos apps (aba Mapa ao vivo) e não precisa de Redirect URL no Supabase.
 Para trocar a senha: mude `PAINEL_SENHA` e clique em Deploy.
 
 ## 3. Supabase (Authentication > URL Configuration)
@@ -59,7 +59,7 @@ Sem isso, o link de login do e-mail não volta para o app publicado.
 ## 4. Mapbox (opcional, recomendado)
 
 Em account.mapbox.com > Tokens, restrinja o token público às URLs `https://vmob.online`,
-`https://www.vmob.online`, `https://motorista.vmob.online` e `http://localhost`.
+`https://www.vmob.online`, `https://motorista.vmob.online`, `https://painel-operacional.vmob.online` e `http://localhost`.
 
 ## Atualizar
 

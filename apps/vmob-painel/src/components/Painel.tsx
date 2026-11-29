@@ -9,8 +9,12 @@ import { Aviso, Botao, VISUAL } from './ui';
 
 export const ABAS = [
   { rota: '/pulso', rotulo: 'Pulso da rua' },
+  { rota: '/mapa', rotulo: 'Mapa ao vivo' },
   { rota: '/motoristas', rotulo: 'Motoristas' },
   { rota: '/passageiros', rotulo: 'Passageiros' },
+  { rota: '/seguro', rotulo: 'Seguro' },
+  { rota: '/qualidade', rotulo: 'Qualidade' },
+  { rota: '/sistema', rotulo: 'Saúde do sistema' },
 ] as const;
 
 export async function sair() {

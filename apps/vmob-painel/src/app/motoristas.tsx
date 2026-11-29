@@ -65,6 +65,7 @@ export default function TelaMotoristas() {
       {dados ? (
         <>
           <Cotas f={dados} />
+          <Cadastros f={dados} />
           <Documentos f={dados} />
           <Lista f={dados} filtro={filtro} setFiltro={setFiltro} />
         </>
@@ -92,6 +93,33 @@ function Cotas({ f }: { f: Frota }) {
           );
         })}
       </Grade>
+    </Secao>
+  );
+}
+
+function Cadastros({ f }: { f: Frota }) {
+  return (
+    <Secao
+      titulo="Cadastros esperando análise"
+      apoio="Do mais antigo ao mais novo. O prazo da análise ainda está em aberto no PRD; a aprovação é feita no fluxo de cadastro."
+    >
+      {f.cadastros.length === 0 ? (
+        <Vazio texto="Nenhum cadastro esperando análise." />
+      ) : (
+        <Cartao tom={f.cadastros.some((c) => c.dias >= 3) ? 'atencao' : undefined}>
+          {f.cadastros.map((c) => (
+            <Linha
+              key={c.id}
+              colunas={[
+                { conteudo: c.nome ?? 'Sem nome', peso: 3 },
+                { conteudo: c.cidade ?? '–', peso: 2 },
+                { conteudo: `enviado ${formatarHorario(c.enviado_em)}`, peso: 2 },
+                { conteudo: c.dias === 0 ? 'hoje' : `${c.dias} ${c.dias === 1 ? 'dia' : 'dias'} esperando`, peso: 2, alinhar: 'direita' },
+              ]}
+            />
+          ))}
+        </Cartao>
+      )}
     </Secao>
   );
 }

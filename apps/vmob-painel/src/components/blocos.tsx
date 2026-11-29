@@ -121,6 +121,51 @@ export function Linha({ colunas, cabecalho, aoTocar, selecionada }: {
   );
 }
 
+/**
+ * Barras horizontais: rótulo, barra proporcional ao maior valor e o número escrito.
+ * Uma cor só (o laranja da marca); o número vai sempre em texto.
+ */
+export function Barras({ itens, cor }: { itens: { rotulo: string; valor: number; detalhe?: string }[]; cor?: string }) {
+  const p = usePaleta();
+  const maior = Math.max(1, ...itens.map((i) => i.valor));
+  return (
+    <View style={{ gap: tokens.space.s2 }}>
+      {itens.map((i) => (
+        <View key={i.rotulo} style={styles.barraLinha}>
+          <Texto variante="bodyS" style={{ width: 220 }} numberOfLines={1}>{i.rotulo}</Texto>
+          <View style={[styles.barraTrilho, { backgroundColor: p.surfaceRaised }]}>
+            <View style={{ width: `${(i.valor / maior) * 100}%`, height: '100%', backgroundColor: cor ?? tokens.color.action, borderRadius: tokens.radius.item }} />
+          </View>
+          <Texto variante="labelS" tabular style={{ width: 90, textAlign: 'right' }}>{i.detalhe ?? i.valor}</Texto>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Colunas verticais para séries no tempo (por hora, por dia). O valor aparece ao passar o mouse
+ * e acima das colunas que não são zero; os rótulos de baixo vão um sim, um não quando são muitos.
+ */
+export function Colunas({ itens, altura = 140, cor }: { itens: { rotulo: string; valor: number }[]; altura?: number; cor?: string }) {
+  const p = usePaleta();
+  const maior = Math.max(1, ...itens.map((i) => i.valor));
+  const pular = itens.length > 16;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3 }}>
+      {itens.map((i, n) => (
+        <View key={i.rotulo} style={{ flex: 1, alignItems: 'center', gap: 2 }} accessibilityLabel={`${i.rotulo}: ${i.valor}`}>
+          <Texto variante="labelS" cor="textMuted" tabular style={{ minHeight: 20 }}>{i.valor > 0 ? i.valor : ''}</Texto>
+          <View style={{ width: '100%', height: altura, justifyContent: 'flex-end', backgroundColor: p.surfaceRaised, borderRadius: tokens.radius.item }}>
+            <View style={{ height: `${(i.valor / maior) * 100}%`, backgroundColor: cor ?? tokens.color.action, borderRadius: tokens.radius.item }} />
+          </View>
+          <Texto variante="labelS" cor="textMuted">{pular && n % 2 ? '' : i.rotulo}</Texto>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Texto para quando a lista está vazia. */
 export function Vazio({ texto }: { texto: string }) {
   return (
@@ -163,6 +208,17 @@ const styles = StyleSheet.create({
     borderRadius: tokens.radius.item,
     paddingHorizontal: tokens.space.s2,
     paddingVertical: 2,
+  },
+  barraLinha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: tokens.space.s3,
+  },
+  barraTrilho: {
+    flex: 1,
+    height: 14,
+    borderRadius: tokens.radius.item,
+    overflow: 'hidden',
   },
   linha: {
     flexDirection: 'row',

@@ -60,8 +60,8 @@ function Lateral({ email }: { email: string }) {
   const atual = usePathname();
   return (
     <View style={styles.lateral}>
-      {/* 75px mais abaixo (fundador, 29/11/2026). */}
-      <View style={{ marginTop: 75 }}>
+      {/* Logo 45px abaixo do topo e o menu no mesmo lugar (fundador, 29/11/2026). */}
+      <View style={{ marginTop: 45, marginBottom: 30 }}>
         <LogoClara largura={210} />
       </View>
       <Texto variante="labelS" cor="textMuted" style={styles.rotuloLateral}>PAINEL OPERACIONAL</Texto>

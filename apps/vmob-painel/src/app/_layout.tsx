@@ -1,0 +1,23 @@
+import { paletas, TemaDoApp } from '@vmob/tema';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+
+/**
+ * Painel operacional interno: centro off-white com blocos brancos (zona clara) e barra lateral
+ * laranja. A fonte é Arial, ligada no public/index.html; por isso aqui não se carrega a Inter.
+ */
+export default function Layout() {
+  return (
+    <TemaDoApp centro="clara">
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: paletas.clara.fundo },
+          animation: 'none',
+          title: 'VMob | Painel operacional',
+        }}
+      />
+    </TemaDoApp>
+  );
+}

@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "VMob Painel",
+    "slug": "vmob-painel",
+    "version": "1.0.0",
+    "platforms": ["web"],
+    "userInterfaceStyle": "dark",
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
+    },
+    "plugins": ["expo-router", "expo-font"],
+    "scheme": "vmob-painel",
+    "backgroundColor": "#091C40",
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

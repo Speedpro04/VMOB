@@ -1337,5 +1337,99 @@ await test('painel: equipe vê motoristas online, em corrida e sem sinal; motori
   await expectError(`select public.painel_motoristas()`, /permission denied/);
 });
 
+// ---------------------------------------------------------------------------
+// Painel operacional interno (29/11/2026)
+// ---------------------------------------------------------------------------
+await test('painel operacional: só a equipe lê e grava ocorrências e chamados', async () => {
+  await seed();
+  const corrida = await newRide('completed');
+
+  await asUser(P);
+  await expectError(`insert into public.support_tickets (ride_id, kind, description) values ('${corrida}', 'reclamacao', 'teste')`,
+    /row-level security|permission denied/);
+  await expectError(`insert into public.ops_incidents (city_id, category, description) values (4, 'bloqueio_via', 'rua fechada')`,
+    /row-level security|permission denied/);
+  await expectError(`select public.painel_pulso()`, /equipe/);
+  await expectError(`select public.painel_frota()`, /equipe/);
+  await expectError(`select public.painel_atendimento()`, /equipe/);
+  const [{ eu }] = await rows(`select public.sou_da_equipe() eu`);
+  if (eu) throw new Error('passageiro passou por equipe');
+
+  await asUser(S);
+  const [{ sou }] = await rows(`select public.sou_da_equipe() sou`);
+  if (!sou) throw new Error('equipe não reconhecida');
+  const [t] = await rows(`insert into public.support_tickets (ride_id, kind, urgency, description, passenger_id)
+    values ($1, 'reclamacao', 'alta', 'motorista grosseiro', $2) returning *`, [corrida, X]);
+  if (t.passenger_id !== P || t.driver_id !== D || t.city_id !== 4 || t.created_by !== S) {
+    throw new Error(`chamado não herdou a corrida: ${JSON.stringify(t)}`);
+  }
+  await db.query(`insert into public.support_ticket_notes (ticket_id, note) values ($1, 'liguei para o passageiro')`, [t.id]);
+  await expectError(`update public.support_ticket_notes set note = 'outra'`, /permission denied|somente inclusão/);
+  await expectError(`delete from public.support_tickets`, /permission denied/);
+  const [r] = await rows(`update public.support_tickets set status = 'resolvido' where id = $1 returning resolved_at`, [t.id]);
+  if (!r.resolved_at) throw new Error('resolvido sem data');
+
+  const [o] = await rows(`insert into public.ops_incidents (city_id, category, description, place)
+    values (4, 'bloqueio_via', 'obra na avenida', 'Av. Independência') returning created_by, status`);
+  if (o.created_by !== S || o.status !== 'ativo') throw new Error(JSON.stringify(o));
+
+  await asUser(null, 'anon');
+  await expectError(`select * from public.support_tickets`, /permission denied/);
+  await expectError(`select public.painel_pulso()`, /permission denied/);
+
+  await asAdmin();
+  const [{ n }] = await rows(`select count(*)::int n from audit.log
+    where table_name in ('support_tickets', 'support_ticket_notes', 'ops_incidents')`);
+  if (n < 4) throw new Error(`auditoria registrou ${n}`);
+});
+
+await test('painel operacional: pulso conta frota, fila excedida, surto e cancelamentos', async () => {
+  await seed();
+  await maisMotoristas(1);
+  await newRide('completed');                 // D aceitou e concluiu
+  const cancelada = await newRide('accepted');
+  await db.query(`update public.rides set status = 'cancelled', cancel_reason = 'motorista: pneu furado' where id = $1`, [cancelada]);
+  for (const minutos of [12, 1]) {             // dois pedidos esperando, um passou do limite
+    await db.query(`insert into public.rides (passenger_id, city_id, modal, quoted_price_cents, pricing_band,
+      pricing_reason, quoted_at, requested_at, origin_label)
+      values ($1, 4, 'car', 1500, 'diurna', 'clock', now(), now() - make_interval(mins => $2), 'Rua A, 10')`, [P, minutos]);
+  }
+
+  await asUser(S);
+  const [{ p }] = await rows(`select public.painel_pulso(null, 5) p`);
+  if (p.frota.aprovados !== 2) throw new Error(JSON.stringify(p.frota));
+  if (p.hoje.concluidas !== 1 || p.hoje.canceladas_motorista !== 1 || p.hoje.aguardando !== 2) {
+    throw new Error(JSON.stringify(p.hoje));
+  }
+  if (p.fila_excedida.length !== 1 || p.fila_excedida[0].espera_min < 12) throw new Error(JSON.stringify(p.fila_excedida));
+  if (!p.surtos.find((s) => s.cidade === 'Taubaté' && s.aguardando === 2)) throw new Error(JSON.stringify(p.surtos));
+  const [{ q }] = await rows(`select public.painel_pulso(5::smallint, 5) q`); // Pinda: nada
+  if (q.hoje.pedidas !== 0 || q.frota.aprovados !== 0) throw new Error(JSON.stringify(q));
+});
+
+await test('painel operacional: frota mostra CNH vencendo e atendimento sinaliza reincidência', async () => {
+  await seed();
+  await db.exec(`insert into public.driver_applications (partner_id, status, cnh_expires_on)
+    values ('${D}', 'approved', (now() at time zone 'America/Sao_Paulo')::date + 10)`);
+  const corrida = await newRide('completed');
+
+  await asUser(S);
+  for (let i = 0; i < 3; i++) {
+    await db.query(`insert into public.support_tickets (ride_id, kind, description) values ($1, 'reclamacao', 'atrasou')`, [corrida]);
+  }
+  const [{ f }] = await rows(`select public.painel_frota() f`);
+  const ficha = f.motoristas.find((m) => m.id === D);
+  if (ficha.cnh_alerta !== 'vence_logo' || ficha.reclamacoes_30d !== 3 || ficha.concluidas_30d !== 1) {
+    throw new Error(JSON.stringify(ficha));
+  }
+  if (!f.cotas.find((c) => c.cidade === 'Taubaté' && c.ativos === 1)) throw new Error(JSON.stringify(f.cotas));
+
+  const [{ a }] = await rows(`select public.painel_atendimento() a`);
+  if (a.chamados.length !== 3 || a.reincidentes[0]?.motorista_id !== D) throw new Error(JSON.stringify(a.reincidentes));
+
+  const [{ c }] = await rows(`select public.painel_contexto_da_corrida($1) c`, [corrida]);
+  if (c.motorista.id !== D || c.passageiro.id !== P || c.passageiro.chamados !== 3) throw new Error(JSON.stringify(c));
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

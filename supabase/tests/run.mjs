@@ -1507,5 +1507,51 @@ await test('painel operacional: mapa, qualidade e saúde do sistema só para a e
   await expectError(`select public.painel_sistema()`, /equipe/);
 });
 
+await test('seguro 88i: desligado, a corrida fica marcada sem seguro e nada vai para a fila', async () => {
+  await seed();
+  await newRide('completed');
+  const ev = (await rows(`select kind, status from public.insurance_events order by id`)).map((e) => `${e.kind}/${e.status}`);
+  if (ev.join() !== 'inicio/sem_integracao,fim/sem_integracao') throw new Error(ev.join());
+  await asUser(S);
+  const [{ i }] = await rows(`select public.painel_integracao_seguro() i`);
+  if (i.ligada !== false || i.ultimos_30_dias.sem_integracao !== 2) throw new Error(JSON.stringify(i));
+});
+
+await test('seguro 88i: ligado, o robô pega, devolve e tenta de novo até 5 vezes', async () => {
+  await seed();
+  await db.exec(`update public.insurance_config set enabled = true`);
+  const corrida = await newRide('in_progress');
+  await db.query(`update public.rides set status = 'cancelled', cancel_reason = 'motorista: pneu furado' where id = $1`, [corrida]);
+  const ev = (await rows(`select kind, status, environment from public.insurance_events order by id`)).map((e) => `${e.kind}/${e.status}/${e.environment}`);
+  if (ev.join() !== 'inicio/pendente/sandbox,interrompida/pendente/sandbox') throw new Error(ev.join());
+
+  // Equipe e motorista não chamam o robô.
+  await asUser(S);
+  await expectError(`select * from public.seguro_pegar_eventos()`, /permission denied|service_role/);
+  await asUser(null, 'service_role');
+  const lote = await rows(`select * from public.seguro_pegar_eventos(10)`);
+  if (lote.length !== 2 || lote[0].tipo !== 'inicio' || lote[0].corrida_id !== corrida || lote[0].cidade_ibge !== 3554102) {
+    throw new Error(JSON.stringify(lote));
+  }
+  if ((await rows(`select * from public.seguro_pegar_eventos(10)`)).length !== 0) throw new Error('pegou duas vezes');
+  const [{ ok }] = await rows(`select public.seguro_registrar_resultado($1, true, 'apolice-1', 123) ok`, [lote[0].evento_id]);
+  const [{ falha }] = await rows(`select public.seguro_registrar_resultado($1, false, null, null, null, 'timeout') falha`, [lote[1].evento_id]);
+  if (ok !== 'enviado' || falha !== 'pendente') throw new Error(`${ok} ${falha}`);
+  for (let n = 0; n < 4; n++) {
+    const [e] = await rows(`select * from public.seguro_pegar_eventos(10)`);
+    await rows(`select public.seguro_registrar_resultado($1, false, null, null, null, 'timeout')`, [e.evento_id]);
+  }
+  await asAdmin();
+  const [{ status }] = await rows(`select status from public.insurance_events where id = $1`, [lote[1].evento_id]);
+  if (status !== 'erro') throw new Error(`depois de 5 tentativas: ${status}`);
+
+  await asUser(S); // suporte não reenvia
+  await expectError(`select public.seguro_reenviar_erros()`, /ops ou admin/);
+  await db.exec(`update public.insurance_config set enabled = false`); // RLS: só admin muda; aqui não altera nada
+  await asAdmin();
+  const [{ enabled }] = await rows(`select enabled from public.insurance_config`);
+  if (enabled !== true) throw new Error('suporte desligou o seguro');
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

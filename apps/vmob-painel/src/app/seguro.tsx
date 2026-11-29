@@ -1,4 +1,4 @@
-import { formatarHora, formatarHorario } from '@vmob/supabase';
+import { formatarHora, formatarHorario, mensagemDeErro } from '@vmob/supabase';
 import { Texto, tokens } from '@vmob/tema';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -6,8 +6,17 @@ import { View } from 'react-native';
 import { Cartao, Colunas, Etiqueta, Grade, Indicador, Linha, Secao, Vazio } from '../components/blocos';
 import { FiltroCidade } from '../components/FiltroCidade';
 import { Painel } from '../components/Painel';
-import { Aviso } from '../components/ui';
-import { dataCurta, decimal, rotuloDe, type Seguro, STATUS_DE_OCORRENCIA, useFuncaoDoPainel } from '../lib/painel';
+import { Aviso, Botao } from '../components/ui';
+import {
+  dataCurta,
+  decimal,
+  type IntegracaoSeguro,
+  rotuloDe,
+  type Seguro,
+  STATUS_DE_OCORRENCIA,
+  useFuncaoDoPainel,
+} from '../lib/painel';
+import { supabase } from '../lib/supabase';
 
 const PERIODOS: Record<Seguro['periodos'][number]['periodo'], string> = {
   hoje: 'Hoje',
@@ -33,6 +42,68 @@ function Apolice() {
   );
 }
 
+/** Estado da ligação com a 88i: fila de eventos por corrida e os erros de envio. */
+function Integracao() {
+  const { dados, erro, recarregar } = useFuncaoDoPainel<IntegracaoSeguro>('painel_integracao_seguro');
+  const [reenviando, setReenviando] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  if (erro) return <Aviso tipo="erro" mensagem={erro} />;
+  if (!dados) return null;
+  const c = dados.ultimos_30_dias;
+
+  async function reenviar() {
+    setReenviando(true);
+    const { data, error } = await supabase.rpc('seguro_reenviar_erros');
+    setReenviando(false);
+    setAviso(error ? mensagemDeErro(error) : `${data} ${data === 1 ? 'evento voltou' : 'eventos voltaram'} para a fila.`);
+    void recarregar();
+  }
+
+  return (
+    <Secao
+      titulo="Integração com a 88i"
+      apoio="Cada corrida gera eventos de início (embarque), fim e interrupção. Um robô envia à 88i quando a integração estiver ligada."
+    >
+      <Grade>
+        <Indicador
+          rotulo="Integração"
+          valor={dados.ligada ? 'Ligada' : 'Desligada'}
+          detalhe={dados.ligada ? `Ambiente: ${dados.ambiente === 'producao' ? 'produção' : 'teste (sandbox)'}` : 'Esperando a documentação e as credenciais da 88i'}
+          tom={dados.ligada ? 'bom' : 'atencao'}
+        />
+        <Indicador
+          rotulo="Corridas sem seguro emitido"
+          valor={c.sem_integracao}
+          detalhe="Eventos com a integração desligada, 30 dias"
+          tom={c.sem_integracao ? 'atencao' : 'neutro'}
+        />
+        <Indicador rotulo="Enviados à 88i" valor={c.enviado} detalhe={`${c.pendente + c.enviando} na fila agora`} tom="bom" />
+        <Indicador rotulo="Com erro" valor={c.erro} detalhe="Depois de 5 tentativas" tom={c.erro ? 'perigo' : 'neutro'} />
+      </Grade>
+      {aviso ? <Aviso tipo="info" mensagem={aviso} /> : null}
+      {dados.erros.length ? (
+        <Cartao tom="perigo">
+          <Texto variante="labelM" cor="danger">Últimos erros de envio</Texto>
+          {dados.erros.map((e) => (
+            <Linha
+              key={e.id}
+              colunas={[
+                { conteudo: formatarHorario(e.quando), peso: 2 },
+                { conteudo: e.tipo, peso: 1 },
+                { conteudo: `${e.tentativas} tentativas`, peso: 1 },
+                { conteudo: e.erro ?? '–', peso: 5 },
+              ]}
+            />
+          ))}
+          <View style={{ maxWidth: 270 }}>
+            <Botao rotulo="Tentar de novo" onPress={() => void reenviar()} carregando={reenviando} />
+          </View>
+        </Cartao>
+      ) : null}
+    </Secao>
+  );
+}
+
 export default function TelaSeguro() {
   const [cidade, setCidade] = useState<number | null>(null);
   const { dados, erro } = useFuncaoDoPainel<Seguro>('painel_seguro', { p_city_id: cidade });
@@ -48,6 +119,7 @@ export default function TelaSeguro() {
         ) : null}
       </View>
       <Apolice />
+      <Integracao />
       {erro ? <Aviso tipo="erro" mensagem={erro} /> : null}
       {dados ? <Conteudo s={dados} /> : null}
     </Painel>

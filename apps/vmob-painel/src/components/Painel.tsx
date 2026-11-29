@@ -1,8 +1,8 @@
 import { useSessao } from '@vmob/supabase';
-import { Logo, Texto, tokens } from '@vmob/tema';
+import { Texto, tokens } from '@vmob/tema';
 import { Redirect, router, usePathname } from 'expo-router';
 import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { supabase } from '../lib/supabase';
 import { Aviso, Botao, VISUAL } from './ui';
@@ -31,22 +31,37 @@ export function Assinatura() {
   );
 }
 
-/** Logo oficial sobre o marinho: o "V" é branco e o "MOB" laranja, então nenhum dos dois some. */
-export function LogoNoMarinho({ largura = 168 }: { largura?: number }) {
+/** Proporção da logo para fundo claro (720 x 532). */
+const PROPORCAO_LOGO = 720 / 532;
+
+/**
+ * Logo da VMob para fundo branco (carro e "V" em marinho, "MOB" em laranja), escolhida pelo
+ * fundador em 29/11/2026: axos-design/brand/logos/vmob-logo-fundo-claro.jpg. O arquivo tem uns 26%
+ * de branco em cima e 28% embaixo; a margem negativa recolhe esse respiro sem cortar nem redesenhar.
+ */
+export function LogoClara({ largura = 200 }: { largura?: number }) {
+  const altura = largura / PROPORCAO_LOGO;
+  // A moldura mostra só a faixa com o desenho; o branco que sobra fica fora dela.
   return (
-    <View style={styles.logoBloco}>
-      <Logo largura={largura} style={{ marginVertical: -Math.round((largura / (1286 / 816)) * 0.16) }} />
+    <View style={{ width: largura, height: Math.round(altura * 0.5), overflow: 'hidden', alignSelf: 'center' }}>
+      <Image
+        source={require('../../assets/vmob-logo-fundo-claro.jpg')}
+        accessibilityRole="image"
+        accessibilityLabel="VMob, Vale Mobilidade Urbana"
+        resizeMode="contain"
+        style={{ width: largura, height: altura, marginTop: -Math.round(altura * 0.24) }}
+      />
     </View>
   );
 }
 
-/** Barra lateral laranja: logo, seções e, no pé, a conta e o Sair. */
+/** Barra lateral branca: logo, seções e, no pé, a conta e o Sair. A seção atual tem traço laranja. */
 function Lateral({ email }: { email: string }) {
   const atual = usePathname();
   return (
     <View style={styles.lateral}>
-      <LogoNoMarinho />
-      <Texto variante="labelS" cor="onBrand" style={styles.rotuloLateral}>PAINEL OPERACIONAL</Texto>
+      <LogoClara largura={210} />
+      <Texto variante="labelS" cor="textMuted" style={styles.rotuloLateral}>PAINEL OPERACIONAL</Texto>
       <View accessibilityRole="tablist" style={{ gap: tokens.space.s1 }}>
         {ABAS.map((a) => {
           const ativa = atual === a.rota;
@@ -62,19 +77,19 @@ function Lateral({ email }: { email: string }) {
                 ativa && styles.itemAtivo,
               ]}
             >
-              <Texto variante="labelM" cor="onBrand" peso={ativa ? 'semibold' : 'medium'}>{a.rotulo}</Texto>
+              <Texto variante="labelM" cor={ativa ? 'text' : 'textMuted'} peso={ativa ? 'semibold' : 'medium'}>{a.rotulo}</Texto>
             </Pressable>
           );
         })}
       </View>
       <View style={styles.pe}>
-        <Texto variante="labelS" cor="onBrand" numberOfLines={1}>{email}</Texto>
+        <Texto variante="labelS" cor="textMuted" numberOfLines={1}>{email}</Texto>
         <Pressable
           accessibilityRole="button"
           onPress={() => void sair()}
           style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.item, styles.sair, hovered && { backgroundColor: VISUAL.lateralAtiva }]}
         >
-          <Texto variante="labelM" cor="onBrand">Sair</Texto>
+          <Texto variante="labelM" cor="action">Sair</Texto>
         </Pressable>
       </View>
     </View>
@@ -109,7 +124,7 @@ export function Painel({ titulo, children }: { titulo: string; children: ReactNo
   if (sessao === undefined || acesso === 'conferindo') {
     return (
       <View style={[styles.tela, styles.centro]}>
-        <ActivityIndicator color={VISUAL.lateral} accessibilityLabel="Carregando" />
+        <ActivityIndicator color={VISUAL.destaque} accessibilityLabel="Carregando" />
       </View>
     );
   }
@@ -158,14 +173,10 @@ const styles = StyleSheet.create({
   lateral: {
     width: 248,
     backgroundColor: VISUAL.lateral,
+    borderRightWidth: 1,
+    borderRightColor: VISUAL.borda,
     padding: tokens.space.s4,
     gap: tokens.space.s4,
-  },
-  logoBloco: {
-    backgroundColor: VISUAL.marinho,
-    borderRadius: VISUAL.raio,
-    alignItems: 'center',
-    paddingVertical: tokens.space.s3,
   },
   rotuloLateral: {
     letterSpacing: 1,
@@ -180,7 +191,7 @@ const styles = StyleSheet.create({
     borderLeftColor: 'transparent',
   },
   itemAtivo: {
-    borderLeftColor: tokens.color.onBrand,
+    borderLeftColor: tokens.color.action,
   },
   pe: {
     marginTop: 'auto',
@@ -188,7 +199,7 @@ const styles = StyleSheet.create({
     paddingTop: tokens.space.s4,
     paddingHorizontal: tokens.space.s3,
     borderTopWidth: 1,
-    borderTopColor: VISUAL.lateralAtiva,
+    borderTopColor: VISUAL.borda,
   },
   sair: {
     marginHorizontal: -tokens.space.s3,

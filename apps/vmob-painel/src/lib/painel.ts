@@ -50,6 +50,16 @@ export type Seguro = {
   sinistros: { id: string; cidade: string; descricao: string; local: string | null; status: StatusOcorrencia; corrida: string | null; criado_em: string }[];
 };
 
+export type IntegracaoSeguro = {
+  ligada: boolean;
+  ambiente: 'sandbox' | 'producao';
+  seguradora: string;
+  modalidade: string;
+  atualizada_em: string;
+  ultimos_30_dias: Record<'sem_integracao' | 'pendente' | 'enviando' | 'enviado' | 'erro', number>;
+  erros: { id: number; corrida: string; tipo: string; tentativas: number; erro: string | null; quando: string }[];
+};
+
 export type MapaAoVivo = {
   agora: string;
   motoristas: { id: string; nome: string | null; cidade: string; situacao: Situacao; lat: number; lng: number; ultimo_sinal: string }[];

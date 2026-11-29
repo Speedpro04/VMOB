@@ -4,7 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Assinatura, LogoNoMarinho } from '../components/Painel';
+import { Assinatura, LogoClara } from '../components/Painel';
 import { Aviso, Botao, VISUAL } from '../components/ui';
 import { supabase } from '../lib/supabase';
 
@@ -59,7 +59,7 @@ export default function Entrar() {
   return (
     <ScrollView style={styles.tela} contentContainerStyle={styles.centro}>
       <View style={styles.cartao}>
-        <LogoNoMarinho largura={200} />
+        <LogoClara largura={260} />
         <View style={{ gap: tokens.space.s1 }}>
           <Texto variante="titleL" accessibilityRole="header">Painel operacional</Texto>
           <Texto variante="bodyS" cor="textMuted">Uso interno da equipe VMob.</Texto>
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: VISUAL.borda,
     borderTopWidth: 4,
-    borderTopColor: VISUAL.lateral,
+    borderTopColor: VISUAL.destaque,
     borderRadius: VISUAL.raio,
     padding: tokens.space.s6,
     gap: tokens.space.s4,

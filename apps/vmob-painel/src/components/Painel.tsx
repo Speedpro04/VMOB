@@ -43,13 +43,13 @@ export function LogoClara({ largura = 200 }: { largura?: number }) {
   const altura = largura / PROPORCAO_LOGO;
   // A moldura mostra só a faixa com o desenho; o branco que sobra fica fora dela.
   return (
-    <View style={{ width: largura, height: Math.round(altura * 0.5), overflow: 'hidden', alignSelf: 'center' }}>
+    <View style={{ width: largura, height: Math.round(altura * 0.55), overflow: 'hidden', alignSelf: 'center' }}>
       <Image
         source={require('../../assets/vmob-logo-fundo-claro.jpg')}
         accessibilityRole="image"
         accessibilityLabel="VMob, Vale Mobilidade Urbana"
         resizeMode="contain"
-        style={{ width: largura, height: altura, marginTop: -Math.round(altura * 0.24) }}
+        style={{ width: largura, height: altura, marginTop: -Math.round(altura * 0.2) }}
       />
     </View>
   );
@@ -60,7 +60,10 @@ function Lateral({ email }: { email: string }) {
   const atual = usePathname();
   return (
     <View style={styles.lateral}>
-      <LogoClara largura={210} />
+      {/* 75px mais abaixo (fundador, 29/11/2026). */}
+      <View style={{ marginTop: 75 }}>
+        <LogoClara largura={210} />
+      </View>
       <Texto variante="labelS" cor="textMuted" style={styles.rotuloLateral}>PAINEL OPERACIONAL</Texto>
       <View accessibilityRole="tablist" style={{ gap: tokens.space.s1 }}>
         {ABAS.map((a) => {

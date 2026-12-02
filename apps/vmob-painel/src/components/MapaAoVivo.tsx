@@ -25,7 +25,7 @@ function geo(d: Dados) {
       type: 'FeatureCollection' as const,
       features: d.motoristas.map((m) => ({
         type: 'Feature' as const,
-        properties: { nome: m.nome ?? 'Sem nome', situacao: m.situacao, cidade: m.cidade },
+        properties: { nome: `${m.nome ?? 'Sem nome'}${m.teste ? ' (teste)' : ''}`, situacao: m.situacao, cidade: m.cidade },
         geometry: { type: 'Point' as const, coordinates: [m.lng, m.lat] },
       })),
     },

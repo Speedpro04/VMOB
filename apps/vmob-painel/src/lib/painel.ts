@@ -62,7 +62,8 @@ export type IntegracaoSeguro = {
 
 export type MapaAoVivo = {
   agora: string;
-  motoristas: { id: string; nome: string | null; cidade: string; situacao: Situacao; lat: number; lng: number; ultimo_sinal: string }[];
+  /** `teste`: motorista fictício (e-mail @vmob.invalid), sempre online para os testes. */
+  motoristas: { id: string; nome: string | null; cidade: string; situacao: Situacao; lat: number; lng: number; ultimo_sinal: string; teste?: boolean }[];
   pedidos: { id: string; cidade: string; embarque: string | null; lat: number; lng: number; espera_min: number }[];
   corridas: { id: string; status: 'accepted' | 'in_progress'; motorista: string | null; de: [number, number]; para: [number, number] }[];
 };
@@ -110,6 +111,8 @@ export type Frota = {
     cidade: string;
     situacao: Situacao;
     ultimo_sinal: string | null;
+    /** Motorista fictício (e-mail @vmob.invalid), sempre online para os testes. */
+    teste?: boolean;
     aceitas_30d: number;
     concluidas_30d: number;
     canceladas_30d: number;

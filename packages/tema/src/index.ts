@@ -7,6 +7,7 @@ export { Aviso } from './Aviso';
 export { ListaCidades } from './ListaCidades';
 export { Logo } from './Logo';
 export { Tela } from './Tela';
+export { TelaDeErro } from './TelaDeErro';
 export { Cabecalho } from './Cabecalho';
 export { MenuDoApp, useItensDoMenu, type ItemMenu } from './menu';
 export {

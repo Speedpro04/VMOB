@@ -1,6 +1,6 @@
-import { fontesDaMarca, paletas, TemaDoApp } from '@vmob/tema';
+import { fontesDaMarca, paletas, TelaDeErro, TemaDoApp } from '@vmob/tema';
 import { useFonts } from 'expo-font';
-import { router, Stack } from 'expo-router';
+import { type ErrorBoundaryProps, router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -11,6 +11,12 @@ import { FichaProvider } from '../lib/ficha';
 import { supabase } from '../lib/supabase';
 
 void SplashScreen.preventAutoHideAsync();
+
+/** Erro numa tela: mostra a tela de erro em vez de apagar o app (antes sobrava só o fundo azul). */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  console.error('VMob Driver: erro na tela', error);
+  return <TelaDeErro centro="escura" error={error} retry={retry} aoVoltarAoInicio={() => router.replace('/inicio')} />;
+}
 
 export default function Layout() {
   const [carregou, erro] = useFonts(fontesDaMarca);

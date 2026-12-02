@@ -1935,7 +1935,7 @@ await test('pagamento: robô só entra com a chave do banco e só é chamado com
 });
 
 // ---------------------------------------------------------------------------
-// Piloto do pagamento (migration 20261202200000)
+// Piloto do pagamento (migration 20261202202053)
 // ---------------------------------------------------------------------------
 
 async function ligarPiloto(precoCents = 50, contas = [P, D]) {

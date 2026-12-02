@@ -749,9 +749,9 @@ async function cadastrarPassageiro() {
     birth_date = '1990-05-20', city_id = 4 where id = '${P}'`);
 }
 
-function pedido(km = 4, min = 10, cidade = 'Taubaté') {
+function pedido(km = 4, min = 10, cidade = 'Taubaté', forma = null) {
   return `select public.pedir_corrida(${ORIGEM[0]}, ${ORIGEM[1]}, 'Praça Dom Epaminondas',
-    ${DESTINO[0]}, ${DESTINO[1]}, 'Rodoviária', ${km}, ${min}, '${cidade}') as id`;
+    ${DESTINO[0]}, ${DESTINO[1]}, 'Rodoviária', ${km}, ${min}, '${cidade}'${forma ? `, '${forma}'` : ''}) as id`;
 }
 
 await test('preço: R$ 1,70 por km fora da madrugada e R$ 1,90 na madrugada', async () => {
@@ -1551,6 +1551,355 @@ await test('seguro 88i: ligado, o robô pega, devolve e tenta de novo até 5 vez
   await asAdmin();
   const [{ enabled }] = await rows(`select enabled from public.insurance_config`);
   if (enabled !== true) throw new Error('suporte desligou o seguro');
+});
+
+// ---------------------------------------------------------------------------
+// Pagamento pelo VMob Pay (migration 20261202183929)
+// ---------------------------------------------------------------------------
+
+async function ligarPay(extra = '') {
+  await asAdmin();
+  await db.exec(`update public.pay_config set enabled = true ${extra}`);
+}
+
+async function aplicar(id, estado) {
+  await asUser(null, 'service_role');
+  const [{ r }] = await rows(`select public.pay_aplicar($1, $2::jsonb) r`, [id, JSON.stringify(estado)]);
+  return r;
+}
+
+let avisoN = 0;
+async function enviarAviso(type, data, occurred_at = new Date().toISOString(), event_id = null) {
+  avisoN++;
+  const ev = { event_id: event_id ?? `00000000-0000-4000-8000-${String(avisoN).padStart(12, '0')}`, type, occurred_at, data };
+  await asUser(null, 'service_role');
+  const [{ r }] = await rows(`select public.pay_aviso($1::jsonb) r`, [JSON.stringify(ev)]);
+  return { r, ev };
+}
+
+// Pedido pago (Pix com held ou dinheiro aberto) e, se pedido, aceito pelo motorista D.
+async function corridaPaga(forma = 'pix', aceitar = true) {
+  await asUser(P);
+  const [{ id }] = await rows(pedido(4, 10, 'Taubaté', forma));
+  await aplicar(id, forma === 'pix'
+    ? { pay_reference: 'pr_teste', pay_status: 'held', version: 2 }
+    : { pay_reference: 'pr_teste', pay_status: 'open', version: 1 });
+  await asAdmin();
+  if (aceitar) {
+    await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'online')`, [D]);
+    await asUser(D);
+    await db.exec(`select public.aceitar_corrida('${id}')`);
+    await asAdmin();
+  }
+  return id;
+}
+
+async function fechamento(id, op) {
+  await asAdmin();
+  const [o] = await rows(`select * from public.pay_outbox where ride_id = $1 and op = $2`, [id, op]);
+  return o ? { ...o, corpo: JSON.parse(o.body) } : null;
+}
+
+const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+
+await test('pagamento: desligado, o pedido segue como antes e nada vai ao Pay', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await asUser(P);
+  const [{ id }] = await rows(pedido(4, 10, 'Taubaté', 'pix'));
+  await asAdmin();
+  const [r] = await rows(`select status, payment_method, offered_at from public.rides where id = $1`, [id]);
+  if (r.status !== 'requested' || r.payment_method !== null || !r.offered_at) throw new Error(JSON.stringify(r));
+  await asUser(P);
+  await db.exec(`select public.cancelar_corrida('${id}', 'Mudei de planos')`);
+  await asAdmin();
+  const [c] = await rows(`select cancelled_by, cancel_kind from public.rides where id = $1`, [id]);
+  if (c.cancelled_by !== 'passenger' || c.cancel_kind !== 'cancel') throw new Error(JSON.stringify(c));
+  const [{ n }] = await rows(`select count(*)::int n from public.pay_outbox`);
+  if (n !== 0) throw new Error('mandou fechamento com a integração desligada');
+});
+
+await test('pagamento: Pix espera o pagamento e só vai ao motorista depois do held', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await ligarPay();
+  await asUser(P);
+  await expectError(pedido(), /forma de pagamento/);
+  const [{ id }] = await rows(pedido(4, 10, 'Taubaté', 'pix'));
+  const [{ atual }] = await rows(`select public.minha_corrida_atual() as atual`);
+  if (atual !== id) throw new Error('passageiro não acha a corrida esperando o Pix');
+  await expectError(pedido(4, 10, 'Taubaté', 'pix'), /em andamento/);
+
+  await asAdmin();
+  await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'online')`, [D]);
+  await asUser(D);
+  const [{ antes }] = await rows(`select public.corridas_disponiveis() as antes`);
+  if (antes.length !== 0) throw new Error('corrida sem Pix pago foi ao motorista');
+  await expectError(`select public.aceitar_corrida('${id}')`, /já foi aceita|cancelada/);
+
+  if (await aplicar(id, { pay_reference: 'pr_1', pay_status: 'pending', version: 1 }) !== 'aplicado') throw new Error('pending');
+  if (await aplicar(id, { pay_reference: 'pr_1', pay_status: 'pending', version: 1 }) !== 'antigo') throw new Error('version repetida');
+  const { r } = await enviarAviso('ride.payment_updated', { ride_id: id, pay_reference: 'pr_1', pay_status: 'held', version: 2 });
+  if (r !== 'aplicado') throw new Error(r);
+
+  await asAdmin();
+  const [c] = await rows(`select status, pay_status, pay_version, pay_reference, offered_at from public.rides where id = $1`, [id]);
+  if (c.status !== 'requested' || c.pay_status !== 'held' || c.pay_version !== 2 || c.pay_reference !== 'pr_1' || !c.offered_at) {
+    throw new Error(JSON.stringify(c));
+  }
+  await asUser(D);
+  const [{ lista }] = await rows(`select public.corridas_disponiveis() as lista`);
+  if (lista.length !== 1 || lista[0].id !== id || lista[0].pagamento !== 'pix') throw new Error(JSON.stringify(lista));
+  await asUser(P);
+  const [{ m }] = await rows(`select public.minha_corrida($1) m`, [id]);
+  if (m.pagamento !== 'pix' || m.pagamento_status !== 'held') throw new Error(JSON.stringify(m));
+});
+
+await test('pagamento: Pix vencido encerra o pedido sem taxa e avisa o Pay', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await ligarPay();
+  await asUser(P);
+  const [{ id }] = await rows(pedido(4, 10, 'Taubaté', 'pix'));
+  await aplicar(id, { pay_reference: 'pr_1', pay_status: 'pending', version: 1 });
+  await enviarAviso('ride.payment_updated', { ride_id: id, pay_reference: 'pr_1', pay_status: 'expired', version: 2 });
+  await asAdmin();
+  const [c] = await rows(`select status, cancelled_by, pay_status from public.rides where id = $1`, [id]);
+  if (c.status !== 'cancelled' || c.cancelled_by !== 'system' || c.pay_status !== 'expired') throw new Error(JSON.stringify(c));
+  const { corpo } = await fechamento(id, 'cancel');
+  if (corpo.kind !== 'cancel' || corpo.cancelled_by !== 'system' || corpo.items.length !== 0
+      || corpo.driver_id !== null || !ISO_UTC.test(corpo.cancelled_at)) throw new Error(JSON.stringify(corpo));
+});
+
+await test('pagamento: concluída manda o preço fechado, com o mesmo corpo em toda tentativa', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await ligarPay();
+  const id = await corridaPaga('pix');
+  await asUser(D);
+  await db.exec(`select public.iniciar_corrida('${id}')`);
+  await db.exec(`select public.concluir_corrida('${id}')`);
+  const o = await fechamento(id, 'complete');
+  const [{ preco }] = await rows(`select quoted_price_cents preco from public.rides where id = $1`, [id]);
+  if (o.corpo.driver_id !== D || !ISO_UTC.test(o.corpo.completed_at)
+      || JSON.stringify(o.corpo.items) !== JSON.stringify([{ kind: 'fare', amount_cents: preco }])) {
+    throw new Error(o.body);
+  }
+
+  await asUser(null, 'service_role');
+  const lote = await rows(`select * from public.pay_fila_pegar(10)`);
+  if (lote.length !== 1 || lote[0].corpo !== o.body || lote[0].operacao !== 'complete') throw new Error(JSON.stringify(lote));
+  if ((await rows(`select * from public.pay_fila_pegar(10)`)).length !== 0) throw new Error('pegou duas vezes');
+  const [{ r1 }] = await rows(`select public.pay_fila_resultado($1, 503, '{"error":"not_configured"}') r1`, [lote[0].fila_id]);
+  if (r1 !== 'pendente') throw new Error(r1);
+  if ((await rows(`select * from public.pay_fila_pegar(10)`)).length !== 0) throw new Error('repetiu antes da espera');
+
+  await asAdmin();
+  await db.exec(`update public.pay_outbox set next_try_at = now() - interval '1 second'`);
+  await asUser(null, 'service_role');
+  const [de_novo] = await rows(`select * from public.pay_fila_pegar(10)`);
+  if (de_novo.corpo !== o.body || de_novo.request_id !== lote[0].request_id || de_novo.tentativa !== 2) throw new Error(JSON.stringify(de_novo));
+  const [{ r2 }] = await rows(`select public.pay_fila_resultado($1, 200, $2::jsonb) r2`,
+    [de_novo.fila_id, JSON.stringify({ pay_reference: 'pr_teste', pay_status: 'settled', version: 3 })]);
+  if (r2 !== 'feito') throw new Error(r2);
+  await asAdmin();
+  const [c] = await rows(`select pay_status, pay_version from public.rides where id = $1`, [id]);
+  if (c.pay_status !== 'settled' || c.pay_version !== 3) throw new Error(JSON.stringify(c));
+});
+
+await test('pagamento: recusa do Pay (422) não repete e aparece para a equipe', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await ligarPay();
+  const id = await corridaPaga('cash', false);
+  await asUser(P);
+  await db.exec(`select public.cancelar_corrida('${id}', 'Mudei de planos')`);
+  await asUser(null, 'service_role');
+  const [f] = await rows(`select * from public.pay_fila_pegar(10)`);
+  const [{ r }] = await rows(`select public.pay_fila_resultado($1, 422, '{"error":"fee_exceeds_fare"}') r`, [f.fila_id]);
+  if (r !== 'erro') throw new Error(r);
+  if ((await rows(`select * from public.pay_fila_pegar(10)`)).length !== 0) throw new Error('repetiu um 422');
+
+  await asUser(S);
+  const [{ painel }] = await rows(`select public.painel_integracao_pagamento() painel`);
+  if (!painel.ligada || painel.erros.length !== 1 || painel.erros[0].erro !== 'fee_exceeds_fare') throw new Error(JSON.stringify(painel));
+  await expectError(`select public.pay_reenviar_erros()`, /ops ou admin/);
+  await asAdmin();
+  const [{ n }] = await rows(`select count(*)::int n from audit.log where table_name = 'pay_fechamento_recusado' and record_id = $1`, [id]);
+  if (n !== 1) throw new Error('recusa sem registro na auditoria');
+});
+
+await test('pagamento: taxa de cancelamento só depois de 2 minutos ou com o motorista no local', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await ligarPay();
+  const casos = [
+    ['logo depois do aceite', async () => {}, 'passageiro', []],
+    ['depois de 2 minutos', async (id) => db.exec(`update public.rides set accepted_at = now() - interval '3 minutes' where id = '${id}'`),
+      'passageiro', [{ kind: 'cancel_fee', amount_cents: 500 }]],
+    ['motorista no local', async (id) => { await asUser(D); await db.exec(`select public.cheguei_ao_embarque('${id}')`); await asAdmin(); },
+      'passageiro', [{ kind: 'cancel_fee', amount_cents: 500 }]],
+    ['motorista cancelou', async (id) => db.exec(`update public.rides set accepted_at = now() - interval '9 minutes' where id = '${id}'`),
+      'motorista', []],
+  ];
+  for (const [nome, preparar, quem, itens] of casos) {
+    const id = await corridaPaga('pix');
+    await preparar(id);
+    if (quem === 'passageiro') {
+      await asUser(P);
+      await db.exec(`select public.cancelar_corrida('${id}', 'Mudei de planos')`);
+    } else {
+      await asUser(D);
+      await db.exec(`select public.cancelar_corrida_motorista('${id}', 'Pneu furado')`);
+    }
+    const { corpo } = await fechamento(id, 'cancel');
+    if (JSON.stringify(corpo.items) !== JSON.stringify(itens) || corpo.driver_id !== D || !ISO_UTC.test(corpo.accepted_at)) {
+      throw new Error(`${nome}: ${JSON.stringify(corpo)}`);
+    }
+  }
+});
+
+await test('pagamento: no-show só com 10 minutos no local, com a espera a partir do 6º', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await ligarPay();
+  const id = await corridaPaga('pix');
+  await asUser(D);
+  await expectError(`select public.passageiro_nao_veio('${id}')`, /avise antes/);
+  await asAdmin();
+  await db.exec(`update public.rides set driver_arrived_at = now() - interval '7 minutes' where id = '${id}'`);
+  await expectError(`update public.rides set driver_arrived_at = now() where id = '${id}'`, /já foi registrada/);
+  await asUser(D);
+  await expectError(`select public.passageiro_nao_veio('${id}')`, /10 minutos/);
+  await expectError(`select public.cheguei_ao_embarque('${id}')`, /não está aguardando/);
+  await asUser(P);
+  await db.exec(`select public.cancelar_corrida('${id}', 'Mudei de planos')`);
+
+  const outra = await corridaPaga('pix');
+  await db.exec(`update public.rides set driver_arrived_at = now() - interval '12 minutes 30 seconds' where id = '${outra}'`);
+  await asUser(D);
+  await db.exec(`select public.passageiro_nao_veio('${outra}')`);
+  const { corpo } = await fechamento(outra, 'cancel');
+  const esperado = [{ kind: 'no_show_fee', amount_cents: 500 }, { kind: 'wait', amount_cents: 7 * 35 }];
+  if (corpo.kind !== 'no_show' || corpo.cancelled_by !== 'driver' || !ISO_UTC.test(corpo.driver_arrived_at)
+      || JSON.stringify(corpo.items) !== JSON.stringify(esperado)) throw new Error(JSON.stringify(corpo));
+  await asAdmin();
+  const [{ s }] = await rows(`select private.status_do_parceiro('${D}') s`);
+  if (s !== 'online') throw new Error(`motorista ficou ${s}`);
+});
+
+await test('pagamento: dinheiro respeita a pendência do passageiro e a pausa do motorista', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await ligarPay(', cash_enabled = false');
+  await asUser(P);
+  await expectError(pedido(4, 10, 'Taubaté', 'cash'), /não está disponível/);
+  await ligarPay(', cash_enabled = true');
+
+  const t0 = '2026-12-02T18:00:00.000Z';
+  await enviarAviso('passenger.pendings_updated', { passenger_id: P, total_cents: 500, cash_allowed: false, items: [] }, t0);
+  await asUser(P);
+  await expectError(pedido(4, 10, 'Taubaté', 'cash'), /pendência/);
+  // Aviso mais antigo chega depois: não muda nada.
+  await enviarAviso('passenger.pendings_updated', { passenger_id: P, total_cents: 0, cash_allowed: true, items: [] }, '2026-12-02T17:00:00.000Z');
+  await asUser(P);
+  await expectError(pedido(4, 10, 'Taubaté', 'cash'), /pendência/);
+  await enviarAviso('passenger.pendings_updated', { passenger_id: P, total_cents: 0, cash_allowed: true, items: [] }, '2026-12-02T19:00:00.000Z');
+
+  const id = await corridaPaga('cash', false);
+  await enviarAviso('driver.cash_paused', { driver_id: D, balance_cents: -5020, limit_cents: 5000 });
+  await asAdmin();
+  await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'online')`, [D]);
+  await asUser(D);
+  const [{ lista }] = await rows(`select public.corridas_disponiveis() as lista`);
+  if (lista.length !== 0) throw new Error('corrida em dinheiro foi a motorista pausado');
+  await expectError(`select public.aceitar_corrida('${id}')`, /pausadas/);
+});
+
+await test('pagamento: aviso repetido não aplica duas vezes e corrida desconhecida é ignorada', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await ligarPay();
+  await asUser(P);
+  const [{ id }] = await rows(pedido(4, 10, 'Taubaté', 'pix'));
+  const { r, ev } = await enviarAviso('ride.payment_updated', { ride_id: id, pay_reference: 'pr_1', pay_status: 'held', version: 2 });
+  if (r !== 'aplicado') throw new Error(r);
+  const repetido = await enviarAviso(ev.type, ev.data, ev.occurred_at, ev.event_id);
+  if (repetido.r !== 'repetido') throw new Error(repetido.r);
+  const atrasado = await enviarAviso('ride.payment_updated', { ride_id: id, pay_reference: 'pr_1', pay_status: 'pending', version: 1 });
+  if (atrasado.r !== 'antigo') throw new Error(atrasado.r);
+  const teste = await enviarAviso('ride.payment_updated', { ride_id: '7e570000-0000-4000-8000-000000000008', pay_status: 'cancelled', version: 2 });
+  if (teste.r !== 'ignorado') throw new Error(teste.r);
+  const novo = await enviarAviso('driver.withdrawal_hold_applied', { driver_id: D });
+  if (novo.r !== 'desconhecido') throw new Error(novo.r);
+
+  await asAdmin();
+  const [c] = await rows(`select status, pay_status from public.rides where id = $1`, [id]);
+  if (c.status !== 'requested' || c.pay_status !== 'held') throw new Error(JSON.stringify(c));
+  const [{ n }] = await rows(`select count(*)::int n from public.pay_webhook_events`);
+  if (n !== 3) throw new Error(`gravou ${n} avisos`);
+});
+
+await test('pagamento: pedido vencido é encerrado e entra na conferência', async () => {
+  await seed();
+  await asAdmin();
+  const [{ sem_pix }] = await rows(`insert into public.rides (passenger_id, city_id, modal, status, payment_method, requested_at,
+      quoted_price_cents, pricing_band, pricing_reason, quoted_at)
+    values ($1, 4, 'car', 'awaiting_payment', 'pix', now() - interval '25 minutes', 1890, 'padrao', 'clock', now()) returning id sem_pix`, [P]);
+  const [{ sem_motorista }] = await rows(`insert into public.rides (passenger_id, city_id, modal, status, payment_method, offered_at,
+      quoted_price_cents, pricing_band, pricing_reason, quoted_at)
+    values ($1, 4, 'car', 'requested', 'cash', now() - interval '16 minutes', 1890, 'padrao', 'clock', now()) returning id sem_motorista`, [X]);
+  const [{ antiga }] = await rows(`insert into public.rides (passenger_id, city_id, modal, status, requested_at,
+      quoted_price_cents, pricing_band, pricing_reason, quoted_at)
+    values ($1, 4, 'car', 'requested', now() - interval '2 hours', 1890, 'padrao', 'clock', now()) returning id antiga`, [S]);
+  const [{ recente }] = await rows(`insert into public.rides (passenger_id, city_id, modal, status, payment_method,
+      quoted_price_cents, pricing_band, pricing_reason, quoted_at)
+    values ($1, 4, 'car', 'awaiting_payment', 'pix', 1890, 'padrao', 'clock', now()) returning id recente`, [D]);
+
+  await asUser(null, 'service_role');
+  const [{ n }] = await rows(`select public.pay_encerrar_vencidos() n`);
+  if (n !== 2) throw new Error(`encerrou ${n}`);
+  await asAdmin();
+  const st = Object.fromEntries((await rows(`select id, status, cancel_reason from public.rides`)).map(r => [r.id, r]));
+  if (st[sem_pix].status !== 'cancelled' || !st[sem_pix].cancel_reason.includes('pagamento')
+      || st[sem_motorista].status !== 'cancelled' || !st[sem_motorista].cancel_reason.includes('nenhum motorista')
+      || st[antiga].status !== 'requested' || st[recente].status !== 'awaiting_payment') throw new Error(JSON.stringify(st));
+  const [{ c }] = await rows(`select count(*)::int c from public.pay_outbox where op = 'cancel'`);
+  if (c !== 2) throw new Error(`${c} cancelamentos na fila`);
+
+  await asUser(null, 'service_role');
+  const conferir = (await rows(`select * from public.pay_para_conferir()`)).map(r => r.corrida_id).sort();
+  if (JSON.stringify(conferir) !== JSON.stringify([sem_pix, sem_motorista].sort())) throw new Error(JSON.stringify(conferir));
+  // Cancelamento de corrida que nunca chegou ao Pay: 404 encerra o envio e sai da conferência.
+  const fila = await rows(`select * from public.pay_fila_pegar(10)`);
+  for (const f of fila) {
+    await rows(`select public.pay_fila_resultado($1, 404, '{"error":"ride_not_found"}')`, [f.fila_id]);
+  }
+  if ((await rows(`select * from public.pay_para_conferir()`)).length !== 0) throw new Error('404 continuou na conferência');
+});
+
+await test('pagamento: só o robô chama o Pay e app nenhum lê as tabelas do pagamento', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  for (const uid of [P, D, S]) {
+    await asUser(uid);
+    await expectError(`select public.pay_aviso('{"event_id":"00000000-0000-4000-8000-000000000001","type":"x"}')`, /permission denied/);
+    await expectError(`select public.pay_aplicar('${P}', '{}')`, /permission denied/);
+    await expectError(`select * from public.pay_fila_pegar()`, /permission denied/);
+    await expectError(`select public.pay_encerrar_vencidos()`, /permission denied/);
+    await expectError(`select * from public.pay_flags`, /permission denied/);
+    await expectError(`select * from public.pay_webhook_events`, /permission denied/);
+  }
+  await asUser(P);
+  if ((await rows(`select * from public.pay_outbox`)).length !== 0 || (await rows(`select * from public.pay_config`)).length !== 0) {
+    throw new Error('passageiro leu a configuração ou a fila');
+  }
+  await expectError(`select public.painel_integracao_pagamento()`, /equipe/);
+  await asUser(S);
+  await db.exec(`update public.pay_config set enabled = true`); // suporte: a RLS não deixa mudar
+  await asAdmin();
+  const [{ enabled }] = await rows(`select enabled from public.pay_config`);
+  if (enabled !== false) throw new Error('suporte ligou o pagamento');
 });
 
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);

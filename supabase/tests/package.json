@@ -2,6 +2,6 @@
   "name": "vmob-db-tests",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node run.mjs" },
+  "scripts": { "test": "node run.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ../functions/_shared/pay.test.ts" },
   "devDependencies": { "@electric-sql/pglite": "^0.3.0" }
 }

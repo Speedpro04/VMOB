@@ -13,17 +13,30 @@ export type CorridaDisponivel = {
   preco_cents: number;
   /** Estimativa de 75% (PRD 3.1). O repasse oficial é do VMob Pay. */
   parte_cents: number;
+  /** Forma escolhida pelo passageiro; vazio quando a corrida não passa pelo VMob Pay. */
+  pagamento: 'pix' | 'cash' | null;
+  /** Corrida do piloto do pagamento, com preço de teste. */
+  teste?: boolean;
   pedida_em: string;
 };
 
-export type CorridaDoMotorista = Omit<CorridaDisponivel, 'pedida_em'> & {
+export type CorridaDoMotorista = Omit<CorridaDisponivel, 'pedida_em' | 'teste'> & {
   status: 'accepted' | 'in_progress';
   origem_coord: [number, number] | null;
   destino_coord: [number, number] | null;
   aceita_em: string | null;
+  /** Motorista avisou que chegou ao embarque. */
+  chegou_em: string | null;
   iniciada_em: string | null;
   agora: string;
 };
+
+/** Texto curto da forma de pagamento para o motorista. */
+export function textoDoPagamento(pagamento: CorridaDisponivel['pagamento'], precoCents: number, formatar: (c: number) => string): string | null {
+  if (pagamento === 'pix') return 'Pago com Pix pelo app. Não cobre nada do passageiro.';
+  if (pagamento === 'cash') return `Receba ${formatar(precoCents)} em dinheiro do passageiro.`;
+  return null;
+}
 
 const INTERVALO_MS = 5000;
 
@@ -40,6 +53,9 @@ export function mensagemDaOperacao(erro: unknown): string {
   if (/outra cidade|não está disponível/.test(texto)) return 'Essa corrida não está disponível para você.';
   if (/termine a corrida/.test(texto)) return 'Termine a corrida antes de ficar offline.';
   if (/online para aceitar/.test(texto)) return 'Fique online para aceitar corridas.';
+  if (/pausadas pelo VMob Pay/.test(texto)) return 'Suas corridas em dinheiro estão pausadas. Veja o saldo em Ganhos.';
+  if (/espere 10 minutos/.test(texto)) return 'Espere 10 minutos no local antes de encerrar.';
+  if (/avise antes que chegou/.test(texto)) return 'Toque em Cheguei ao embarque primeiro.';
   return mensagemDeErro(erro);
 }
 

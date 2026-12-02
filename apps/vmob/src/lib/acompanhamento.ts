@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
 
-export type StatusCorrida = 'requested' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
+export type StatusCorrida = 'awaiting_payment' | 'requested' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
 
 export type CorridaDoPassageiro = {
   id: string;
@@ -19,9 +19,15 @@ export type CorridaDoPassageiro = {
   destino_coord: Coordenada | null;
   pedida_em: string;
   aceita_em: string | null;
+  /** Motorista avisou que chegou ao embarque. */
+  chegou_em: string | null;
   iniciada_em: string | null;
   terminada_em: string | null;
   motivo_cancelamento: string | null;
+  cancelada_por: 'passenger' | 'driver' | 'system' | null;
+  /** Forma escolhida no pedido; vazio quando o pagamento pelo VMob Pay não vale para a conta. */
+  pagamento: 'pix' | 'cash' | null;
+  pagamento_status: string | null;
   motorista: { id: string; nome: string; modelo: string | null; cor: string | null; placa: string | null } | null;
   avaliou: boolean;
   /** Hora do servidor na leitura: prazos são contados por ela, não pelo relógio do celular. */

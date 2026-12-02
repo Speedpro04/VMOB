@@ -21,6 +21,7 @@ import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AguardandoPagamento } from '../components/AguardandoPagamento';
 import { avaliacoesAdiadas, type CorridaDoPassageiro, useAcompanhamento } from '../lib/acompanhamento';
 import { MAPBOX_TOKEN } from '../lib/mapbox';
 import { supabase } from '../lib/supabase';
@@ -40,6 +41,7 @@ const ETIQUETAS_RUINS = [
 ];
 
 const TITULO: Record<CorridaDoPassageiro['status'], string> = {
+  awaiting_payment: 'Pagamento',
   requested: 'Procurando motorista',
   accepted: 'Motorista a caminho',
   in_progress: 'Em corrida',
@@ -78,6 +80,7 @@ export default function TelaCorrida() {
 
   if (corrida.status === 'completed') return corrida.avaliou ? <Resumo corrida={corrida} /> : <Avaliacao corrida={corrida} />;
   if (corrida.status === 'cancelled') return <Cancelada corrida={corrida} />;
+  if (corrida.status === 'awaiting_payment') return <AguardandoPagamento corrida={corrida} aoMudar={recarregar} />;
 
   return (
     <View style={[styles.tela, { backgroundColor: p.fundo }]}>
@@ -112,10 +115,12 @@ function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
 
   const segundosDesdeAceite =
     corrida.aceita_em ? (new Date(corrida.agora).getTime() - new Date(corrida.aceita_em).getTime()) / 1000 : 0;
+  // Mesma regra do servidor (política de cancelamento): grátis antes do aceite e até 2 minutos
+  // depois dele, desde que o motorista ainda não tenha chegado ao embarque.
   const avisoTaxa =
     corrida.status === 'requested'
       ? 'Cancelar agora é grátis.'
-      : segundosDesdeAceite <= CANCELAMENTO_GRATIS_S
+      : !corrida.chegou_em && segundosDesdeAceite <= CANCELAMENTO_GRATIS_S
         ? 'Cancelar é grátis até 2 minutos depois do aceite.'
         : `Cancelar agora tem taxa de ${formatarReais(500)}, conforme a política de cancelamento.`;
 
@@ -137,6 +142,12 @@ function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
       {corrida.status === 'requested' ? (
         <Texto variante="bodyM" cor="textMuted">
           Seu pedido foi enviado aos motoristas da VMob perto de você. Esta tela atualiza sozinha.
+        </Texto>
+      ) : null}
+
+      {corrida.status === 'accepted' && corrida.chegou_em ? (
+        <Texto variante="titleS" cor="success" accessibilityLiveRegion="assertive">
+          Seu motorista chegou ao embarque.
         </Texto>
       ) : null}
 
@@ -176,6 +187,13 @@ function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
             {formatarReais(corrida.preco_cents)}
           </Texto>
         </View>
+      ) : null}
+      {corrida.pagamento ? (
+        <Texto variante="bodyS" cor="textMuted">
+          {corrida.pagamento === 'pix'
+            ? 'Pago com Pix pelo app. Não pague nada ao motorista.'
+            : `Pague ${corrida.preco_cents ? formatarReais(corrida.preco_cents) : 'o valor'} em dinheiro ao motorista no fim da corrida.`}
+        </Texto>
       ) : null}
 
       {corrida.status !== 'in_progress' ? (
@@ -246,11 +264,27 @@ function Cancelada({ corrida }: { corrida: CorridaDoPassageiro }) {
       </Texto>
       {corrida.motivo_cancelamento ? (
         <Texto variante="bodyM" cor="textMuted">
-          Motivo: {corrida.motivo_cancelamento.replace(/^passageiro: /, '')}
+          Motivo: {corrida.motivo_cancelamento.replace(/^(passageiro|motorista|sistema): /, '')}
         </Texto>
       ) : null}
+      {corrida.pagamento === 'pix' ? <SituacaoDoPix status={corrida.pagamento_status} /> : null}
     </Tela>
   );
+}
+
+/** O que aconteceu com o Pix de uma corrida cancelada, pelo estado que o VMob Pay informou. */
+function SituacaoDoPix({ status }: { status: string | null }) {
+  const texto: Record<string, string> = {
+    expired: 'O Pix não foi pago no prazo. Nada foi cobrado.',
+    cancelled: 'O Pix foi cancelado. Nada foi cobrado.',
+    refunded: 'O valor do Pix foi devolvido para a sua conta.',
+    partially_refunded: 'Cobramos a taxa de cancelamento e devolvemos o restante do Pix.',
+    settled: 'Cobramos a taxa de cancelamento e devolvemos o restante do Pix.',
+  };
+  const mensagem = status ? texto[status] : null;
+  if (mensagem) return <Aviso tipo="info" mensagem={mensagem} />;
+  if (status === 'held') return <Aviso tipo="info" mensagem="Estamos processando a devolução do seu Pix." />;
+  return null;
 }
 
 /** Corrida concluída e já avaliada, aberta pelo histórico. Dá para bloquear o motorista (PRD 8.2). */

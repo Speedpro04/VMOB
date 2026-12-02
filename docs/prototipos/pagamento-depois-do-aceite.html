@@ -102,11 +102,11 @@
   </div>
 </div>
 
-<p class="nota">O QR é ilustrativo. Valores e endereços de exemplo. Prazo de 3 minutos proposto em 02/12/2026; depende da mudança do contrato com o VMob Pay (hoje o Pix vale 15 minutos e é pago antes de chamar os motoristas).</p>
+<p class="nota">O QR é ilustrativo. Valor do teste do piloto: R$ 0,55 (o motorista recebe 75%, cerca de R$ 0,41; o arredondamento é do VMob Pay). Endereços de exemplo. Prazo de 3 minutos proposto em 02/12/2026; depende da mudança do contrato com o VMob Pay (hoje o Pix vale 15 minutos e é pago antes de chamar os motoristas).</p>
 
 <script>
 const PRAZO = 180;
-const CORRIDA = { valor: 'R$ 12,40', km: '5,1 km', min: '12 min', embarque: 'Rua Dona Catarina 138, Pindamonhangaba', destino: 'Rua João Livramento 1563, Pindamonhangaba' };
+const CORRIDA = { valor: 'R$ 0,55', km: '5,1 km', min: '12 min', embarque: 'Rua Dona Catarina 138, Pindamonhangaba', destino: 'Rua João Livramento 1563, Pindamonhangaba' };
 const MOTORISTA = { nome: 'Henrique', carro: 'Fiat Argo · Prata', placa: 'TST2F34', distancia: '1,8 km', chega: '4 min' };
 
 let estado = 'pedido';
@@ -155,7 +155,7 @@ function render() {
     m.innerHTML = `
       <h2>Nova corrida</h2>
       <div class="cartao">
-        <div class="linha"><span class="corpo fraco">Você recebe</span><span class="valor">R$ 9,30</span></div>
+        <div class="linha"><span class="corpo fraco">Você recebe</span><span class="valor">R$ 0,41</span></div>
         <p class="pequeno fraco">Embarque a ${MOTORISTA.distancia} (${MOTORISTA.chega})</p>
         <p class="corpo">${CORRIDA.embarque}</p>
         <p class="pequeno fraco">${CORRIDA.km} · ${CORRIDA.min} · Pix pelo app</p>
@@ -175,6 +175,7 @@ function render() {
         ${contagem('p')}
         ${qrIlustrativo()}
         <div class="linha"><span class="corpo fraco">Total</span><span class="valor">${CORRIDA.valor}</span></div>
+        <p class="pequeno" style="color:var(--claro-info, #1F5C87)">Corrida de teste do piloto do pagamento: valor fixo, cobrado de verdade.</p>
         <p class="pequeno fraco">No app do seu banco, leia o QR ou use "Copiar código Pix" e cole na opção Pix copia e cola.</p>
       </div>
       <div class="cartao">
@@ -194,7 +195,7 @@ function render() {
       </div>
       <div class="cartao">
         <p class="pequeno fraco">Embarque</p><p class="corpo">${CORRIDA.embarque}</p>
-        <div class="linha"><span class="corpo fraco">Você recebe</span><span class="valor">R$ 9,30</span></div>
+        <div class="linha"><span class="corpo fraco">Você recebe</span><span class="valor">R$ 0,41</span></div>
       </div>`;
     mr.innerHTML = `<button class="botao">Cancelar corrida</button>`;
   }

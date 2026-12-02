@@ -1902,5 +1902,36 @@ await test('pagamento: só o robô chama o Pay e app nenhum lê as tabelas do pa
   if (enabled !== false) throw new Error('suporte ligou o pagamento');
 });
 
+await test('pagamento: robô só entra com a chave do banco e só é chamado com trabalho', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await asAdmin();
+  const [{ chave }] = await rows(`select chave from private.pay_robo_chave`);
+  if (!/^[0-9a-f]{64}$/.test(chave)) throw new Error('chave fora do formato');
+  for (const uid of [P, D, S]) {
+    await asUser(uid);
+    await expectError(`select public.pay_robo_confere('${chave}')`, /permission denied/);
+    await expectError(`select chave from private.pay_robo_chave`, /permission denied/);
+  }
+  await asUser(null, 'service_role');
+  const confere = async (k) => (await rows(`select public.pay_robo_confere($1) ok`, [k]))[0].ok;
+  if (await confere(chave) !== true) throw new Error('chave certa recusada');
+  if (await confere(chave.slice(0, 63) + 'x') !== false || await confere('') !== false || await confere(null) !== false) {
+    throw new Error('chave errada aceita');
+  }
+
+  await asAdmin();
+  const trabalho = async (t) => (await rows(`select private.pay_robo_tem_trabalho($1) t`, [t]))[0].t;
+  if (await trabalho('fila') || await trabalho('conferir')) throw new Error('robô chamado com o pagamento desligado');
+  await ligarPay();
+  if (await trabalho('fila')) throw new Error('fila vazia chamou o robô');
+  if (!await trabalho('conferir')) throw new Error('conferência não chamada');
+  await corridaPaga('pix');
+  await asUser(D);
+  await db.exec(`select public.cancelar_corrida_motorista((select id from public.rides order by requested_at desc limit 1), 'teste')`);
+  await asAdmin();
+  if (!await trabalho('fila')) throw new Error('fila com fechamento não chamou o robô');
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

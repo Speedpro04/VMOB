@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { chamarFuncao, type RespostaDaFuncao } from '@vmob/supabase';
 import { useCallback, useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
@@ -27,20 +27,9 @@ export const NOME_DO_LANCAMENTO: Record<string, string> = {
   refund: 'Estorno',
 };
 
-type Resposta<T> = { dado: T; erro: null } | { dado: null; erro: string; codigo: string | null };
-
 /** Chama o pay-app (Edge Function) com a sessão do motorista. Os segredos do Pay ficam no servidor. */
-export async function pedirAoPay<T>(corpo: Record<string, unknown>): Promise<Resposta<T>> {
-  const { data, error } = await supabase.functions.invoke('pay-app', { body: corpo });
-  if (!error) return { dado: data as T, erro: null };
-  let codigo: string | null = null;
-  let mensagem = 'Sem conexão com o VMob Pay agora. Tente de novo.';
-  if (error instanceof FunctionsHttpError) {
-    const j = await error.context.json().catch(() => null) as { erro?: string; mensagem?: string } | null;
-    codigo = j?.erro ?? null;
-    if (j?.mensagem) mensagem = j.mensagem;
-  }
-  return { dado: null, erro: mensagem, codigo };
+export function pedirAoPay<T>(corpo: Record<string, unknown>): Promise<RespostaDaFuncao<T>> {
+  return chamarFuncao<T>(supabase, 'pay-app', corpo, 'Sem conexão com o VMob Pay agora. Tente de novo.');
 }
 
 /** Saldo e extrato dos últimos 7 dias, lidos juntos. */

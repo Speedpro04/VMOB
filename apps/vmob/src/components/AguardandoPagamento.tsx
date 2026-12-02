@@ -31,7 +31,9 @@ export function AguardandoPagamento({ corrida, aoMudar }: { corrida: CorridaDoPa
 
   const aplicar = useCallback(
     (novo: EstadoDoPagamento) => {
-      setEstado(novo);
+      // A consulta de estado do Pay às vezes volta sem o Pix (02/12/2026): mantém o QR que já veio,
+      // senão a tela trocava o QR por "Gerando o código Pix..." no meio do pagamento.
+      setEstado((anterior) => (novo.pix || !anterior?.pix ? novo : { ...novo, pix: anterior.pix }));
       // O servidor já mudou a corrida (held, open ou vencido): a tela de acompanhamento assume.
       if (novo.status_corrida && novo.status_corrida !== 'awaiting_payment') aoMudar();
       else if (novo.pay_status && FINAIS_SEM_PAGAMENTO.includes(novo.pay_status)) aoMudar();

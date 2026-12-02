@@ -188,7 +188,9 @@ Cada corrida é dividida automaticamente pelo VMob Pay, com a mesma regra em tod
 
 O seguro é cobrado por corrida e embutido no valor. O custo é dividido em três partes iguais: passageiro, motorista e empresa. A parte do passageiro aparece no preço fechado; a do motorista é descontada do repasse; a da empresa sai da margem de 20%.
 
-> **EM ABERTO.** O valor do seguro por corrida e a seguradora ainda não foram definidos. Enquanto isso, os cálculos deste documento desconsideram o seguro.
+> **DECIDIDO (27/11/2026).** A seguradora é a **88i**, na modalidade **pay-per-use** (cobrança por corrida).
+>
+> **EM ABERTO.** Falta o valor do seguro por corrida, as coberturas da apólice (inclusive se ela atende ao seguro APP da Lei 13.640/2018, item 13) e a forma de integração com a 88i. Enquanto isso, os cálculos deste documento desconsideram o seguro.
 
 ### 3.3 Fundo de Segurança e Proteção (5%)
 
@@ -453,7 +455,7 @@ Para a sustentabilidade tributária da operação, todo parceiro precisa se form
 
 **Regularização:** ao validar um CNPJ MEI ativo e compatível, o sistema libera de imediato saques e corridas. O valor já retido no saldo do VMob Pay continua do parceiro.
 
-> **EM ABERTO.** Com o VMob Pay separado, o saldo fica numa subconta do parceiro, fora do VMob. Falta validar com o jurídico se o saque pode ser bloqueado por motivo fiscal, e definir se a recarga continua disponível nesse período. Sugestão: bloquear só novas corridas.
+> **EM ABERTO.** Com o VMob Pay separado, o saldo do parceiro fica no razão do VMob Pay, fora do VMob; na fase 1 não há subconta por motorista no provedor, salvo se o jurídico exigir. Falta validar com o jurídico se o saque pode ser bloqueado por motivo fiscal, e definir se a recarga continua disponível nesse período. Sugestão: bloquear só novas corridas.
 
 ### 6.2 O limite de faturamento do MEI
 
@@ -682,7 +684,7 @@ O fundador ainda não definiu como cobrar. O quadro abaixo compara as três form
 | Automação | n8n para orquestração (clima, notificações, lembretes fiscais) |
 | Serviços | Python / FastAPI para tarifa, matching, jornada e integrações |
 | IA | Solara embutida: orientação ao parceiro, lembretes fiscais e reciclagem |
-| Pagamentos | VMob Pay: sistema separado, com repositório (VMOB-PAY) e banco Supabase próprios (ref `odwmcqttpaunmferkrlu`); provedor BaaS a escolher |
+| Pagamentos | VMob Pay: sistema separado, com repositório (VMOB-PAY) e banco Supabase próprios (ref `odwmcqttpaunmferkrlu`); provedor de pagamento: Woovi (23/11/2026), conta aberta em 24/11/2026 e aprovada em 01/12/2026; recebimento do Pix ligado no Pay em 01 e 02/12/2026 (webhooks, criação das cobranças e conciliação de hora em hora), conferidos em 02/12/2026 com dinheiro real o Pix pago, o cancelamento grátis e o cancelamento com taxa; faltam os outros casos (encerramento parcial, extras, Pix pago depois de vencer) |
 | Domínio | vmob.online; o VMob Pay fica em subdomínio, com nome a confirmar (sugestão: pay.vmob.online) |
 
 ### 12.2 Módulos de negócio
@@ -798,7 +800,7 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 | 1 | Base do faturamento do MEI e do imposto de 16,33%, e efeito da reforma tributária (confirmar com contador) | 4 e 6 | Consultar contador antes do piloto |
 | 2 | Como tratar quem ultrapassar o limite do MEI | 6 | Alertar a 80% e aceitar microempresa |
 | 3 | Duração do piloto (30 ou 60 dias) e critérios de avanço | 2 | 60 dias, com os indicadores do cap. 2.3 |
-| 4 | Valor e seguradora do seguro por corrida | 3 | Cotar com seguradoras para o piloto |
+| 4 | Valor e coberturas do seguro por corrida. Seguradora decidida em 27/11/2026: 88i, pay-per-use | 3 | Cotar com a 88i para o piloto |
 | 5 | Tarifa mínima, cancelamento e no-show. Cancelamento e no-show decididos em 13/11/2026 (`docs/politica-cancelamento-estorno.md` do VMOB-PAY); falta a tarifa mínima | 3 | Definir antes do piloto |
 | 6 | Faixa de horário: hora da solicitação ou do embarque | 3 | Hora da solicitação |
 | 7 | Premiação: periodicidade, proporcional e critério de lucro | 3 e 9 | Meses completos; pagar só do saldo acima da reserva |
@@ -811,7 +813,7 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 | 14 | Limite do seguro de cargas por pedido | 10 | Definir com a seguradora |
 | 15 | Tarifa e contratos da Corporation; split; cancelamento; nota fiscal | 11 | Modelo A para trechos longos |
 | 16 | Ordem das fases 3 e 4, entrada de cada cidade e cotas, incluindo Aparecida e Guaratinguetá | 2 | Decidir após o piloto |
-| 17 | Provedor BaaS do VMob Pay, formas de pagamento do passageiro (Pix, cartão, dinheiro) e custo de transação. O meio de pagamento já foi decidido: VMob Pay. Modelo de tarifa decidido em 13/11/2026: percentual no Pix dos passageiros e fixa nos saques dos motoristas (`docs/decisoes.md` do VMOB-PAY); falta escolher o provedor e quem paga a tarifa | 4 e 12 | Cotar Efí e Pagar.me (percentual), com o Asaas (fixo) como referência; incluir no modelo financeiro |
+| 17 | Provedor BaaS do VMob Pay, formas de pagamento do passageiro (Pix, cartão, dinheiro) e custo de transação. O meio de pagamento já foi decidido: VMob Pay. Modelo de tarifa decidido em 13/11/2026: percentual no Pix dos passageiros e fixa nos saques dos motoristas (`docs/decisoes.md` do VMOB-PAY). Provedor escolhido em 23/11/2026: Woovi. Falta quem paga a tarifa, a resposta da Woovi ao pedido de retirada do mínimo de R$ 0,50 por Pix, a tarifa da devolução e a liberação do envio de Pix para os saques | 4 e 12 | Incluir a tarifa da Woovi no modelo financeiro |
 | 18 | Decidido: o domínio é vmob.online. Falta confirmar o subdomínio do VMob Pay | 12 | pay.vmob.online |
 | 19 | Limite crítico do gatilho dinâmico por cidade e como calibrar | 3 | Calibrar com os dados do piloto |
 | 20 | Parâmetros de Jacareí, Caçapava, Aparecida e Guaratinguetá e se o gatilho vale para a moto | 3 | Perfil de Taubaté até haver dados |
@@ -887,7 +889,10 @@ Estes pontos vieram de uma revisão do PRD, e nenhum deles é decisão. Os cálc
 | Cancelamento e no-show | Em aberto | Grátis até 2 min após o aceite; depois, R$ 5,00. No-show após 10 min de espera: R$ 5,00 mais a espera. Motorista que cancela: devolução total ao passageiro. Pix antes da corrida. Taxas seguem 75/20/5. Em dinheiro, a taxa vai para a próxima corrida. Cartão pré-autoriza e captura no fim. Devolução de Pix automática e na hora. Pendência sem prazo: até pagar, só Pix ou cartão; o motorista recebe quando o passageiro paga (13/11/2026) |
 | Estorno de cliente | Não tratado | Quem arca com a parte do motorista depende do motivo: culpa do motorista, ele devolve (saldo negativo descontado das próximas corridas); erro do sistema ou da empresa, a plataforma arca; motivo "outro", o financeiro decide com aprovação de duas pessoas. Os 20% e os 5% sempre voltam. Motivos e política de quando há estorno seguem em aberto (13/11/2026) |
 | Painel do VMob Pay | Só "consulta do fundo" no painel administrativo | Painel operacional próprio, com sidebar e gráficos detalhados; fase 1 só para a equipe (13/11/2026) |
-| Tarifa do provedor de pagamento | Não tratada | Modelo buscado: percentual no Pix recebido dos passageiros (sem valor mínimo, de preferência com teto) e fixa nos saques dos motoristas, num provedor só. Corrida acima de R$ 100,00 é rara, e abaixo disso o percentual sai mais barato. Provedor e quem paga a tarifa seguem em aberto (13/11/2026) |
+| Seguro por corrida | Seguradora em aberto | **88i**, na modalidade pay-per-use, com o custo dividido em três partes iguais (passageiro, motorista e empresa); valor e coberturas seguem em aberto (27/11/2026) |
+| Painel operacional da VMob | Só o painel do VMob Pay | A VMob terá também um painel operacional, como o do Pay, a começar na semana de 30/11/2026; escopo, dados e acesso em aberto (27/11/2026) |
+| Tarifa do provedor de pagamento | Não tratada | Modelo buscado: percentual no Pix recebido dos passageiros (sem valor mínimo, de preferência com teto) e fixa nos saques dos motoristas, num provedor só. Corrida acima de R$ 100,00 é rara, e abaixo disso o percentual sai mais barato. Quem paga a tarifa segue em aberto (13/11/2026) |
+| Provedor de pagamento do VMob Pay | A escolher (Efí, Pagar.me, Asaas) | **Woovi**, numa conta só da empresa, pedindo a retirada do mínimo de R$ 0,50 por Pix; a divisão 75/20/5 fica no razão do Pay, nunca em transferências por corrida. Conta aberta em 24/11/2026 e aprovada em 01/12/2026, no mesmo dia do envio do cadastro da empresa. Em 01 e 02/12/2026 o Pay ligou o recebimento: avisos da Woovi (webhooks), criação das cobranças Pix a cada minuto e conciliação de hora em hora. Em 02/12/2026 o fundador conferiu com dinheiro real o Pix pago, o cancelamento grátis e o cancelamento com taxa (75/20/5 no razão). O teste mostrou que a Woovi ainda cobra o mínimo de R$ 0,50 por Pix e que a devolução precisa de saldo da empresa na Woovi (23/11/2026) |
 | Integração VMob e VMob Pay | Contrato escrito, sistemas ainda separados | Seguem separados por enquanto; mais adiante se unem por API, pelo contrato (13/11/2026) |
 
 ## Anexos

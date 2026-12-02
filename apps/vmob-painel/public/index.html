@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VMob | Painel operacional</title>
+    <!-- Uso interno: nunca indexar. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#091C40" />
+    <!-- Painel interno em Arial (fundador, 29/11/2026). Os componentes da marca pedem a Inter por
+         nome de família; aqui esses nomes apontam para a Arial do computador. 500 fica regular e
+         600 fica negrito, porque a Arial só tem esses dois pesos. -->
+    <style id="arial-no-painel">
+      @font-face { font-family: 'Inter_400Regular'; src: local('Arial'), local('ArialMT'); }
+      @font-face { font-family: 'Inter_500Medium'; src: local('Arial'), local('ArialMT'); }
+      @font-face { font-family: 'Inter_600SemiBold'; src: local('Arial Bold'), local('Arial-BoldMT'); }
+      body, input, textarea { font-family: Arial, Helvetica, sans-serif; }
+    </style>
+    <style id="expo-reset">
+      html, body { height: 100%; background-color: #ECEAE4; }
+      body { overflow: hidden; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+  </head>
+  <body>
+    <noscript>Ative o JavaScript para usar o painel.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

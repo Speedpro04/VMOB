@@ -1,0 +1,27 @@
+# Painel operacional interno (painel-operacional.vmob.online). O HTTPS fica com o EasyPanel.
+# Antes de qualquer arquivo, o navegador pede usuário e senha (senha extra, 29/11/2026).
+# PAINEL_USUARIO vem do EasyPanel; PAINEL_SENHA_HASH é gerado por deploy/iniciar.sh a partir de PAINEL_SENHA.
+:80 {
+	root * /srv
+	encode zstd gzip
+
+	basic_auth {
+		{$PAINEL_USUARIO} {$PAINEL_SENHA_HASH}
+	}
+
+	@estaticos path /_expo/* /assets/*
+	header @estaticos Cache-Control "public, max-age=31536000, immutable"
+
+	try_files {path} /index.html
+	header /index.html Cache-Control "no-cache"
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow"
+		Permissions-Policy "geolocation=(), camera=(), microphone=()"
+	}
+
+	file_server
+}

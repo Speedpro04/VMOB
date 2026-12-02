@@ -10,6 +10,7 @@
     "vmob": "npm run start --workspace @vmob/app-vmob",
     "driver": "npm run start --workspace @vmob/app-driver",
     "tokens": "node .claude/skills/axos-super-design/scripts/export-tokens.mjs --product v-mob --proposta --format ts --out packages/tema/src/tokens.ts",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "painel": "npm run start --workspace @vmob/app-painel"
   }
 }

@@ -636,6 +636,20 @@ await test('jornada: com 12 horas em 24 o motorista não volta online até liber
   await db.exec(`insert into public.shift_events (partner_id, status) values ('${D}', 'offline')`);
 });
 
+await test('jornada: o robô das 12 horas tira o real do ar e deixa o fictício (@vmob.invalid) online', async () => {
+  await seed();
+  await jornada([['online', "now() - interval '13 hours'"]]);
+  await db.query(`update auth.users set email = 'motorista.teste9@vmob.invalid' where id = $1`, [X]);
+  await db.query(`update public.profiles set kind = 'driver', city_id = 4, status = 'active' where id = $1`, [X]);
+  await db.exec('alter table public.shift_events disable trigger shift_events_clock');
+  await db.query(`insert into public.shift_events (partner_id, status, occurred_at) values ($1, 'online', now() - interval '13 hours')`, [X]);
+  await db.exec('alter table public.shift_events enable trigger shift_events_clock');
+  await rows('select private.encerrar_jornadas_excedidas()');
+  const status = async (id) => (await rows('select private.status_do_parceiro($1) s', [id]))[0].s;
+  if ((await status(D)) !== 'offline') throw new Error('motorista real continuou online depois de 12 horas');
+  if ((await status(X)) !== 'online') throw new Error('motorista fictício saiu do ar');
+});
+
 await test('jornada: descanso de 11 horas e janela de 24 horas liberam no horário certo', async () => {
   await seed();
   await jornada([

@@ -15,6 +15,8 @@ export type Cotacao = {
   km: number;
   min: number;
   cotado_em: string;
+  /** Conta do piloto do pagamento: preço de teste fixado pelo servidor. */
+  teste?: boolean;
 };
 
 /** Como cada faixa aparece no texto do valor (decisão do fundador, 23/11/2026). */

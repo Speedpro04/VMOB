@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase';
 
 type Linha = {
   id: string;
-  status: 'requested' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
+  status: 'awaiting_payment' | 'requested' | 'accepted' | 'in_progress' | 'completed' | 'cancelled';
   quoted_price_cents: number | null;
   origin_label: string | null;
   dest_label: string | null;
@@ -16,6 +16,7 @@ type Linha = {
 };
 
 const SITUACAO: Record<Linha['status'], string> = {
+  awaiting_payment: 'Aguardando pagamento',
   requested: 'Procurando motorista',
   accepted: 'Motorista a caminho',
   in_progress: 'Em corrida',

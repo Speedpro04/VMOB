@@ -1,6 +1,6 @@
 import { CENTRO_TAUBATE, enderecoDe, Mapa } from '@vmob/mapa';
 import { formatarReais, useCidades, useSessao } from '@vmob/supabase';
-import { Aviso, Botao, Cabecalho, limiteDeLargura, margemLateral, Texto, tokens, useModoTela, usePaleta } from '@vmob/tema';
+import { Aviso, Botao, Cabecalho, limiteDeLargura, margemLateral, Opcoes, Texto, tokens, useModoTela, usePaleta } from '@vmob/tema';
 import { type Href, Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -12,6 +12,7 @@ import { mensagemDaCotacao, NOME_DA_FAIXA, useCotacao } from '../lib/cotacao';
 import { ID_MINHA_LOCALIZACAO, useCorrida } from '../lib/corrida';
 import { type EstadoLocalizacao, useLocalizacao } from '../lib/localizacao';
 import { MAPBOX_TOKEN } from '../lib/mapbox';
+import { type FormaDePagamento, type Formas, useFormasDePagamento } from '../lib/pagamento';
 import { perfilCompleto, usePerfil } from '../lib/perfil';
 import { supabase } from '../lib/supabase';
 
@@ -36,6 +37,19 @@ export default function Inicio() {
   const [erroPedido, setErroPedido] = useState<string | null>(null);
   /** Corrida em andamento (ou a última sem avaliação): o app volta direto para ela. */
   const [corridaAtual, setCorridaAtual] = useState<string | null | undefined>(undefined);
+  /** Pagamento pelo VMob Pay: só aparece quando o servidor diz que vale para esta conta. */
+  const formas = useFormasDePagamento(!!sessao && !!destino);
+  const [forma, setForma] = useState<FormaDePagamento | null>(null);
+  const formaValida = formas?.ativo ? (forma === 'pix' && formas.pix) || (forma === 'cash' && formas.dinheiro) : true;
+
+  // Pix já vem escolhido; dinheiro só se for a única forma.
+  useEffect(() => {
+    if (!formas?.ativo) return;
+    setForma((atual) => {
+      if ((atual === 'pix' && formas.pix) || (atual === 'cash' && formas.dinheiro)) return atual;
+      return formas.pix ? 'pix' : formas.dinheiro ? 'cash' : null;
+    });
+  }, [formas]);
 
   useEffect(() => {
     if (!sessao) return;
@@ -58,6 +72,10 @@ export default function Inicio() {
       setErroPedido('Não identificamos a cidade do embarque. Digite o endereço de embarque na busca.');
       return;
     }
+    if (formas?.ativo && !formaValida) {
+      setErroPedido('Escolha como você vai pagar.');
+      return;
+    }
     setPedindo(true);
     setErroPedido(null);
     const { data, error } = await supabase.rpc('pedir_corrida', {
@@ -70,6 +88,7 @@ export default function Inicio() {
       p_km: cotacao.rota.km,
       p_min: cotacao.rota.min,
       p_cidade: origem.cidade,
+      ...(formas?.ativo && forma ? { p_pagamento: forma } : {}),
     });
     setPedindo(false);
     if (error) {
@@ -164,12 +183,13 @@ export default function Inicio() {
             <AvisoGps visivel={origem?.id === ID_MINHA_LOCALIZACAO} aoCorrigir={corrigirEmbarque} />
             <Trecho rotulo="Destino" nome={destino.nome} detalhe={destino.detalhe} />
             <Valor estado={cotacao} aoTentarDeNovo={cotarDeNovo} />
+            {formas?.ativo ? <EscolhaDoPagamento formas={formas} forma={forma} aoEscolher={setForma} /> : null}
             {erroPedido ? <Aviso tipo="erro" mensagem={erroPedido} /> : null}
             <View style={styles.acoes}>
               <Botao
-                rotulo="Confirmar corrida"
+                rotulo={formas?.ativo && forma === 'pix' ? 'Confirmar e pagar com Pix' : 'Confirmar corrida'}
                 carregando={pedindo}
-                disabled={cotacao.tipo !== 'pronto'}
+                disabled={cotacao.tipo !== 'pronto' || (!!destino && formas === undefined) || !formaValida}
                 onPress={confirmarCorrida}
               />
               <Botao
@@ -256,6 +276,23 @@ function Valor({
     );
   }
   const { cotacao, rota } = estado;
+  if (cotacao.teste) {
+    return (
+      <View style={styles.valor}>
+        <View style={styles.linhaValor}>
+          <Texto variante="display" tabular accessibilityLabel={`Valor da corrida de teste: ${formatarReais(cotacao.preco_cents)}`}>
+            {formatarReais(cotacao.preco_cents)}
+          </Texto>
+          <Texto variante="bodyM" cor="textMuted" tabular>
+            {String(rota.km).replace('.', ',')} km · {rota.min} min
+          </Texto>
+        </View>
+        <Texto variante="labelM" cor="info">
+          Corrida de teste do piloto do pagamento: valor fixo, cobrado de verdade.
+        </Texto>
+      </View>
+    );
+  }
   return (
     <View style={styles.valor}>
       <View style={styles.linhaValor}>
@@ -275,6 +312,39 @@ function Valor({
         Valor de carro {NOME_DA_FAIXA[cotacao.faixa]}: {formatarReais(cotacao.km_cents)} por km e{' '}
         {formatarReais(cotacao.minuto_cents)} por minuto. Espera em paradas e mudança de destino alteram o valor.
       </Texto>
+    </View>
+  );
+}
+
+/** Pix ou dinheiro (contrato do Pay, 5.1). Com pendência aberta, o servidor só libera Pix. */
+function EscolhaDoPagamento({
+  formas,
+  forma,
+  aoEscolher,
+}: {
+  formas: Formas;
+  forma: FormaDePagamento | null;
+  aoEscolher: (f: FormaDePagamento) => void;
+}) {
+  const opcoes: { valor: FormaDePagamento; rotulo: string }[] = [];
+  if (formas.pix) opcoes.push({ valor: 'pix', rotulo: 'Pix agora, pelo app' });
+  if (formas.dinheiro) opcoes.push({ valor: 'cash', rotulo: 'Dinheiro, ao motorista' });
+  if (opcoes.length === 0) {
+    return <Aviso tipo="info" mensagem="Nenhuma forma de pagamento disponível agora. Tente de novo em alguns minutos." />;
+  }
+  return (
+    <View style={styles.bloco}>
+      <Opcoes rotulo="Como você vai pagar?" opcoes={opcoes} valor={forma} aoEscolher={aoEscolher} />
+      {formas.pix && !formas.dinheiro ? (
+        <Texto variante="bodyS" cor="textMuted">
+          Você tem um valor em aberto de uma corrida anterior. Ele entra neste Pix e, depois de pago, o dinheiro volta a
+          ficar disponível.
+        </Texto>
+      ) : forma === 'pix' ? (
+        <Texto variante="bodyS" cor="textMuted">
+          O motorista só é chamado depois que o Pix for pago. Se a corrida for cancelada sem taxa, o valor volta para você.
+        </Texto>
+      ) : null}
     </View>
   );
 }

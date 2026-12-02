@@ -1557,9 +1557,10 @@ await test('seguro 88i: ligado, o robô pega, devolve e tenta de novo até 5 vez
 // Pagamento pelo VMob Pay (migration 20261202183929)
 // ---------------------------------------------------------------------------
 
+// Liga para todos (pilot_only = false); os testes do piloto ligam do jeito deles.
 async function ligarPay(extra = '') {
   await asAdmin();
-  await db.exec(`update public.pay_config set enabled = true ${extra}`);
+  await db.exec(`update public.pay_config set enabled = true, pilot_only = false ${extra}`);
 }
 
 async function aplicar(id, estado) {
@@ -1931,6 +1932,106 @@ await test('pagamento: robô só entra com a chave do banco e só é chamado com
   await db.exec(`select public.cancelar_corrida_motorista((select id from public.rides order by requested_at desc limit 1), 'teste')`);
   await asAdmin();
   if (!await trabalho('fila')) throw new Error('fila com fechamento não chamou o robô');
+});
+
+// ---------------------------------------------------------------------------
+// Piloto do pagamento (migration 20261202200000)
+// ---------------------------------------------------------------------------
+
+async function ligarPiloto(precoCents = 50, contas = [P, D]) {
+  await asAdmin();
+  await db.exec(`update public.pay_config set enabled = true, pilot_only = true, pilot_price_cents = ${precoCents ?? 'null'}`);
+  for (const id of contas) await db.query(`insert into public.pay_pilot (profile_id) values ($1)`, [id]);
+}
+
+await test('piloto: só as contas do piloto pagam pelo Pay, com o preço de teste', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await db.exec(`update public.profiles set full_name = 'João Lima', phone = '+5512991234568',
+    birth_date = '1985-01-10', city_id = 4 where id = '${X}'`);
+  await ligarPiloto(50, [P]);
+
+  // Fora do piloto: tudo como antes, sem forma de pagamento e preço normal.
+  await asUser(X);
+  const [{ f: fx }] = await rows(`select public.formas_de_pagamento() f`);
+  if (fx.ativo || fx.pix || fx.piloto || fx.preco_de_teste_cents !== null) throw new Error(JSON.stringify(fx));
+  const [{ c: cx }] = await rows(`select public.cotar_corrida(${ORIGEM[0]}, ${ORIGEM[1]}, ${DESTINO[0]}, ${DESTINO[1]}, 4, 10) c`);
+  if (cx.teste !== false || cx.preco_cents <= 50) throw new Error(JSON.stringify(cx));
+  const [{ id: idx }] = await rows(pedido(4, 10, 'Taubaté', 'pix'));
+
+  // No piloto: exige a forma, cobra R$ 0,50 e marca a corrida.
+  await asUser(P);
+  const [{ f }] = await rows(`select public.formas_de_pagamento() f`);
+  if (!f.ativo || !f.pix || !f.dinheiro || !f.piloto || f.preco_de_teste_cents !== 50) throw new Error(JSON.stringify(f));
+  const [{ c }] = await rows(`select public.cotar_corrida(${ORIGEM[0]}, ${ORIGEM[1]}, ${DESTINO[0]}, ${DESTINO[1]}, 4, 10) c`);
+  if (c.teste !== true || c.preco_cents !== 50) throw new Error(JSON.stringify(c));
+  await expectError(pedido(), /forma de pagamento/);
+  const [{ id }] = await rows(pedido(4, 10, 'Taubaté', 'pix'));
+
+  await asAdmin();
+  const [rx] = await rows(`select status, payment_method, pricing_reason from public.rides where id = $1`, [idx]);
+  if (rx.status !== 'requested' || rx.payment_method !== null || rx.pricing_reason !== 'clock') throw new Error(JSON.stringify(rx));
+  const [r] = await rows(`select status, payment_method, quoted_price_cents, pricing_reason from public.rides where id = $1`, [id]);
+  if (r.status !== 'awaiting_payment' || r.payment_method !== 'pix' || r.quoted_price_cents !== 50 || r.pricing_reason !== 'pilot') {
+    throw new Error(JSON.stringify(r));
+  }
+
+  // Sem preço de teste, o piloto paga o preço normal.
+  await db.exec(`update public.pay_config set pilot_price_cents = null`);
+  await asUser(P);
+  const [{ c: c2 }] = await rows(`select public.cotar_corrida(${ORIGEM[0]}, ${ORIGEM[1]}, ${DESTINO[0]}, ${DESTINO[1]}, 4, 10) c`);
+  if (c2.teste !== false || c2.preco_cents !== cx.preco_cents) throw new Error(JSON.stringify(c2));
+});
+
+await test('piloto: corrida de teste só vai a motorista do piloto', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  const [fora] = await maisMotoristas(1);
+  await ligarPiloto(50, [P, D]);
+  await asUser(P);
+  const [{ id }] = await rows(pedido(4, 10, 'Taubaté', 'pix'));
+  await aplicar(id, { pay_reference: 'pr_piloto', pay_status: 'held', version: 1 });
+  await asAdmin();
+  for (const m of [D, fora]) await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'online')`, [m]);
+
+  await asUser(fora);
+  const [{ l: lf }] = await rows(`select public.corridas_disponiveis() l`);
+  if (lf.some((x) => x.id === id)) throw new Error('motorista fora do piloto viu a corrida de teste');
+  await expectError(`select public.aceitar_corrida('${id}')`, /não está disponível/);
+
+  await asUser(D);
+  const [{ l }] = await rows(`select public.corridas_disponiveis() l`);
+  const item = l.find((x) => x.id === id);
+  if (!item || item.teste !== true || item.preco_cents !== 50 || item.pagamento !== 'pix') throw new Error(JSON.stringify(l));
+  await db.exec(`select public.aceitar_corrida('${id}')`);
+
+  // Fechamento ao Pay com o preço de teste, igual ao aberto.
+  await db.exec(`select public.iniciar_corrida('${id}')`);
+  await db.exec(`select public.concluir_corrida('${id}')`);
+  const o = await fechamento(id, 'complete');
+  if (o.corpo.items[0].amount_cents !== 50) throw new Error(o.body);
+});
+
+await test('piloto: só admin inclui contas; suporte lê; passageiro não vê', async () => {
+  await seed();
+  await asUser(P);
+  await expectError(`insert into public.pay_pilot (profile_id) values ('${P}')`, /row-level security/);
+  await asUser(S);
+  await expectError(`insert into public.pay_pilot (profile_id) values ('${P}')`, /row-level security/);
+  await asAdmin();
+  await equipe('admin');
+  await asUser(O);
+  await db.exec(`insert into public.pay_pilot (profile_id) values ('${P}')`);
+  await db.exec(`update public.pay_config set pilot_price_cents = 50`);
+  await expectError(`update public.pay_config set pilot_price_cents = 501`, /check constraint/);
+  await asUser(S);
+  const lidas = await rows(`select profile_id, added_by from public.pay_pilot`);
+  if (lidas.length !== 1 || lidas[0].added_by !== O) throw new Error(JSON.stringify(lidas));
+  await asUser(P);
+  if ((await rows(`select * from public.pay_pilot`)).length !== 0) throw new Error('passageiro viu a lista do piloto');
+  await asAdmin();
+  const [{ n }] = await rows(`select count(*)::int n from audit.log where table_name = 'pay_pilot'`);
+  if (n !== 1) throw new Error(`auditoria: ${n}`);
 });
 
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);

@@ -109,6 +109,16 @@ export function Operacao() {
                 <Texto variante="bodyS" cor="textMuted">
                   Sua parte (75%) de {formatarReais(c.preco_cents)}
                 </Texto>
+                {c.teste ? (
+                  <Texto variante="labelM" cor="info">
+                    Corrida de teste do piloto do pagamento
+                  </Texto>
+                ) : null}
+                {c.pagamento ? (
+                  <Texto variante="labelM" cor={c.pagamento === 'cash' ? 'warning' : 'success'}>
+                    {c.pagamento === 'cash' ? 'Pagamento em dinheiro' : 'Pix já pago'}
+                  </Texto>
+                ) : null}
                 <Trecho rotulo="Embarque" texto={c.origem} />
                 <Trecho rotulo="Destino" texto={c.destino} />
                 {c.passageiro ? (

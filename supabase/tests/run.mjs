@@ -650,6 +650,17 @@ await test('jornada: o robô das 12 horas tira o real do ar e deixa o fictício 
   if ((await status(X)) !== 'online') throw new Error('motorista fictício saiu do ar');
 });
 
+await test('jornada: corrida aceita cancelada pelo passageiro devolve o motorista para Online', async () => {
+  await seed();
+  const id = await newRide('accepted');
+  // Como faz aceitar_corrida: o motorista passa a Em corrida.
+  await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'on_ride')`, [D]);
+  const status = async () => (await rows('select private.status_do_parceiro($1) s', [D]))[0].s;
+  if ((await status()) !== 'on_ride') throw new Error(`antes do cancelamento: ${await status()}`);
+  await db.query(`update public.rides set status = 'cancelled', cancelled_by = 'passenger', cancel_reason = 'passageiro: teste' where id = $1`, [id]);
+  if ((await status()) !== 'online') throw new Error(`motorista ficou ${await status()}`);
+});
+
 await test('jornada: descanso de 11 horas e janela de 24 horas liberam no horário certo', async () => {
   await seed();
   await jornada([
@@ -1325,6 +1336,26 @@ await test('folga: motorista vê só a dele e não grava direto na tabela', asyn
   const [{ n: outro }] = await rows(`select count(*)::int n from public.driver_days_off`);
   if (outro !== 0) throw new Error('viu folga de outro');
   await expectError(`select public.escolher_folga('2026-12-08')`, /motorista aprovado/);
+});
+
+await test('painel: fictício (@vmob.invalid) aparece online e marcado como teste; o real segue sem sinal', async () => {
+  await seed();
+  await jornada([['online', "now() - interval '2 hours'"]]); // D real, online sem posição
+  await db.query(`update auth.users set email = 'motorista.teste9@vmob.invalid' where id = $1`, [X]);
+  await db.query(`update public.profiles set kind = 'driver', city_id = 4, status = 'active' where id = $1`, [X]);
+  await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'online')`, [X]);
+  await db.exec('alter table public.partner_locations disable trigger user');
+  await db.query(`insert into public.partner_locations (partner_id, lat, lng, updated_at) values ($1, -23.02, -45.55, now() - interval '1 hour')`, [X]);
+  await db.exec('alter table public.partner_locations enable trigger user');
+
+  await asUser(S);
+  const [{ f }] = await rows(`select public.painel_frota(4::smallint) f`);
+  const ficticio = f.motoristas.find((m) => m.id === X);
+  const real = f.motoristas.find((m) => m.id === D);
+  if (ficticio?.situacao !== 'online' || ficticio.teste !== true) throw new Error(`fictício: ${JSON.stringify(ficticio)}`);
+  if (real?.situacao !== 'sem_sinal' || real.teste !== false) throw new Error(`real: ${JSON.stringify(real)}`);
+  const [{ m }] = await rows(`select public.painel_mapa(4::smallint) m`);
+  if (!m.motoristas.some((x) => x.id === X && x.teste === true && x.situacao === 'online')) throw new Error(JSON.stringify(m.motoristas));
 });
 
 await test('painel: equipe vê motoristas online, em corrida e sem sinal; motorista não vê', async () => {

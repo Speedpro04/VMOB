@@ -12,8 +12,13 @@
 	@estaticos path /_expo/* /assets/*
 	header @estaticos Cache-Control "public, max-age=31536000, immutable"
 
+	# O resto (a página, o manifest e os ícones) é conferido a cada visita, para o deploy valer na hora.
+	# Antes só valia para quem pedia /index.html pelo nome, e "/" ficava com a cópia antiga.
+	@pagina not path /_expo/* /assets/*
+	header @pagina Cache-Control "no-cache"
+
+	# O app é uma página só: qualquer rota abre o index.html.
 	try_files {path} /index.html
-	header /index.html Cache-Control "no-cache"
 
 	header {
 		X-Content-Type-Options nosniff

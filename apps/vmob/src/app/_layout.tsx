@@ -1,5 +1,5 @@
 import { useSessao } from '@vmob/supabase';
-import { fontesDaMarca, type ItemMenu, MenuDoApp, paletas, TelaDeErro, TemaDoApp } from '@vmob/tema';
+import { fontesDaMarca, type ItemMenu, MenuDoApp, paletas, TelaDeErro, TemaDoApp, useVersaoNova } from '@vmob/tema';
 import { useFonts } from 'expo-font';
 import { type ErrorBoundaryProps, type Href, router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -19,6 +19,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 export default function Layout() {
   const [carregou, erro] = useFonts(fontesDaMarca);
+  useVersaoNova();
 
   // Link de "Esqueci minha senha": a sessão chega pelo endereço e abre a tela de senha nova.
   useEffect(() => {

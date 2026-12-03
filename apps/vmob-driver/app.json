@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#091C40",
+        "backgroundColor": "#1C2026",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -34,7 +34,7 @@
           "image": "../../packages/tema/assets/vmob-logo-oficial-transparente.png",
           "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#091C40"
+          "backgroundColor": "#1C2026"
         }
       ],
       [
@@ -53,7 +53,7 @@
       "@rnmapbox/maps"
     ],
     "scheme": "vmob-driver",
-    "backgroundColor": "#091C40",
+    "backgroundColor": "#1C2026",
     "experiments": {
       "typedRoutes": true
     }

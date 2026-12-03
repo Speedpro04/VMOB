@@ -4,7 +4,7 @@ import { tokens } from './tokens';
 
 /**
  * Zonas de cor do app (layout do fundador, 23/11/2026):
- *   escura  cabeçalho e rodapé no marinho, e o centro do VMob Driver em grafite;
+ *   escura  cabeçalho (marinho no VMob, grafite no Driver) e o centro do VMob Driver em grafite;
  *   clara   o centro do VMob (passageiro) em off-white.
  * Os componentes leem a paleta da zona onde estão; o laranja do botão é o mesmo nas duas.
  */

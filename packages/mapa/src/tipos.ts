@@ -17,5 +17,10 @@ export type MapaProps = {
   mostrarLocalizacao?: boolean;
   /** Espaço que a folha inferior ocupa, para a câmera não esconder os marcadores atrás dela. */
   margemInferior?: number;
+  /**
+   * Arrastar, dar zoom e girar (padrão: sim). Desligado, o mapa é só uma imagem viva: serve para
+   * mapas pequenos dentro de uma lista, onde o dedo precisa rolar a tela e não o mapa.
+   */
+  interativo?: boolean;
   style?: StyleProp<ViewStyle>;
 };

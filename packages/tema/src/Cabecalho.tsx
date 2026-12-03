@@ -7,7 +7,7 @@ import { Logo } from './Logo';
 import { type ItemMenu, useItensDoMenu } from './menu';
 import { Texto } from './Texto';
 import { tokens } from './tokens';
-import { paletas, ZonaDeCor } from './zona';
+import { paletas, useZonaCentral, ZonaDeCor } from './zona';
 
 /** Largura da logo no cabeçalho em cada modo. */
 const LOGO_POR_MODO: Record<ModoTela, number> = {
@@ -29,8 +29,10 @@ type CabecalhoProps = {
 };
 
 /**
- * Cabeçalho do app (fundador, 23/11/2026): faixa no marinho da marca, logo à esquerda e menu
- * hambúrguer branco à direita. Ocupa a largura toda; logo e menu respeitam o limite de 1140px.
+ * Cabeçalho do app (fundador, 23/11/2026): logo à esquerda e menu hambúrguer branco à direita.
+ * Ocupa a largura toda; logo e menu respeitam o limite de 1140px. A faixa fica no marinho da marca
+ * no VMob (passageiro) e no grafite do ícone no VMob Driver (fundador, 03/12/2026), para os dois
+ * apps se distinguirem; no Driver, uma linha fina separa a faixa do centro, do mesmo grafite.
  */
 export function Cabecalho({ menu }: CabecalhoProps) {
   const modo = useModoTela();
@@ -41,9 +43,10 @@ export function Cabecalho({ menu }: CabecalhoProps) {
   const [aberto, setAberto] = useState(false);
   const [alturaFaixa, setAlturaFaixa] = useState(0);
   const margem = margemLateral[modo];
+  const faixa = useZonaCentral() === 'escura' ? styles.faixaGrafite : styles.faixa;
 
   return (
-    <SafeAreaView edges={['top']} style={styles.faixa} onLayout={(e) => setAlturaFaixa(e.nativeEvent.layout.height)}>
+    <SafeAreaView edges={['top']} style={faixa} onLayout={(e) => setAlturaFaixa(e.nativeEvent.layout.height)}>
       <View style={[styles.linha, limiteDeLargura, { paddingHorizontal: margem }]}>
         <Logo
           largura={largura}
@@ -107,6 +110,11 @@ export function Cabecalho({ menu }: CabecalhoProps) {
 const styles = StyleSheet.create({
   faixa: {
     backgroundColor: tokens.color.bg,
+  },
+  faixaGrafite: {
+    backgroundColor: tokens.color.canvas,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: tokens.color.border,
   },
   linha: {
     flexDirection: 'row',

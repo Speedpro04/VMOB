@@ -953,6 +953,9 @@ await test('motorista: fica online, vê a corrida da cidade e leva até o fim', 
   const [{ lista }] = await rows(`select public.corridas_disponiveis() as lista`);
   if (lista.length !== 1 || lista[0].id !== id || lista[0].passageiro !== 'Maria') throw new Error(JSON.stringify(lista));
   if (lista[0].parte_cents !== Math.round(lista[0].preco_cents * 0.75)) throw new Error('parte do motorista errada');
+  // Mapa na lista (03/12/2026): coordenadas [lng, lat] de embarque e destino antes do aceite.
+  if (lista[0].origem_coord?.[1] !== ORIGEM[0] || lista[0].origem_coord?.[0] !== ORIGEM[1]) throw new Error(`embarque no mapa: ${JSON.stringify(lista[0].origem_coord)}`);
+  if (lista[0].destino_coord?.[1] !== DESTINO[0] || lista[0].destino_coord?.[0] !== DESTINO[1]) throw new Error(`destino no mapa: ${JSON.stringify(lista[0].destino_coord)}`);
   if (JSON.stringify(lista).includes('Souza') || JSON.stringify(lista).includes('+55')) throw new Error('expôs dado do passageiro');
 
   await db.exec(`select public.aceitar_corrida('${id}')`);

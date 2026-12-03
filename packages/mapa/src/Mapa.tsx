@@ -9,7 +9,7 @@ import type { MapaProps } from './tipos';
 let tokenAplicado: string | null = null;
 
 /** Mapa nativo (Android e iOS) com o SDK da Mapbox. Exige build de desenvolvimento, não roda no Expo Go. */
-export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', mostrarLocalizacao, margemInferior = 0, style }: MapaProps) {
+export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', mostrarLocalizacao, margemInferior = 0, interativo = true, style }: MapaProps) {
   if (!tokenValido(token)) return <SemMapa style={style} />;
   if (tokenAplicado !== token) {
     void Mapbox.setAccessToken(token);
@@ -17,6 +17,8 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
   }
 
   const caixa = origem && destino ? caixaDe(origem, destino) : undefined;
+  // Mapa pequeno (lista): respiro menor, para a rota ocupar o quadro.
+  const borda = interativo ? tokens.space.s12 : tokens.space.s6;
 
   return (
     <MapView
@@ -24,6 +26,10 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
       styleURL={estilo === 'escuro' ? ESTILO_MAPA_ESCURO : ESTILO_MAPA}
       scaleBarEnabled={false}
       compassEnabled={false}
+      scrollEnabled={interativo}
+      zoomEnabled={interativo}
+      rotateEnabled={interativo}
+      pitchEnabled={interativo}
       logoEnabled
       attributionEnabled
     >
@@ -32,10 +38,10 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
         centerCoordinate={caixa ? undefined : (origem ?? centro)}
         zoomLevel={caixa ? undefined : 15}
         padding={{
-          paddingTop: tokens.space.s12,
-          paddingLeft: tokens.space.s12,
-          paddingRight: tokens.space.s12,
-          paddingBottom: margemInferior + tokens.space.s8,
+          paddingTop: borda,
+          paddingLeft: borda,
+          paddingRight: borda,
+          paddingBottom: margemInferior + (interativo ? tokens.space.s8 : tokens.space.s6),
         }}
         animationMode="easeTo"
         animationDuration={tokens.motion.slow}

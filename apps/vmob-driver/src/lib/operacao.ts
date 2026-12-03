@@ -8,6 +8,9 @@ export type CorridaDisponivel = {
   passageiro: string | null;
   origem: string | null;
   destino: string | null;
+  /** [lng, lat] do embarque e do destino, para o mapa antes do aceite (03/12/2026). */
+  origem_coord?: [number, number] | null;
+  destino_coord?: [number, number] | null;
   km: number | null;
   min: number | null;
   preco_cents: number;

@@ -13,7 +13,7 @@ import type { MapaProps } from './tipos';
  * Mapa no navegador com o Mapbox GL JS. Serve para desenvolver e testar no computador;
  * o app de verdade usa a versão nativa (Mapa.tsx).
  */
-export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', margemInferior = 0, style }: MapaProps) {
+export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', margemInferior = 0, interativo = true, style }: MapaProps) {
   const container = useRef<HTMLDivElement | null>(null);
   const mapa = useRef<mapboxgl.Map | null>(null);
   const marcadorOrigem = useRef<mapboxgl.Marker | null>(null);
@@ -30,6 +30,7 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
       center: centro,
       zoom: 14,
       attributionControl: true,
+      interactive: interativo,
     });
     mapa.current = m;
     // O GL JS 2 só se ajusta quando a janela muda. A folha de baixo muda de altura,
@@ -51,7 +52,7 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
     };
     // O centro inicial só vale na criação; depois a câmera segue origem e destino.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, valido, estilo]);
+  }, [token, valido, estilo, interativo]);
 
   // Rota: linha laranja com contorno branco, para aparecer sobre as ruas do mapa claro.
   useEffect(() => {
@@ -106,7 +107,9 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
     marcadorOrigem.current = posicionar(m, marcadorOrigem.current, origem, criarOrigem);
     marcadorDestino.current = posicionar(m, marcadorDestino.current, destino, criarDestino);
 
-    const padding = { top: 48, left: 48, right: 48, bottom: margemInferior + 32 };
+    // Mapa pequeno (lista): respiro menor, para a rota ocupar o quadro.
+    const borda = interativo ? 48 : 28;
+    const padding = { top: borda, left: borda, right: borda, bottom: margemInferior + (interativo ? 32 : 28) };
     if (origem && destino) {
       const caixa = new mapboxgl.LngLatBounds(origem, origem).extend(destino);
       for (const ponto of rota ?? []) caixa.extend(ponto);
@@ -114,7 +117,7 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
     } else {
       m.easeTo({ center: origem ?? centro, zoom: 15, padding, duration: tokens.motion.slow });
     }
-  }, [origem, destino, rota, centro, margemInferior]);
+  }, [origem, destino, rota, centro, margemInferior, interativo]);
 
   const fundo = usePaleta().fundo;
   if (!valido) return <SemMapa style={style} />;

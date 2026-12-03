@@ -1,9 +1,11 @@
+import { Mapa, tracarRota, type Coordenada } from '@vmob/mapa';
 import { formatarDuracao, formatarHorario, formatarReais, limparEndereco } from '@vmob/supabase';
 import { Aviso, Botao, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
 import { type Href, Redirect } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { MAPBOX_TOKEN } from '../lib/mapbox';
 import { mensagemDaOperacao, type CorridaDisponivel, useCorridaDoMotorista, useCorridasDisponiveis } from '../lib/operacao';
 import { useEnviarPosicao } from '../lib/posicao';
 import { useJornada } from '../lib/servidor';
@@ -98,6 +100,7 @@ export function Operacao() {
           ) : (
             lista.map((c) => (
               <View key={c.id} style={[styles.cartao, { backgroundColor: p.surface }]}>
+                <MapaDaCorrida corrida={c} />
                 <View style={styles.linha}>
                   <Texto variante="display" tabular>
                     {formatarReais(c.parte_cents)}
@@ -147,6 +150,35 @@ export function Operacao() {
   );
 }
 
+/**
+ * Mapa do embarque ao destino em cada corrida oferecida (fundador, 03/12/2026: o motorista precisa
+ * ver no mapa onde vai antes de aceitar). A rota é traçada uma vez por corrida; a lista atualiza a
+ * cada 5 segundos sem refazer o mapa. O mapa não arrasta, para o dedo rolar a lista.
+ */
+function MapaDaCorrida({ corrida }: { corrida: CorridaDisponivel }) {
+  const de = corrida.origem_coord ?? null;
+  const ate = corrida.destino_coord ?? null;
+  const [linha, setLinha] = useState<Coordenada[] | null>(null);
+
+  useEffect(() => {
+    if (!de || !ate || !MAPBOX_TOKEN) return;
+    const controle = new AbortController();
+    tracarRota(de, ate, MAPBOX_TOKEN, controle.signal)
+      .then((r) => setLinha(r.linha))
+      .catch(() => setLinha(null));
+    return () => controle.abort();
+    // A corrida não muda de lugar: a rota vale enquanto o cartão existir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [corrida.id]);
+
+  if (!de || !ate) return null;
+  return (
+    <View style={styles.mapa} accessibilityLabel="Mapa do embarque ao destino">
+      <Mapa token={MAPBOX_TOKEN} estilo="escuro" centro={de} origem={de} destino={ate} rota={linha} interativo={false} />
+    </View>
+  );
+}
+
 function Trecho({ rotulo, texto }: { rotulo: string; texto: string | null }) {
   return (
     <View style={{ gap: tokens.space.s1 }}>
@@ -173,6 +205,11 @@ const styles = StyleSheet.create({
     borderRadius: tokens.radius.bloco,
     padding: tokens.space.s4,
     gap: tokens.space.s2,
+  },
+  mapa: {
+    height: 180,
+    borderRadius: tokens.radius.item,
+    overflow: 'hidden',
   },
   linha: {
     flexDirection: 'row',

@@ -2079,5 +2079,71 @@ await test('piloto: só admin inclui contas; suporte lê; passageiro não vê', 
   if (n !== 1) throw new Error(`auditoria: ${n}`);
 });
 
+// ---------------------------------------------------------------------------
+// Abono de jornada (03/12/2026)
+// ---------------------------------------------------------------------------
+
+await test('abono: período abonado não conta para as 12 horas e libera o motorista', async () => {
+  await seed();
+  // Preso "Em corrida" por 20 horas, como o motorista do piloto em 02/12/2026.
+  await jornada([
+    ['on_ride', "now() - interval '21 hours'"],
+    ['offline', "now() - interval '1 hour'"],
+  ]);
+  let j = await situacao('now()');
+  if (j.bloqueio === 'nenhum') throw new Error('sem abono deveria estar bloqueado');
+  await equipe('ops');
+  await asUser(O);
+  await rows(`select public.abonar_jornada($1, now() - interval '21 hours', now() - interval '1 hour', 'preso em corrida por defeito')`, [D]);
+  await asAdmin();
+  j = await situacao('now()');
+  if (j.segundos_24h !== 0 || j.bloqueio !== 'nenhum') throw new Error(JSON.stringify(j));
+  await db.exec(`insert into public.shift_events (partner_id, status) values ('${D}', 'online')`);
+});
+
+await test('abono: desconta só a parte abonada e acerta o horário de liberação', async () => {
+  await seed();
+  await jornada([
+    ['online',  "timestamptz '2026-11-20 06:00-03'"],
+    ['offline', "timestamptz '2026-11-20 20:00-03'"],
+  ]);
+  // 2 horas abonadas no meio do turno: sobram 12 horas.
+  await db.exec(`insert into public.shift_credits (partner_id, starts_at, ends_at, reason)
+                 values ('${D}', '2026-11-20 10:00-03', '2026-11-20 12:00-03', 'teste')`);
+  const [{ s }] = await rows(`select private.segundos_trabalhados($1, '2026-11-20 00:00-03', '2026-11-21 00:00-03') s`, [D]);
+  if (s !== 12 * 3600) throw new Error(`somou ${s}s`);
+  const j = await situacao("timestamptz '2026-11-21 05:00-03'");
+  if (j.bloqueio === 'nenhum') throw new Error('deveria seguir bloqueado com 12 horas');
+  // Limite diário solta às 06:00:01; o descanso de 11 h depois das 20:00 segura até 07:00.
+  if (j.bloqueio !== 'descanso' || !(await mesmoInstante(j.liberado_em, "timestamptz '2026-11-21 07:00-03'"))) {
+    throw new Error(`horário de liberação errado: ${j.liberado_em}`);
+  }
+});
+
+await test('abono: só operações registra, nada no futuro, somente inclusão e auditado', async () => {
+  await seed();
+  await asUser(S);
+  await expectError(`select public.abonar_jornada('${D}', now() - interval '2 hours', now() - interval '1 hour', 'suporte tentando')`, /operações/);
+  await asUser(D);
+  await expectError(`select public.abonar_jornada('${D}', now() - interval '2 hours', now() - interval '1 hour', 'eu mesmo')`, /operações/);
+  await expectError(`insert into public.shift_credits (partner_id, starts_at, ends_at, reason) values ('${D}', now() - interval '2 hours', now(), 'direto')`, /permission denied|row-level security/);
+  await asAdmin();
+  await equipe('ops');
+  await asUser(O);
+  await expectError(`select public.abonar_jornada('${D}', now(), now() + interval '1 hour', 'adiantado')`, /já passou/);
+  await expectError(`select public.abonar_jornada('${P}', now() - interval '2 hours', now() - interval '1 hour', 'passageiro')`, /motorista/);
+  await rows(`select public.abonar_jornada($1, now() - interval '2 hours', now() - interval '1 hour', 'defeito do sistema')`, [D]);
+  await asUser(D);
+  const meus = await rows(`select created_by from public.shift_credits`);
+  if (meus.length !== 1 || meus[0].created_by !== O) throw new Error(JSON.stringify(meus));
+  await asUser(P);
+  if ((await rows(`select * from public.shift_credits`)).length !== 0) throw new Error('passageiro viu abono');
+  await asAdmin();
+  await expectError(`delete from public.shift_credits`, /somente inclusão/);
+  await expectError(`update public.shift_credits set reason = 'outro'`, /somente inclusão/);
+  const [{ n }] = await rows(`select count(*)::int n from audit.log where table_name = 'shift_credits'`);
+  if (n !== 1) throw new Error(`auditoria: ${n}`);
+});
+
 console.log(`\n${passed} passaram, ${failures.length} falharam.`);
 process.exit(failures.length ? 1 : 0);

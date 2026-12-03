@@ -55,7 +55,8 @@ export function Operacao() {
           tamanho="motorista"
           rotulo={online ? 'Ficar offline' : 'Ficar online'}
           carregando={mudando}
-          disabled={!jornada || !leuAtual}
+          // Com a jornada travada o aviso azul já diz até quando: o botão espera, sem repetir em vermelho.
+          disabled={!jornada || !leuAtual || (!online && jornada.bloqueio !== 'nenhum')}
           onPress={alternar}
         />
       }

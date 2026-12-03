@@ -70,6 +70,8 @@ type EstadoFicha = {
   erro: string | null;
   ficha: Ficha | null;
   usuarioId: string | null;
+  /** E-mail da conta conectada, para o motorista ver com qual conta entrou. */
+  email: string | null;
   recarregar: () => Promise<void>;
   salvar: (campos: CamposFicha) => Promise<string | null>;
   enviar: () => Promise<string | null>;
@@ -83,6 +85,7 @@ const Contexto = createContext<EstadoFicha | null>(null);
 export function FichaProvider({ children }: { children: ReactNode }) {
   const sessao = useSessao(supabase);
   const usuarioId = sessao?.user.id ?? null;
+  const email = sessao?.user.email ?? null;
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -152,8 +155,8 @@ export function FichaProvider({ children }: { children: ReactNode }) {
   );
 
   const valor = useMemo(
-    () => ({ carregando, erro, ficha, usuarioId, recarregar, salvar, enviar, enviarArquivo }),
-    [carregando, erro, ficha, usuarioId, recarregar, salvar, enviar, enviarArquivo],
+    () => ({ carregando, erro, ficha, usuarioId, email, recarregar, salvar, enviar, enviarArquivo }),
+    [carregando, erro, ficha, usuarioId, email, recarregar, salvar, enviar, enviarArquivo],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

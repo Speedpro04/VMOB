@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Requisitos } from '../../components/Requisitos';
 import { type Secao, secaoCompleta, useFicha } from '../../lib/ficha';
+import { supabase } from '../../lib/supabase';
 
 const SECOES: { secao: Secao; titulo: string; detalhe: string; rota: Href }[] = [
   { secao: 'dados', titulo: 'Seus dados', detalhe: 'Nome, CPF, celular e cidade', rota: '/cadastro/dados' },
@@ -15,8 +16,9 @@ const SECOES: { secao: Secao; titulo: string; detalhe: string; rota: Href }[] = 
 
 /** Resumo do cadastro: quatro partes, cada uma numa tela. Dá para parar e continuar depois. */
 export default function Cadastro() {
-  const { ficha, enviar } = useFicha();
+  const { ficha, email, enviar } = useFicha();
   const [enviando, setEnviando] = useState(false);
+  const [saindo, setSaindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const tudoPronto = SECOES.every((s) => secaoCompleta(ficha, s.secao));
   const proxima = SECOES.find((s) => !secaoCompleta(ficha, s.secao));
@@ -29,6 +31,14 @@ export default function Cadastro() {
     setEnviando(false);
     if (falha) setErro(falha);
     else router.replace('/inicio');
+  }
+
+  /** Sai desta conta e abre a tela de entrar, para quem entrou com a conta errada (ex.: a de passageiro). */
+  async function trocarDeConta() {
+    setSaindo(true);
+    await supabase.auth.signOut();
+    setSaindo(false);
+    router.replace('/entrar');
   }
 
   return (
@@ -53,6 +63,19 @@ export default function Cadastro() {
           São quatro partes, uma de cada vez. Você pode parar e continuar depois: o que já foi salvo fica guardado.
         </Texto>
       </View>
+
+      {email ? (
+        <View style={styles.conta}>
+          <Texto variante="bodyM">
+            Você entrou como <Texto variante="titleS">{email}</Texto>
+          </Texto>
+          <Texto variante="bodyS" cor="textMuted">
+            Já é motorista da VMob ou entrou com a conta de passageiro? Troque de conta e entre com a sua conta de
+            motorista.
+          </Texto>
+          <Botao rotulo="Trocar de conta" tamanho="motorista" carregando={saindo} onPress={trocarDeConta} />
+        </View>
+      ) : null}
 
       <Requisitos />
 
@@ -96,6 +119,12 @@ export default function Cadastro() {
 }
 
 const styles = StyleSheet.create({
+  conta: {
+    backgroundColor: tokens.color.surface,
+    borderRadius: tokens.radius.bloco,
+    padding: tokens.space.s4,
+    gap: tokens.space.s2,
+  },
   lista: {
     backgroundColor: tokens.color.surface,
     borderRadius: tokens.radius.bloco,

@@ -38,7 +38,13 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
     observador.observe(container.current);
     return () => {
       observador.disconnect();
-      m.remove();
+      // Sair da tela com o mapa ainda carregando (ex.: o início pula para a corrida em andamento)
+      // não pode derrubar o app: um erro aqui apagava tudo e deixava só o fundo azul.
+      try {
+        m.remove();
+      } catch (e) {
+        console.warn('Mapa: falha ao fechar o mapa', e);
+      }
       mapa.current = null;
       marcadorOrigem.current = null;
       marcadorDestino.current = null;

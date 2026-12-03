@@ -1,4 +1,4 @@
-import { paletas, TemaDoApp } from '@vmob/tema';
+import { paletas, TemaDoApp, useVersaoNova } from '@vmob/tema';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
  * laranja. A fonte é Arial, ligada no public/index.html; por isso aqui não se carrega a Inter.
  */
 export default function Layout() {
+  useVersaoNova();
   return (
     <TemaDoApp centro="clara">
       <StatusBar style="dark" />

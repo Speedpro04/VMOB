@@ -636,6 +636,31 @@ await test('jornada: com 12 horas em 24 o motorista não volta online até liber
   await db.exec(`insert into public.shift_events (partner_id, status) values ('${D}', 'offline')`);
 });
 
+await test('jornada: o robô das 12 horas tira o real do ar e deixa o fictício (@vmob.invalid) online', async () => {
+  await seed();
+  await jornada([['online', "now() - interval '13 hours'"]]);
+  await db.query(`update auth.users set email = 'motorista.teste9@vmob.invalid' where id = $1`, [X]);
+  await db.query(`update public.profiles set kind = 'driver', city_id = 4, status = 'active' where id = $1`, [X]);
+  await db.exec('alter table public.shift_events disable trigger shift_events_clock');
+  await db.query(`insert into public.shift_events (partner_id, status, occurred_at) values ($1, 'online', now() - interval '13 hours')`, [X]);
+  await db.exec('alter table public.shift_events enable trigger shift_events_clock');
+  await rows('select private.encerrar_jornadas_excedidas()');
+  const status = async (id) => (await rows('select private.status_do_parceiro($1) s', [id]))[0].s;
+  if ((await status(D)) !== 'offline') throw new Error('motorista real continuou online depois de 12 horas');
+  if ((await status(X)) !== 'online') throw new Error('motorista fictício saiu do ar');
+});
+
+await test('jornada: corrida aceita cancelada pelo passageiro devolve o motorista para Online', async () => {
+  await seed();
+  const id = await newRide('accepted');
+  // Como faz aceitar_corrida: o motorista passa a Em corrida.
+  await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'on_ride')`, [D]);
+  const status = async () => (await rows('select private.status_do_parceiro($1) s', [D]))[0].s;
+  if ((await status()) !== 'on_ride') throw new Error(`antes do cancelamento: ${await status()}`);
+  await db.query(`update public.rides set status = 'cancelled', cancelled_by = 'passenger', cancel_reason = 'passageiro: teste' where id = $1`, [id]);
+  if ((await status()) !== 'online') throw new Error(`motorista ficou ${await status()}`);
+});
+
 await test('jornada: descanso de 11 horas e janela de 24 horas liberam no horário certo', async () => {
   await seed();
   await jornada([
@@ -1311,6 +1336,26 @@ await test('folga: motorista vê só a dele e não grava direto na tabela', asyn
   const [{ n: outro }] = await rows(`select count(*)::int n from public.driver_days_off`);
   if (outro !== 0) throw new Error('viu folga de outro');
   await expectError(`select public.escolher_folga('2026-12-08')`, /motorista aprovado/);
+});
+
+await test('painel: fictício (@vmob.invalid) aparece online e marcado como teste; o real segue sem sinal', async () => {
+  await seed();
+  await jornada([['online', "now() - interval '2 hours'"]]); // D real, online sem posição
+  await db.query(`update auth.users set email = 'motorista.teste9@vmob.invalid' where id = $1`, [X]);
+  await db.query(`update public.profiles set kind = 'driver', city_id = 4, status = 'active' where id = $1`, [X]);
+  await db.query(`insert into public.shift_events (partner_id, status) values ($1, 'online')`, [X]);
+  await db.exec('alter table public.partner_locations disable trigger user');
+  await db.query(`insert into public.partner_locations (partner_id, lat, lng, updated_at) values ($1, -23.02, -45.55, now() - interval '1 hour')`, [X]);
+  await db.exec('alter table public.partner_locations enable trigger user');
+
+  await asUser(S);
+  const [{ f }] = await rows(`select public.painel_frota(4::smallint) f`);
+  const ficticio = f.motoristas.find((m) => m.id === X);
+  const real = f.motoristas.find((m) => m.id === D);
+  if (ficticio?.situacao !== 'online' || ficticio.teste !== true) throw new Error(`fictício: ${JSON.stringify(ficticio)}`);
+  if (real?.situacao !== 'sem_sinal' || real.teste !== false) throw new Error(`real: ${JSON.stringify(real)}`);
+  const [{ m }] = await rows(`select public.painel_mapa(4::smallint) m`);
+  if (!m.motoristas.some((x) => x.id === X && x.teste === true && x.situacao === 'online')) throw new Error(JSON.stringify(m.motoristas));
 });
 
 await test('painel: equipe vê motoristas online, em corrida e sem sinal; motorista não vê', async () => {
@@ -2031,6 +2076,72 @@ await test('piloto: só admin inclui contas; suporte lê; passageiro não vê', 
   if ((await rows(`select * from public.pay_pilot`)).length !== 0) throw new Error('passageiro viu a lista do piloto');
   await asAdmin();
   const [{ n }] = await rows(`select count(*)::int n from audit.log where table_name = 'pay_pilot'`);
+  if (n !== 1) throw new Error(`auditoria: ${n}`);
+});
+
+// ---------------------------------------------------------------------------
+// Abono de jornada (03/12/2026)
+// ---------------------------------------------------------------------------
+
+await test('abono: período abonado não conta para as 12 horas e libera o motorista', async () => {
+  await seed();
+  // Preso "Em corrida" por 20 horas, como o motorista do piloto em 02/12/2026.
+  await jornada([
+    ['on_ride', "now() - interval '21 hours'"],
+    ['offline', "now() - interval '1 hour'"],
+  ]);
+  let j = await situacao('now()');
+  if (j.bloqueio === 'nenhum') throw new Error('sem abono deveria estar bloqueado');
+  await equipe('ops');
+  await asUser(O);
+  await rows(`select public.abonar_jornada($1, now() - interval '21 hours', now() - interval '1 hour', 'preso em corrida por defeito')`, [D]);
+  await asAdmin();
+  j = await situacao('now()');
+  if (j.segundos_24h !== 0 || j.bloqueio !== 'nenhum') throw new Error(JSON.stringify(j));
+  await db.exec(`insert into public.shift_events (partner_id, status) values ('${D}', 'online')`);
+});
+
+await test('abono: desconta só a parte abonada e acerta o horário de liberação', async () => {
+  await seed();
+  await jornada([
+    ['online',  "timestamptz '2026-11-20 06:00-03'"],
+    ['offline', "timestamptz '2026-11-20 20:00-03'"],
+  ]);
+  // 2 horas abonadas no meio do turno: sobram 12 horas.
+  await db.exec(`insert into public.shift_credits (partner_id, starts_at, ends_at, reason)
+                 values ('${D}', '2026-11-20 10:00-03', '2026-11-20 12:00-03', 'teste')`);
+  const [{ s }] = await rows(`select private.segundos_trabalhados($1, '2026-11-20 00:00-03', '2026-11-21 00:00-03') s`, [D]);
+  if (s !== 12 * 3600) throw new Error(`somou ${s}s`);
+  const j = await situacao("timestamptz '2026-11-21 05:00-03'");
+  if (j.bloqueio === 'nenhum') throw new Error('deveria seguir bloqueado com 12 horas');
+  // Limite diário solta às 06:00:01; o descanso de 11 h depois das 20:00 segura até 07:00.
+  if (j.bloqueio !== 'descanso' || !(await mesmoInstante(j.liberado_em, "timestamptz '2026-11-21 07:00-03'"))) {
+    throw new Error(`horário de liberação errado: ${j.liberado_em}`);
+  }
+});
+
+await test('abono: só operações registra, nada no futuro, somente inclusão e auditado', async () => {
+  await seed();
+  await asUser(S);
+  await expectError(`select public.abonar_jornada('${D}', now() - interval '2 hours', now() - interval '1 hour', 'suporte tentando')`, /operações/);
+  await asUser(D);
+  await expectError(`select public.abonar_jornada('${D}', now() - interval '2 hours', now() - interval '1 hour', 'eu mesmo')`, /operações/);
+  await expectError(`insert into public.shift_credits (partner_id, starts_at, ends_at, reason) values ('${D}', now() - interval '2 hours', now(), 'direto')`, /permission denied|row-level security/);
+  await asAdmin();
+  await equipe('ops');
+  await asUser(O);
+  await expectError(`select public.abonar_jornada('${D}', now(), now() + interval '1 hour', 'adiantado')`, /já passou/);
+  await expectError(`select public.abonar_jornada('${P}', now() - interval '2 hours', now() - interval '1 hour', 'passageiro')`, /motorista/);
+  await rows(`select public.abonar_jornada($1, now() - interval '2 hours', now() - interval '1 hour', 'defeito do sistema')`, [D]);
+  await asUser(D);
+  const meus = await rows(`select created_by from public.shift_credits`);
+  if (meus.length !== 1 || meus[0].created_by !== O) throw new Error(JSON.stringify(meus));
+  await asUser(P);
+  if ((await rows(`select * from public.shift_credits`)).length !== 0) throw new Error('passageiro viu abono');
+  await asAdmin();
+  await expectError(`delete from public.shift_credits`, /somente inclusão/);
+  await expectError(`update public.shift_credits set reason = 'outro'`, /somente inclusão/);
+  const [{ n }] = await rows(`select count(*)::int n from audit.log where table_name = 'shift_credits'`);
   if (n !== 1) throw new Error(`auditoria: ${n}`);
 });
 

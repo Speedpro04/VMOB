@@ -90,6 +90,13 @@ export function mensagemDaCotacao(erro: unknown): string {
   if (/bloqueada/.test(texto)) return 'A VMob ainda não opera na cidade desse embarque.';
   if (/fora das cidades/.test(texto)) return 'Esse embarque fica fora das cidades da VMob.';
   if (/em andamento/.test(texto)) return 'Você já tem uma corrida em andamento.';
+  // Pagamento (piloto do VMob Pay, 02/12/2026): antes caíam na mensagem genérica.
+  if (/escolha a forma de pagamento/.test(texto)) {
+    return 'Escolha Pix ou dinheiro antes de confirmar. Se a opção não aparecer, feche e abra o app de novo.';
+  }
+  if (/forma de pagamento não está disponível/.test(texto)) return 'Essa forma de pagamento não está disponível agora. Escolha outra.';
+  if (/pendência/.test(texto)) return 'Você tem uma pendência: pague esta corrida por Pix.';
+  if (/não pode pedir corridas/.test(texto)) return 'Sua conta não pode pedir corridas agora. Fale com o suporte.';
   if (/cadastro/.test(texto)) return 'Complete seu cadastro (nome, celular e data de nascimento) antes de pedir corrida.';
   return mensagemDeErro(erro);
 }

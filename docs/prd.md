@@ -725,6 +725,7 @@ O fundador ainda não definiu como cobrar. O quadro abaixo compara as três form
 - Jornada, bloqueios fiscais e bloqueios preventivos são calculados no servidor, nunca só no aplicativo.
 - Preço fechado: a estimativa é gravada antes da corrida, junto com o nível de tarifa aplicado e o motivo (relógio ou demanda).
 - Corridas intermunicipais usam a parametrização da cidade de partida; o pareamento segue pela cidade de origem.
+- Corridas intermunicipais estão liberadas (fundador, 02/12/2026). Depois de deixar o passageiro em outra cidade, o motorista pega outra corrida lá, se quiser: ele recebe os pedidos a até 10 km da posição dele, desde que o embarque seja numa cidade liberada.
 
 ### 12.6 Modelo de dados (entidades principais)
 
@@ -817,7 +818,7 @@ Carteira e fundo (lançamentos por corrida, saques, saldo e premiações) não e
 | 18 | Decidido: o domínio é vmob.online. Falta confirmar o subdomínio do VMob Pay | 12 | pay.vmob.online |
 | 19 | Limite crítico do gatilho dinâmico por cidade e como calibrar | 3 | Calibrar com os dados do piloto |
 | 20 | Parâmetros de Jacareí, Caçapava, Aparecida e Guaratinguetá e se o gatilho vale para a moto | 3 | Perfil de Taubaté até haver dados |
-| 21 | Corrida intermunicipal: regras municipais e estaduais, retorno vazio, pedágio e embarque na volta | 3 | Validar com o jurídico; adicional intermunicipal |
+| 21 | Corrida intermunicipal: regras municipais e estaduais, retorno vazio e pedágio. Decidido em 02/12/2026: as corridas intermunicipais estão liberadas, e o motorista pega outra corrida na cidade de destino, se quiser (embarque na volta) | 3 | Validar com o jurídico; adicional intermunicipal |
 | 22 | Madrugada (R$ 1,85) e pico por relógio continuam valendo junto do gatilho | 3 | Manter como interpretado |
 | 23 | Novo foco da Corporation sem o Litoral Norte, e se as rotas de aeroporto continuam | 11 | Indústrias e polos de tecnologia do eixo da Dutra |
 | 24 | Contrato entre VMob e VMob Pay: eventos, idempotência, valores em centavos e regra de arredondamento. Em R$ 57,50, a tabela do item 3.6 dá R$ 43,12 ao motorista; o arredondamento comum daria R$ 43,13 | 3 e 12 | Escrever antes do código; o VMob Pay precisa estar pronto antes do piloto |

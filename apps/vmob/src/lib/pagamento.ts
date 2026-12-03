@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { chamarFuncao, type RespostaDaFuncao } from '@vmob/supabase';
 import { useEffect, useState } from 'react';
 
 import { supabase } from './supabase';
@@ -52,20 +52,9 @@ export type Pendencias = {
   itens: { corrida: string; tipo: string; valor_cents: number; em: string }[];
 };
 
-type Resposta<T> = { dado: T; erro: null } | { dado: null; erro: string; codigo: string | null };
-
 /** Chama o pay-app (Edge Function) com a sessão do usuário. Os segredos do Pay nunca passam pelo app. */
-export async function pedirAoPay<T>(corpo: Record<string, unknown>): Promise<Resposta<T>> {
-  const { data, error } = await supabase.functions.invoke('pay-app', { body: corpo });
-  if (!error) return { dado: data as T, erro: null };
-  let codigo: string | null = null;
-  let mensagem = 'Sem conexão com o pagamento agora. Tente de novo.';
-  if (error instanceof FunctionsHttpError) {
-    const j = await error.context.json().catch(() => null) as { erro?: string; mensagem?: string } | null;
-    codigo = j?.erro ?? null;
-    if (j?.mensagem) mensagem = j.mensagem;
-  }
-  return { dado: null, erro: mensagem, codigo };
+export function pedirAoPay<T>(corpo: Record<string, unknown>): Promise<RespostaDaFuncao<T>> {
+  return chamarFuncao<T>(supabase, 'pay-app', corpo, 'Sem conexão com o pagamento agora. Tente de novo.');
 }
 
 /** Segundos que faltam até a hora dada, pelo relógio do aparelho (só para mostrar). */

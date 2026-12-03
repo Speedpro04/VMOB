@@ -180,7 +180,17 @@ function Lista({ f, filtro, setFiltro }: { f: Frota; filtro: FiltroSituacao; set
           <Linha
             key={m.id}
             colunas={[
-              { conteudo: m.nome ?? 'Sem nome', peso: 3 },
+              {
+                conteudo: m.teste ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <Texto variante="bodyS">{m.nome ?? 'Sem nome'}</Texto>
+                    <Etiqueta texto="Teste" />
+                  </View>
+                ) : (
+                  m.nome ?? 'Sem nome'
+                ),
+                peso: 3,
+              },
               { conteudo: m.cidade, peso: 2 },
               { conteudo: <Etiqueta texto={SITUACOES[m.situacao]} tom={tomDaSituacao(m.situacao)} />, peso: 2 },
               { conteudo: haQuanto(m.ultimo_sinal, agora), peso: 2 },

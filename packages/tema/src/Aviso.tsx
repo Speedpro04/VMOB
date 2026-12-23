@@ -12,7 +12,7 @@ type AvisoProps = {
   acao?: { rotulo: string; aoTocar: () => void };
 };
 
-/** Bloco de aviso. Nunca usa o laranja de ação; o tipo vai escrito, não só na cor. */
+/** Bloco de aviso. Nunca usa o verde de ação; o tipo vai escrito, não só na cor. */
 export function Aviso({ tipo, mensagem, acao }: AvisoProps) {
   const cor = tipo === 'erro' ? 'danger' : 'info';
   const p = usePaleta();

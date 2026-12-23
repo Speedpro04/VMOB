@@ -4,9 +4,9 @@ import { tokens } from './tokens';
 
 /**
  * Zonas de cor do app (layout do fundador, 23/11/2026):
- *   escura  cabeçalho (marinho no VMob, grafite no Driver) e o centro do VMob Driver em grafite;
- *   clara   o centro do VMob (passageiro) em off-white.
- * Os componentes leem a paleta da zona onde estão; o laranja do botão é o mesmo nas duas.
+ *   escura  o centro do VMob Driver, em grafite (o cabeçalho dos dois apps é o azul da logo, `bg`);
+ *   clara   o centro do VMob (passageiro) em gelo.
+ * Os componentes leem a paleta da zona onde estão; o verde do botão é o mesmo nas duas.
  */
 export type Zona = 'escura' | 'clara';
 
@@ -23,7 +23,7 @@ export type Paleta = {
   success: string;
   warning: string;
   info: string;
-  /** Laranja de ação como texto, link ou contorno; o botão usa `tokens.color.action`. */
+  /** Verde de ação como texto, link ou contorno; o botão usa `tokens.color.action`. */
   acaoTexto: string;
 };
 

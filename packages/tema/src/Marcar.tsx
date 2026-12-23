@@ -22,8 +22,8 @@ export function Marcar({ rotulo, ajuda, marcado, aoMudar }: MarcarProps) {
       onPress={() => aoMudar(!marcado)}
       style={styles.linha}
     >
-      <View style={[styles.caixa, { borderColor: p.borderStrong }, marcado && styles.caixaMarcada]}>
-        {marcado ? <View style={styles.miolo} /> : null}
+      <View style={[styles.caixa, { borderColor: p.borderStrong }, marcado && { borderColor: p.acaoTexto }]}>
+        {marcado ? <View style={[styles.miolo, { backgroundColor: p.acaoTexto }]} /> : null}
       </View>
       <View style={styles.textos}>
         <Texto variante="bodyM">{rotulo}</Texto>
@@ -53,14 +53,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  caixaMarcada: {
-    borderColor: tokens.color.action,
-  },
   miolo: {
     width: 12,
     height: 12,
     borderRadius: tokens.radius.item,
-    backgroundColor: tokens.color.action,
   },
   textos: {
     flex: 1,

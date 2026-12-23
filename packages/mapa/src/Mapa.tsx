@@ -54,7 +54,7 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
           />
           <LineLayer
             id="rota"
-            style={{ lineColor: tokens.color.action, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }}
+            style={{ lineColor: estilo === 'escuro' ? tokens.color.actionText : tokens.color.claroActionText, lineWidth: 5, lineCap: 'round', lineJoin: 'round' }}
           />
         </ShapeSource>
       ) : null}
@@ -66,7 +66,7 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
       ) : null}
       {destino ? (
         <MarkerView coordinate={destino} allowOverlap>
-          <MarcadorDestino />
+          <MarcadorDestino estilo={estilo} />
         </MarkerView>
       ) : null}
     </MapView>

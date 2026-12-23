@@ -31,38 +31,30 @@ export function Assinatura() {
   );
 }
 
-/** Proporção da logo para fundo claro (720 x 532). */
-const PROPORCAO_LOGO = 720 / 532;
-
 /**
- * Logo da VMob para fundo branco (carro e "V" em marinho, "MOB" em laranja), escolhida pelo
- * fundador em 29/11/2026: axos-design/brand/logos/vmob-logo-fundo-claro.jpg. O arquivo tem uns 26%
- * de branco em cima e 28% embaixo; a margem negativa recolhe esse respiro sem cortar nem redesenhar.
+ * Logo do painel (fundador, 22/12/2026): o ícone verde com volante, o mesmo das lojas de aplicativo
+ * (axos-design/brand/logos/vmob-icone-motorista.svg). Substitui a logo laranja para fundo claro.
  */
-export function LogoClara({ largura = 200 }: { largura?: number }) {
-  const altura = largura / PROPORCAO_LOGO;
-  // A moldura mostra só a faixa com o desenho; o branco que sobra fica fora dela.
+export function LogoPainel({ tamanho = 120 }: { tamanho?: number }) {
   return (
-    <View style={{ width: largura, height: Math.round(altura * 0.55), overflow: 'hidden', alignSelf: 'center' }}>
-      <Image
-        source={require('../../assets/vmob-logo-fundo-claro.jpg')}
-        accessibilityRole="image"
-        accessibilityLabel="VMob, Vale Mobilidade Urbana"
-        resizeMode="contain"
-        style={{ width: largura, height: altura, marginTop: -Math.round(altura * 0.2) }}
-      />
-    </View>
+    <Image
+      source={require('../../assets/vmob-icone-motorista.png')}
+      accessibilityRole="image"
+      accessibilityLabel="VMob"
+      resizeMode="contain"
+      style={{ width: tamanho, height: tamanho, borderRadius: tokens.radius.item, alignSelf: 'center' }}
+    />
   );
 }
 
-/** Barra lateral branca: logo, seções e, no pé, a conta e o Sair. A seção atual tem traço laranja. */
+/** Barra lateral branca: logo, seções e, no pé, a conta e o Sair. A seção atual tem traço verde. */
 function Lateral({ email }: { email: string }) {
   const atual = usePathname();
   return (
     <View style={styles.lateral}>
       {/* Logo 45px abaixo do topo e o menu no mesmo lugar (fundador, 29/11/2026). */}
       <View style={{ marginTop: 45, marginBottom: 30 }}>
-        <LogoClara largura={210} />
+        <LogoPainel />
       </View>
       <Texto variante="labelS" cor="textMuted" style={styles.rotuloLateral}>PAINEL OPERACIONAL</Texto>
       <View accessibilityRole="tablist" style={{ gap: tokens.space.s1 }}>
@@ -103,7 +95,7 @@ type Acesso = 'conferindo' | 'equipe' | 'negado' | { erro: string };
 
 /**
  * Casca de toda tela do painel: exige login e papel de equipe (o banco recusa o resto de
- * qualquer jeito), com a barra lateral laranja à esquerda e o conteúdo no off-white.
+ * qualquer jeito), com a barra lateral branca à esquerda e o conteúdo no gelo.
  */
 export function Painel({ titulo, children }: { titulo: string; children: ReactNode }) {
   const sessao = useSessao(supabase);
@@ -194,7 +186,7 @@ const styles = StyleSheet.create({
     borderLeftColor: 'transparent',
   },
   itemAtivo: {
-    borderLeftColor: tokens.color.action,
+    borderLeftColor: tokens.color.claroActionText,
   },
   pe: {
     marginTop: 'auto',

@@ -31,9 +31,9 @@ Para o painel da VMob, os indicadores do PRD (capítulo 13.2) são o ponto de pa
 - Não use a camada de marketing dentro de telas de produto.
 - Antes de embutir fonte em PDF distribuído, confirme a licença.
 
-**Logo oficial da VMob (definida em 12/11/2026):** `axos-design/brand/logos/vmob-logo-oficial.jpg`. Silhueta de carro hatch em traço branco envolvendo o wordmark: "V" em branco e "MOB" em laranja, ambos em sans-serif bold geométrica, sobre azul-marinho. Abaixo, a linha "Vale Mobilidade Urbana" em branco, entre um traço branco à esquerda e um traço laranja à direita. Use esse arquivo como está; não redesenhe, não recolora e não troque a fonte do logo.
+**Logo oficial da VMob (definida em 22/12/2026):** `vmob-passageiro.svg` e `vmob-motorista.svg` em `axos-design/brand/logos/` (fundador, 22/12/2026): carro e V brancos, MOB e a palavra Passageiro ou Motorista em verde `#04D26E`, sobre o azul `#051642`. Embaixo do nome, "Vale Mobilidade Urbana" em branco. Ícones das lojas: `vmob-icone-passageiro.svg` (azul com pino) e `vmob-icone-motorista.svg` (verde com volante). Use os arquivos como estão; não redesenhe, não recolora e não troque a fonte.
 
-Desde 12/11/2026 os tokens da VMob seguem a logo: marinho `#0A1B44` (fundo da imagem; desde 22/11/2026 o fundo do app é `#091C40`), `brand-white #FFFFFF` (V) e `brand-orange #D9500A` (MOB), amostrados do JPEG. A ação no app usa `action #FF751F`, porque o laranja da logo reprova no AA para texto e botão (veja `vmob-tokens.md`). A paleta antiga (V `#DADADA`, fundo verde-petróleo `#032834`) foi aposentada. Falta uma versão vetorial (SVG) e uma versão sobre fundo claro; peça ao dono da marca antes de produzir peça final que precise delas.
+Os tokens da VMob usam o azul da logo, `#051642`, no cabeçalho dos dois apps; o centro do motorista é grafite `#1C2026`. O verde `#04D26E` é da logo, dos ícones e dos botões, nos apps e no painel (veja `vmob-tokens.md`). O painel operacional usa o ícone verde com volante (`vmob-icone-motorista.svg`). A logo laranja de 12/11/2026 foi aposentada.
 
 O slogan de campanha continua "O Vale em movimento!". "Vale Mobilidade Urbana" é o descritor que faz parte do logo.
 

@@ -199,7 +199,7 @@ function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
       {corrida.status !== 'in_progress' ? (
         cancelando ? (
           <View style={styles.bloco}>
-            <Opcoes rotulo="Por que você quer cancelar?" opcoes={MOTIVOS.map((m) => ({ valor: m, rotulo: m }))} valor={motivo} aoEscolher={setMotivo} />
+            <Opcoes tamanho="motorista" rotulo="Por que você quer cancelar?" opcoes={MOTIVOS.map((m) => ({ valor: m, rotulo: m }))} valor={motivo} aoEscolher={setMotivo} />
             <Texto variante="bodyS" cor="textMuted">
               {avisoTaxa}
             </Texto>

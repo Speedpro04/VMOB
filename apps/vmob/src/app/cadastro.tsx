@@ -140,7 +140,7 @@ export default function Cadastro() {
 
       {cidades.tipo === 'pronto' ? (
         <View style={{ gap: tokens.space.s2 }}>
-          <Opcoes
+          <Opcoes tamanho="motorista"
             rotulo="Cidade onde você mora"
             opcoes={[
               ...cidades.cidades.map((c) => ({ valor: c.id, rotulo: c.name })),

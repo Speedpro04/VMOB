@@ -9,4 +9,4 @@ Regras: seguir `tokens/axos.tokens.json` e `docs/qualidade-checklist.md`.
 
 ## Logo oficial
 
-`brand/logos/vmob-logo-oficial.jpg` é a logo oficial da VMob desde 12/11/2026: carro em traço branco, "V" branco e "MOB" laranja sobre azul-marinho, com o descritor "Vale Mobilidade Urbana". Use o arquivo como está, sem redesenhar ou recolorir.
+`brand/logos/vmob-passageiro.svg` e `brand/logos/vmob-motorista.svg` são as logos oficiais da VMob desde 22/12/2026: carro e "V" brancos, "MOB" e a palavra Passageiro ou Motorista em verde `#04D26E`, sobre o azul `#051642`, com "Vale Mobilidade Urbana" em branco. O verde representa o Vale do Paraíba. Ícones das lojas: `vmob-icone-passageiro.svg` (azul com pino) e `vmob-icone-motorista.svg` (verde com volante). Use os arquivos como estão, sem redesenhar ou recolorir. A logo laranja (`vmob-logo-oficial.jpg`) foi aposentada.

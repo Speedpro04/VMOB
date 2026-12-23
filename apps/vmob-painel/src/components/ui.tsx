@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, type PressableProps, StyleSheet, View } f
 
 /**
  * Visual próprio do painel interno (fundador, 29/11/2026), para não confundir com o VMob Pay:
- * barra lateral branca com detalhes em laranja, centro off-white com blocos brancos, cinza médio nas bordas, raio de
+ * barra lateral branca com detalhes em verde, centro gelo com blocos brancos, cinza médio nas bordas, raio de
  * 3px em tudo (botão incluso) e Arial. Vale só no painel; os apps seguem com Inter e botão em pílula.
  * Cores só dos tokens da marca.
  */
@@ -11,9 +11,9 @@ export const VISUAL = {
   raio: tokens.radius.item, // 3px
   lateral: tokens.color.claroSurface, // barra lateral branca (fundador, 29/11/2026)
   lateralAtiva: tokens.color.claroSurfaceRaised, // seção atual e passagem do mouse
-  destaque: tokens.color.action, // laranja da marca: traço da seção atual e detalhes
+  destaque: tokens.color.claroActionText, // verde da marca: traço da seção atual e detalhes
   marinho: tokens.color.bg,
-  fundo: tokens.color.claroCanvas, // off-white
+  fundo: tokens.color.claroCanvas, // gelo
   bloco: tokens.color.claroSurface, // branco
   borda: tokens.color.claroBorder,
   cinzaMedio: tokens.color.claroBorderStrong,
@@ -21,7 +21,7 @@ export const VISUAL = {
 
 type BotaoProps = Omit<PressableProps, 'children' | 'style'> & { rotulo: string; carregando?: boolean };
 
-/** Botão do painel: laranja, texto branco, raio de 3px. */
+/** Botão do painel: verde, texto azul, raio de 3px. */
 export function Botao({ rotulo, carregando = false, disabled, ...props }: BotaoProps) {
   const inativo = disabled || carregando;
   return (

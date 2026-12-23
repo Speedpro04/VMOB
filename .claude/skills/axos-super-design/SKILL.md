@@ -24,7 +24,7 @@ Se o produto não estiver claro, deduza pelo repositório e pela conversa. Pergu
 
 Estas regras vêm do `axos-design` e do PRD. Cada uma tem um motivo; use o motivo para decidir casos que a regra não cobre.
 
-- **Cada zona tem uma paleta fixa, sem alternador de tema.** Na VMob (23/11/2026): cabeçalho no marinho `bg`, centro off-white no passageiro (`claro-*`) e grafite no motorista (`canvas`). Painéis e o resto da Axos seguem escuros. Veja `references/vmob-tokens.md`.
+- **Cada zona tem uma paleta fixa, sem alternador de tema.** Na VMob (22/12/2026): cabeçalho no azul da logo (`bg`), centro gelo no passageiro (`claro-*`) e grafite no motorista (`canvas`). Painéis e o resto da Axos seguem escuros. Veja `references/vmob-tokens.md`.
 - **Painéis e produtos usam Inter** (decisão do fundador em 23/11/2026; antes Archivo). Pesos 400, 500 e 600. O "negrito sem exagero" da marca significa que 600 é o teto, e peso fino demais perde nitidez em tela escura.
 - **Raio de borda de 5px** na base Axos. Na VMob (23/11/2026): **6px** nos blocos junto das bordas da tela (cards, listas, avisos, folhas) e **3px** nos itens dentro deles (botões, campos, chips), pelos tokens `radius-bloco` e `radius-item`. Só avatar e marcador de mapa, que são redondos por natureza, fogem disso.
 - **Poucas cores.** A hierarquia vem de tamanho, peso e espaço. A cor de ação aparece para indicar ação, não para decorar.
@@ -52,10 +52,10 @@ Em código, referencie tokens por nome (`var(--axos-color-text)`, `tokens.color.
 
 Para o VMob, a referência é um app de mobilidade regional, direto e confiável. O pedido é "tipo Uber e 99" no funcionamento, não na aparência: use os padrões consagrados do setor, mas nunca copie telas, nomes, ícones ou identidade dessas marcas.
 
-- **Uma tarefa por tela e uma ação principal.** Na VMob, desde 23/11/2026, todo botão é laranja com texto branco (decisão do fundador); a hierarquia vem da ordem e da posição, com a ação principal primeiro. Evite mais de dois botões por tela.
+- **Uma tarefa por tela e uma ação principal.** Na VMob, desde 22/12/2026, todo botão é verde da logo com texto azul (decisão do fundador); a hierarquia vem da ordem e da posição, com a ação principal primeiro. Evite mais de dois botões por tela.
 - **O dado que decide vem primeiro.** Preço fechado para o passageiro; ganho e distância para o motorista. Eles ganham o maior peso visual da tela.
 - **O mapa é a tela.** O conteúdo sobe em folhas inferiores e não esconde a informação geográfica de que a pessoa precisa.
-- **Laranja é ação, nunca alerta.** Aviso usa `warning` ou `danger`. Um bloco de alerta laranja disputa atenção com o botão principal e ensina a pessoa a ignorar a cor de ação.
+- **A cor de ação nunca é alerta.** Aviso usa `warning` ou `danger`. Um bloco de alerta na cor do botão disputa atenção com o botão principal e ensina a pessoa a ignorar a cor de ação.
 - **Superfícies em camadas, não sombras.** Separe `bg`, `surface` e `surface-raised` por tom. Sombra quase não aparece em fundo escuro.
 - **Evite a cara genérica de IA:** gradiente roxo, vidro fosco, cards dentro de cards, ícones em círculos coloridos, títulos centralizados por hábito, texto de preenchimento e números inventados.
 
@@ -132,7 +132,7 @@ As ferramentas ArtCraft estão em alpha e precisam estar instaladas. Confira com
 Antes de dizer que terminou, confirme:
 
 - [ ] Só usa tokens; valores de proposta estão sinalizados
-- [ ] Paleta da zona certa (`usePaleta()`), sem emojis, poucas cores, botões laranja com texto branco, ação principal primeiro
+- [ ] Paleta da zona certa (`usePaleta()`), sem emojis, poucas cores, botões verdes com texto azul, ação principal primeiro
 - [ ] `audit-contrast` e `scan-ui` sem erros
 - [ ] Resultado renderizado e conferido em 1x e 2x
 - [ ] Estados de carregando, vazio, erro e sem conexão resolvidos

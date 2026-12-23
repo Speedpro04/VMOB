@@ -16,7 +16,7 @@ const NOMES: Record<Secao, string> = {
 
 /**
  * Parte 4: certidão negativa de antecedentes criminais (Lei 13.640/2018, PRD 13.1).
- * Última etapa: o botão laranja envia o cadastro para a análise da equipe.
+ * Última etapa: o botão verde envia o cadastro para a análise da equipe.
  */
 export default function Antecedentes() {
   const { ficha, salvar, enviar } = useFicha();

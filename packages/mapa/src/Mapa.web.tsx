@@ -54,7 +54,7 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, valido, estilo, interativo]);
 
-  // Rota: linha laranja com contorno branco, para aparecer sobre as ruas do mapa claro.
+  // Rota: linha verde (escura no mapa claro, viva no escuro) com contorno, para aparecer sobre as ruas.
   useEffect(() => {
     const m = mapa.current;
     if (!m) return;
@@ -82,7 +82,7 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
         type: 'line',
         source: 'rota',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': tokens.color.action, 'line-width': 5 },
+        paint: { 'line-color': estilo === 'escuro' ? tokens.color.actionText : tokens.color.claroActionText, 'line-width': 5 },
       });
     };
     // O evento 'load' só dispara uma vez; se a rota chega com os blocos do mapa ainda
@@ -105,7 +105,7 @@ export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', m
     if (!m) return;
 
     marcadorOrigem.current = posicionar(m, marcadorOrigem.current, origem, criarOrigem);
-    marcadorDestino.current = posicionar(m, marcadorDestino.current, destino, criarDestino);
+    marcadorDestino.current = posicionar(m, marcadorDestino.current, destino, () => criarDestino(estilo));
 
     // Mapa pequeno (lista): respiro menor, para a rota ocupar o quadro.
     const borda = interativo ? 48 : 28;
@@ -157,20 +157,20 @@ function criarOrigem(): HTMLElement {
   return el;
 }
 
-function criarDestino(): HTMLElement {
+function criarDestino(estilo: 'claro' | 'escuro'): HTMLElement {
   const el = document.createElement('div');
   el.setAttribute('aria-label', 'Destino');
   Object.assign(el.style, {
     width: '22px',
     height: '22px',
     borderRadius: `${tokens.radius.item}px`,
-    background: tokens.color.action,
+    background: estilo === 'escuro' ? tokens.color.actionText : tokens.color.claroActionText,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
   });
   const miolo = document.createElement('div');
-  Object.assign(miolo.style, { width: '8px', height: '8px', background: tokens.color.onBrand });
+  Object.assign(miolo.style, { width: '8px', height: '8px', background: estilo === 'escuro' ? tokens.color.onBrand : tokens.color.brandWhite });
   el.appendChild(miolo);
   return el;
 }

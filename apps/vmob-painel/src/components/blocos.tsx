@@ -123,7 +123,7 @@ export function Linha({ colunas, cabecalho, aoTocar, selecionada }: {
 
 /**
  * Barras horizontais: rótulo, barra proporcional ao maior valor e o número escrito.
- * Uma cor só (o laranja da marca); o número vai sempre em texto.
+ * Uma cor só (o verde da marca); o número vai sempre em texto.
  */
 export function Barras({ itens, cor }: { itens: { rotulo: string; valor: number; detalhe?: string }[]; cor?: string }) {
   const p = usePaleta();
@@ -134,7 +134,7 @@ export function Barras({ itens, cor }: { itens: { rotulo: string; valor: number;
         <View key={i.rotulo} style={styles.barraLinha}>
           <Texto variante="bodyS" style={{ width: 220 }} numberOfLines={1}>{i.rotulo}</Texto>
           <View style={[styles.barraTrilho, { backgroundColor: p.surfaceRaised }]}>
-            <View style={{ width: `${(i.valor / maior) * 100}%`, height: '100%', backgroundColor: cor ?? tokens.color.action, borderRadius: tokens.radius.item }} />
+            <View style={{ width: `${(i.valor / maior) * 100}%`, height: '100%', backgroundColor: cor ?? tokens.color.claroActionText, borderRadius: tokens.radius.item }} />
           </View>
           <Texto variante="labelS" tabular style={{ width: 90, textAlign: 'right' }}>{i.detalhe ?? i.valor}</Texto>
         </View>
@@ -157,7 +157,7 @@ export function Colunas({ itens, altura = 140, cor }: { itens: { rotulo: string;
         <View key={i.rotulo} style={{ flex: 1, alignItems: 'center', gap: 2 }} accessibilityLabel={`${i.rotulo}: ${i.valor}`}>
           <Texto variante="labelS" cor="textMuted" tabular style={{ minHeight: 20 }}>{i.valor > 0 ? i.valor : ''}</Texto>
           <View style={{ width: '100%', height: altura, justifyContent: 'flex-end', backgroundColor: p.surfaceRaised, borderRadius: tokens.radius.item }}>
-            <View style={{ height: `${(i.valor / maior) * 100}%`, backgroundColor: cor ?? tokens.color.action, borderRadius: tokens.radius.item }} />
+            <View style={{ height: `${(i.valor / maior) * 100}%`, backgroundColor: cor ?? tokens.color.claroActionText, borderRadius: tokens.radius.item }} />
           </View>
           <Texto variante="labelS" cor="textMuted">{pular && n % 2 ? '' : i.rotulo}</Texto>
         </View>

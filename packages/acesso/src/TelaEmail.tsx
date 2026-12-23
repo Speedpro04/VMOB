@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { emailValido, enderecoDeRetorno, mensagemDeErro, normalizarEmail } from '@vmob/supabase';
 import { Aviso, Botao, Campo, Tela, Texto, tokens } from '@vmob/tema';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 /** Tamanho mínimo da senha (decisão do fundador, 23/11/2026). Igual ao configurado no Supabase. */
 export const SENHA_MINIMA = 8;
@@ -184,10 +184,36 @@ export function TelaEmail({ cliente, titulo, tamanho = 'padrao', aoEntrar, aoEnv
   );
 }
 
+/** Link da tela de entrar. Com o mouse em cima ou o dedo tocando, acende em verde com texto azul (fundador, 22/12/2026). */
 function Link({ texto, aoTocar }: { texto: string; aoTocar: () => void }) {
+  const [mouse, setMouse] = useState(false);
   return (
-    <Texto variante="labelM" cor="action" accessibilityRole="button" onPress={aoTocar} style={{ paddingVertical: tokens.space.s3 }}>
-      {texto}
-    </Texto>
+    <Pressable
+      accessibilityRole="button"
+      onPress={aoTocar}
+      onHoverIn={() => setMouse(true)}
+      onHoverOut={() => setMouse(false)}
+      style={{ alignSelf: 'flex-start', minHeight: tokens.size.touchMin, justifyContent: 'center' }}
+    >
+      {({ pressed }) => {
+        const aceso = mouse || pressed;
+        return (
+          <View
+            style={{
+              // O recuo negativo mantém o texto alinhado com os campos; o verde é que passa da margem.
+              marginLeft: -tokens.space.s2,
+              paddingHorizontal: tokens.space.s2,
+              paddingVertical: tokens.space.s1,
+              borderRadius: tokens.radius.item,
+              backgroundColor: aceso ? tokens.color.action : 'transparent',
+            }}
+          >
+            <Texto variante="labelM" cor={aceso ? 'onBrand' : 'action'} style={{ textDecorationLine: 'underline' }}>
+              {texto}
+            </Texto>
+          </View>
+        );
+      }}
+    </Pressable>
   );
 }

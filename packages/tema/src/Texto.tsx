@@ -29,7 +29,7 @@ export type TextoProps = TextProps & {
   peso?: Peso;
 };
 
-/** Cor do texto na paleta da zona. `action` vira o laranja de texto da zona; `onBrand` é o texto sobre o botão laranja. */
+/** Cor do texto na paleta da zona. `action` vira o verde de texto da zona; `onBrand` é o texto sobre o botão verde. */
 export function corDoTexto(cor: Cor, paleta: Paleta): string {
   if (cor === 'onBrand') return tokens.color.onBrand;
   if (cor === 'action') return paleta.acaoTexto;

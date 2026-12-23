@@ -11,7 +11,7 @@ export const CENTRO_TAUBATE: Coordenada = [-45.5559, -23.0264];
 export const CAIXA_VALE: [oeste: number, sul: number, leste: number, norte: number] = [-46.1, -23.45, -45.05, -22.65];
 
 /**
- * Estilo claro padrão da Mapbox, para casar com o centro off-white do VMob (passageiro),
+ * Estilo claro padrão da Mapbox, para casar com o centro gelo do VMob (passageiro),
  * definido pelo fundador em 23/11/2026. O PRD pedia o mapa escuro puxado para o marinho; um
  * estilo próprio no Mapbox Studio, com as cores da marca, ainda não foi criado.
  */

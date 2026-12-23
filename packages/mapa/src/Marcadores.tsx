@@ -7,10 +7,11 @@ export function MarcadorOrigem() {
 }
 
 /** Destino: quadrado na cor de ação, o único elemento forte do mapa junto da rota. */
-export function MarcadorDestino() {
+export function MarcadorDestino({ estilo }: { estilo: 'claro' | 'escuro' }) {
+  const escuro = estilo === 'escuro';
   return (
-    <View accessibilityLabel="Destino" style={styles.destinoFora}>
-      <View style={styles.destinoDentro} />
+    <View accessibilityLabel="Destino" style={[styles.destinoFora, { backgroundColor: escuro ? tokens.color.actionText : tokens.color.claroActionText }]}>
+      <View style={[styles.destinoDentro, { backgroundColor: escuro ? tokens.color.onBrand : tokens.color.brandWhite }]} />
     </View>
   );
 }
@@ -28,13 +29,11 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: tokens.radius.item,
-    backgroundColor: tokens.color.action,
     alignItems: 'center',
     justifyContent: 'center',
   },
   destinoDentro: {
     width: 8,
     height: 8,
-    backgroundColor: tokens.color.onBrand,
   },
 });

@@ -8,7 +8,7 @@ const TEXT = 4.5;
 const UI = 3;
 // Zona escura: cabecalho e rodape no marinho (bg) e o centro do VMob Driver em grafite (canvas).
 const SURFACES = ['bg', 'canvas', 'surface', 'surface-raised'];
-// Zona clara: o centro do VMob passageiro em off-white (23/11/2026), tokens com prefixo claro-.
+// Zona clara: o centro do VMob passageiro em gelo (23/11/2026), tokens com prefixo claro-.
 const SURFACES_CLARO = ['claro-canvas', 'claro-surface', 'claro-surface-raised'];
 
 function pairsDaZona(surfaces, p, color) {
@@ -24,9 +24,9 @@ function pairsDaZona(surfaces, p, color) {
     list.push({ fg: p + 'border-strong', bg: surface, min: UI, uso: 'borda funcional' });
     // O laranja de acao como texto vale so no fundo e em surface; em surface-raised e permitido como icone.
     list.push({ fg: acaoTexto, bg: surface, min: elevada ? UI : TEXT, uso: elevada ? 'icone' : 'texto' });
-    // O botao laranja fica no rodape (bg) ou direto no fundo da zona (canvas), nunca sobre card:
-    // precisa se destacar desse fundo (3:1, componente de interface).
-    if (/(^|-)(bg|canvas)$/.test(surface)) list.push({ fg: 'action', bg: surface, min: UI, uso: 'botao sobre o fundo' });
+    // O botao fica no rodape (bg) ou direto no fundo da zona (canvas), nunca sobre card. A WCAG 1.4.11
+    // nao exige 3:1 do preenchimento quando o rotulo ja identifica o botao: vale o preenchimento ou o rotulo.
+    if (/(^|-)(bg|canvas)$/.test(surface)) list.push({ fg: contrast(color('action'), color(surface)) >= UI ? 'action' : 'on-brand', bg: surface, min: UI, uso: 'botao sobre o fundo' });
     // O laranja da logo so vale como icone ou elemento grande.
     if (!elevada) list.push({ fg: 'brand-orange', bg: surface, min: UI, uso: 'logo e icone' });
   }

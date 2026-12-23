@@ -302,8 +302,8 @@ function Ocorrencias() {
         {tentou && falta.cidade ? <Texto variante="bodyS" cor="danger">{falta.cidade}</Texto> : null}
         <Opcoes<CategoriaOcorrencia> rotulo="Tipo" opcoes={CATEGORIAS_DE_OCORRENCIA} valor={categoria} aoEscolher={setCategoria} />
         {tentou && falta.categoria ? <Texto variante="bodyS" cor="danger">{falta.categoria}</Texto> : null}
-        <Campo rotulo="Local (opcional)" value={local} onChangeText={setLocal} placeholder="Rua, bairro ou ponto de referência" maxLength={200} />
-        <Campo
+        <Campo tamanho="compacto" rotulo="Local (opcional)" value={local} onChangeText={setLocal} placeholder="Rua, bairro ou ponto de referência" maxLength={200} />
+        <Campo tamanho="compacto"
           rotulo="O que aconteceu"
           value={descricao}
           onChangeText={setDescricao}

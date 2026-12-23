@@ -15,7 +15,8 @@ export const CORES_DO_MAPA = {
   livre: tokens.color.claroSuccess,
   em_corrida: tokens.color.claroInfo,
   sem_sinal: tokens.color.claroWarning,
-  pedido: tokens.color.action,
+  // Azul da logo: em verde se confundiria com o motorista livre.
+  pedido: tokens.color.bg,
   rota: tokens.color.bg,
 } as const;
 

@@ -187,7 +187,7 @@ function DetalheDoChamado({ c, aoMudar }: { c: Chamado; aoMudar: () => void }) {
         {notas.map((n) => (
           <Linha key={n.id} colunas={[{ conteudo: formatarHorario(n.created_at), peso: 1 }, { conteudo: n.note, peso: 5 }]} />
         ))}
-        <Campo rotulo="Nova anotação interna" value={nova} onChangeText={setNova} multiline maxLength={2000} />
+        <Campo tamanho="compacto" rotulo="Nova anotação interna" value={nova} onChangeText={setNova} multiline maxLength={2000} />
         <View style={{ maxWidth: 270 }}>
           <Botao rotulo="Anotar" onPress={() => void anotar()} carregando={gravando} disabled={!nova.trim()} />
         </View>
@@ -301,7 +301,7 @@ function NovoChamado({ aoCriar }: { aoCriar: () => void }) {
         {feito ? <Aviso tipo="info" mensagem="Chamado registrado. Ele já está na fila." /> : null}
         <View style={{ flexDirection: 'row', gap: tokens.space.s3, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 260 }}>
-            <Campo
+            <Campo tamanho="compacto"
               rotulo="Nome do passageiro"
               value={busca}
               onChangeText={setBusca}
@@ -335,7 +335,7 @@ function NovoChamado({ aoCriar }: { aoCriar: () => void }) {
         <Opcoes<TipoChamado> rotulo="Tipo" opcoes={TIPOS_DE_CHAMADO} valor={tipo} aoEscolher={setTipo} />
         {tentou && falta.tipo ? <Texto variante="bodyS" cor="danger">{falta.tipo}</Texto> : null}
         <Opcoes<Urgencia> rotulo="Urgência" opcoes={URGENCIAS} valor={urgencia} aoEscolher={setUrgencia} />
-        <Campo
+        <Campo tamanho="compacto"
           rotulo="Relato"
           value={descricao}
           onChangeText={setDescricao}

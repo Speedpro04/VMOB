@@ -334,7 +334,7 @@ function EscolhaDoPagamento({
   }
   return (
     <View style={styles.bloco}>
-      <Opcoes rotulo="Como você vai pagar?" opcoes={opcoes} valor={forma} aoEscolher={aoEscolher} />
+      <Opcoes tamanho="motorista" rotulo="Como você vai pagar?" opcoes={opcoes} valor={forma} aoEscolher={aoEscolher} />
       {formas.pix && !formas.dinheiro ? (
         <Texto variante="bodyS" cor="textMuted">
           Você tem um valor em aberto de uma corrida anterior. Ele entra neste Pix e, depois de pago, o dinheiro volta a

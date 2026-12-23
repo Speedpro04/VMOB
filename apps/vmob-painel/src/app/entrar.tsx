@@ -4,7 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Assinatura, LogoClara } from '../components/Painel';
+import { Assinatura, LogoPainel } from '../components/Painel';
 import { Aviso, Botao, VISUAL } from '../components/ui';
 import { supabase } from '../lib/supabase';
 
@@ -59,13 +59,13 @@ export default function Entrar() {
   return (
     <ScrollView style={styles.tela} contentContainerStyle={styles.centro}>
       <View style={styles.cartao}>
-        <LogoClara largura={260} />
+        <LogoPainel tamanho={140} />
         <View style={{ gap: tokens.space.s1 }}>
           <Texto variante="titleL" accessibilityRole="header">Painel operacional</Texto>
           <Texto variante="bodyS" cor="textMuted">Uso interno da equipe VMob.</Texto>
         </View>
         {erro ? <Aviso tipo="erro" mensagem={erro} /> : null}
-        <Campo
+        <Campo tamanho="compacto"
           rotulo="E-mail"
           value={email}
           onChangeText={setEmail}
@@ -74,7 +74,7 @@ export default function Entrar() {
           keyboardType="email-address"
           erro={tentou ? erros.email : null}
         />
-        <Campo
+        <Campo tamanho="compacto"
           rotulo="Senha"
           value={senha}
           onChangeText={setSenha}

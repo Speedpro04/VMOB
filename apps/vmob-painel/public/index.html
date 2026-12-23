@@ -17,7 +17,9 @@
       body, input, textarea { font-family: Arial, Helvetica, sans-serif; }
     </style>
     <style id="expo-reset">
-      html, body { height: 100%; background-color: #ECEAE4; }
+      html, body { height: 100%; background-color: #E5EBF1; }
+      /* Contorno de foco no verde da marca; sem isto o navegador usa laranja. */
+      :focus-visible { outline: 2px solid #00703C; }
       body { overflow: hidden; }
       #root { display: flex; height: 100%; flex: 1; }
     </style>

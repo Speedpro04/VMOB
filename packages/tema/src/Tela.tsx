@@ -16,7 +16,7 @@ const LARGURA_RODAPE = 270;
 
 type TelaProps = {
   children: ReactNode;
-  /** Área fixa no rodapé, onde fica a ação principal (botão laranja). */
+  /** Área fixa no rodapé, onde fica a ação principal (botão verde). */
   rodape?: ReactNode;
   /** Troca as opções do menu hambúrguer só nesta tela. */
   menu?: ItemMenu[];
@@ -24,8 +24,8 @@ type TelaProps = {
 
 /**
  * Tela-base no layout do fundador (23/11/2026):
- *   cabeçalho com a logo: marinho no VMob, grafite no VMob Driver;
- *   área central com rolagem, na zona do app: off-white no VMob (passageiro), grafite no VMob Driver;
+ *   cabeçalho com a logo: no azul da logo nos dois apps;
+ *   área central com rolagem, na zona do app: gelo no VMob (passageiro), grafite no VMob Driver;
  *   rodapé sem faixa própria, no fundo da área central, com a ação principal (botão em pílula).
  * Margem lateral de 16, 24 ou 32px conforme o modo e conteúdo limitado a 1140px; as faixas
  * azuis ocupam a largura toda.

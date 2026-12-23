@@ -11,7 +11,7 @@
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://motorista.vmob.online/" />
     <meta name="application-name" content="VMob Driver" />
-    <meta name="theme-color" content="#1C2026" />
+    <meta name="theme-color" content="#051642" />
     <meta name="format-detection" content="telephone=no" />
     <meta name="geo.region" content="BR-SP" />
     <meta name="geo.placename" content="Taubaté" />
@@ -83,7 +83,7 @@
       html,
       body {
         height: 100%;
-        background-color: #1C2026;
+        background-color: #051642;
       }
       body {
         overflow: hidden;
@@ -92,6 +92,10 @@
         display: flex;
         height: 100%;
         flex: 1;
+      }
+      /* Contorno de foco no verde da marca; sem isto o navegador usa laranja. */
+      :focus-visible {
+        outline: 2px solid #04D26E;
       }
     </style>
   </head>

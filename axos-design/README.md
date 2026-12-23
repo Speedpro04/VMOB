@@ -25,5 +25,5 @@ Instale as CLIs (ver `docs/ferramentas.md`) e ajuste `.mcp.json`.
 
 ## Pendencias
 - Confirmar o hex do dourado em `tokens/axos.tokens.json`
-- Aprovar superficies, bordas e estados derivados do marinho da VMob (o build lista os pendentes)
-- Logo da VMob em vetor (SVG); hoje so existe `brand/logos/vmob-logo-oficial.jpg`
+- Aprovar superficies, bordas e estados da VMob (o build lista os pendentes)
+- Logo completa da VMob para fundo claro; os vetores para fundo escuro ja estao em `brand/logos/`

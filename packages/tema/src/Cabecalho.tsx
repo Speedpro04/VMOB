@@ -11,17 +11,13 @@ import { paletas, useZonaCentral, ZonaDeCor } from './zona';
 
 /** Largura da logo no cabeçalho em cada modo. */
 const LOGO_POR_MODO: Record<ModoTela, number> = {
-  celular: 132,
-  tablet: 156,
-  computador: 156,
+  celular: 116,
+  tablet: 136,
+  computador: 136,
 };
 
-/**
- * A logo oficial tem uns 16% de respiro vazio em cima e embaixo no próprio arquivo, e uns 8% à
- * esquerda. No cabeçalho esse respiro é recolhido com margem negativa, sem cortar nem redesenhar a logo.
- */
-const RESPIRO_VERTICAL = 0.16;
-const RESPIRO_ESQUERDO = 0.08;
+/** Largura do ícone do menu hambúrguer. */
+const LARGURA_MENU = 40;
 
 type CabecalhoProps = {
   /** Troca as opções do menu só nesta tela. Sem isso, vale a lista do app (`MenuDoApp`). */
@@ -30,31 +26,24 @@ type CabecalhoProps = {
 
 /**
  * Cabeçalho do app (fundador, 23/11/2026): logo à esquerda e menu hambúrguer branco à direita.
- * Ocupa a largura toda; logo e menu respeitam o limite de 1140px. A faixa fica no marinho da marca
- * no VMob (passageiro) e no grafite do ícone no VMob Driver (fundador, 03/12/2026), para os dois
- * apps se distinguirem; no Driver, uma linha fina separa a faixa do centro, do mesmo grafite.
+ * Ocupa a largura toda; logo e menu respeitam o limite de 1140px. A faixa fica no azul da
+ * logo nos dois apps (fundador, 22/12/2026); no Driver, uma linha fina separa a faixa do centro em
+ * grafite.
  */
 export function Cabecalho({ menu }: CabecalhoProps) {
   const modo = useModoTela();
   const largura = LOGO_POR_MODO[modo];
-  const altura = largura / (1286 / 816);
   const doApp = useItensDoMenu();
   const itens = menu ?? doApp;
   const [aberto, setAberto] = useState(false);
   const [alturaFaixa, setAlturaFaixa] = useState(0);
   const margem = margemLateral[modo];
-  const faixa = useZonaCentral() === 'escura' ? styles.faixaGrafite : styles.faixa;
+  const faixa = useZonaCentral() === 'escura' ? styles.faixaComLinha : styles.faixa;
 
   return (
     <SafeAreaView edges={['top']} style={faixa} onLayout={(e) => setAlturaFaixa(e.nativeEvent.layout.height)}>
       <View style={[styles.linha, limiteDeLargura, { paddingHorizontal: margem }]}>
-        <Logo
-          largura={largura}
-          style={{
-            marginVertical: -Math.round(altura * RESPIRO_VERTICAL),
-            marginLeft: -Math.round(largura * RESPIRO_ESQUERDO),
-          }}
-        />
+        <Logo largura={largura} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={aberto ? 'Fechar menu' : 'Abrir menu'}
@@ -111,8 +100,8 @@ const styles = StyleSheet.create({
   faixa: {
     backgroundColor: tokens.color.bg,
   },
-  faixaGrafite: {
-    backgroundColor: tokens.color.canvas,
+  faixaComLinha: {
+    backgroundColor: tokens.color.bg,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: tokens.color.border,
   },
@@ -127,16 +116,18 @@ const styles = StyleSheet.create({
     height: tokens.size.touchMin,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    marginRight: -tokens.space.s2,
+    gap: 7,
+    // Os traços terminam na margem da tela, como o conteúdo.
+    marginRight: -(tokens.size.touchMin - LARGURA_MENU) / 2,
     borderRadius: tokens.radius.item,
   },
   pressionado: {
     backgroundColor: paletas.escura.surface,
   },
   traco: {
-    width: tokens.size.icon,
-    height: 2,
+    // 40px de largura (fundador, 22/12/2026); traço de 3px para acompanhar o tamanho.
+    width: LARGURA_MENU,
+    height: 3,
     borderRadius: tokens.radius.pilula,
     backgroundColor: tokens.color.brandWhite,
   },

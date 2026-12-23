@@ -11,7 +11,11 @@ export type CampoProps = TextInputProps & {
   /** Mensagem de erro. Sempre em texto, nunca só pela cor. */
   erro?: string | null;
   ajuda?: string;
-  tamanho?: 'padrao' | 'motorista';
+  /**
+   * Nos dois apps o campo tem 56px e letra maior, no modelo do motorista (fundador, 22/12/2026).
+   * `compacto` (44px) é só do painel operacional.
+   */
+  tamanho?: 'padrao' | 'motorista' | 'compacto';
   ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
@@ -43,11 +47,11 @@ export function Campo({ rotulo, erro, ajuda, tamanho = 'padrao', style, onFocus,
           onBlur?.(e);
         }}
         style={[
-          estiloTexto(tamanho === 'motorista' ? 'titleS' : 'bodyM', 'text', false, undefined, p),
+          estiloTexto(tamanho === 'compacto' ? 'bodyM' : 'titleS', 'text', false, undefined, p),
           styles.campo,
           { backgroundColor: p.surfaceRaised, borderColor: p.border },
-          { minHeight: tamanho === 'motorista' ? tokens.size.touchDriver : tokens.size.touchMin },
-          focado && { borderColor: p.borderStrong },
+          { minHeight: tamanho === 'compacto' ? tokens.size.touchMin : tokens.size.touchDriver },
+          focado && { borderColor: p.acaoTexto },
           erro ? { borderColor: p.danger } : null,
           ehSenha && { paddingRight: tokens.size.touchMin + tokens.space.s2 },
           style,

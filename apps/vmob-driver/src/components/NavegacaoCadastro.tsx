@@ -10,7 +10,7 @@ type NavegacaoCadastroProps = {
 };
 
 /**
- * Rodapé das partes do cadastro: Voltar (secundário) e Prosseguir (ação laranja),
+ * Rodapé das partes do cadastro: Voltar (secundário) e Prosseguir (ação verde),
  * lado a lado, com altura de 56px para quem está no carro.
  */
 export function NavegacaoCadastro({

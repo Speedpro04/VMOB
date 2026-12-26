@@ -56,10 +56,26 @@ Para trocar a senha: mude `PAINEL_SENHA` e clique em Deploy.
 
 Sem isso, o link de login do e-mail não volta para o app publicado.
 
-## 4. Mapbox (opcional, recomendado)
+## 4. Mapbox
 
-Em account.mapbox.com > Tokens, restrinja o token público às URLs `https://vmob.online`,
-`https://www.vmob.online`, `https://motorista.vmob.online`, `https://painel-operacional.vmob.online` e `http://localhost`.
+O mapa, a busca de endereços, o endereço do GPS e a rota dos três sites usam a mesma chave pública, da conta Mapbox
+do fundador. Sem ela funcionando, ninguém consegue pedir corrida.
+
+**Cartão cadastrado (obrigatório).** Sem cartão, a conta é de teste e o Mapbox corta tudo ao chegar no limite. Foi o que
+aconteceu em 26/12/2026: o app mostrava "A busca de endereços está sem acesso" e a API respondia 401 "Invalid Token",
+embora a chave fosse válida. Voltou minutos depois de cadastrar o cartão, com a mesma chave e sem deploy.
+
+- Grátis por mês (preços de 26/12/2026): 500 buscas de endereço, 50 mil mapas e 100 mil rotas. Acima disso cobra
+  (a busca, US$ 3 a cada mil) e não há trava de gasto. Cadastre o aviso por e-mail em console.mapbox.com >
+  Configurações > Usage notifications.
+- "Girar token" (Rotate token) invalida a chave antiga na hora. Só use depois de trocar `EXPO_PUBLIC_MAPBOX_TOKEN` nos
+  três serviços e publicar os três de novo.
+
+**Chave restrita aos nossos sites (recomendado).** A chave aparece no código da página, e qualquer pessoa pode copiá-la e
+gastar na conta. O token público padrão não aceita restrição por URL: crie outro em console.mapbox.com > Tokens, liberado
+só para `https://vmob.online`, `https://www.vmob.online`, `https://motorista.vmob.online`,
+`https://painel-operacional.vmob.online` e `http://localhost`. Coloque a chave nova nos três serviços, publique, confira
+a busca e só então gire o token padrão.
 
 ## Atualizar
 

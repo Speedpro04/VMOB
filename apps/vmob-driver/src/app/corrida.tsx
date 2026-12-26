@@ -17,6 +17,9 @@ const MOTIVOS = ['Problema no carro', 'Endereço errado', 'Outro motivo'];
 const ESPERA_GRATIS_S = 5 * 60;
 const NAO_VEIO_S = 10 * 60;
 
+/** Depois de mudar de etapa, o botão do rodapé espera este tempo antes de aceitar outro toque. */
+const PAUSA_MS = 1500;
+
 /**
  * Corrida aceita pelo motorista: ir ao embarque, iniciar e concluir.
  * Com o carro em movimento, a tela mostra só o essencial (PRD, segurança de quem dirige).
@@ -49,6 +52,15 @@ export default function CorridaDoMotorista() {
   const [motivo, setMotivo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
+  // "Cheguei ao embarque", "Iniciar corrida" e "Concluir corrida" aparecem no mesmo lugar. Sem a pausa, um
+  // toque repetido pularia uma etapa, e concluir fecha o dinheiro sem volta (26/12/2026).
+  const etapa = corrida ? `${corrida.status}${corrida.chegou_em ? ', no local' : ''}` : '';
+  const [etapaLiberada, setEtapaLiberada] = useState('');
+  useEffect(() => {
+    const espera = setTimeout(() => setEtapaLiberada(etapa), PAUSA_MS);
+    return () => clearTimeout(espera);
+  }, [etapa]);
+
   if (carregando) return <TelaCarregando />;
   if (!usuarioId) return <Redirect href="/" />;
   if (carregou && !corrida) return <Redirect href="/inicio" />;
@@ -73,13 +85,14 @@ export default function CorridaDoMotorista() {
     setEnviando(true);
     setErro(null);
     const { error } = await supabase.rpc(funcao, { p_corrida: corrida!.id });
-    setEnviando(false);
-    if (error) {
-      setErro(mensagemDaOperacao(error));
+    if (!error && (funcao === 'concluir_corrida' || funcao === 'passageiro_nao_veio')) {
+      router.replace('/inicio');
       return;
     }
-    if (funcao === 'cheguei_ao_embarque' || funcao === 'iniciar_corrida') void ler();
-    else router.replace('/inicio');
+    if (error) setErro(mensagemDaOperacao(error));
+    // O botão só volta quando a etapa nova já está na tela.
+    else await ler();
+    setEnviando(false);
   }
 
   const principal = !indoBuscar
@@ -110,7 +123,13 @@ export default function CorridaDoMotorista() {
             <Botao tamanho="motorista" rotulo="Voltar" disabled={enviando} onPress={() => setCancelando(false)} />
           </>
         ) : (
-          <Botao tamanho="motorista" rotulo={principal.rotulo} carregando={enviando} onPress={() => void chamar(principal.funcao)} />
+          <Botao
+            tamanho="motorista"
+            rotulo={principal.rotulo}
+            carregando={enviando}
+            disabled={etapa !== etapaLiberada}
+            onPress={() => void chamar(principal.funcao)}
+          />
         )
       }
     >

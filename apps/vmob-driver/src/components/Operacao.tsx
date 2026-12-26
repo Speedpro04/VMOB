@@ -90,7 +90,9 @@ export function Operacao() {
           <Texto variante="bodyS" cor="textMuted">
             {posicao === 'enviando'
               ? 'Embarques até 10 km de onde você está, em qualquer cidade da VMob.'
-              : 'Sem sua localização, aparecem só as corridas da sua cidade de cadastro. Libere a localização para ver as corridas por perto.'}
+              : posicao === 'desligada'
+                ? 'Buscando sua localização. Por enquanto, aparecem as corridas da sua cidade de cadastro.'
+                : 'Sem sua localização, aparecem só as corridas da sua cidade de cadastro. Libere a localização para ver as corridas por perto.'}
           </Texto>
           {erroLista ? <Aviso tipo="info" mensagem="Sem conexão agora. A lista atualiza quando voltar." /> : null}
           {lista.length === 0 ? (

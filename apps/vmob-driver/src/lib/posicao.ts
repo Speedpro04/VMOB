@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { supabase } from './supabase';
 
@@ -47,9 +48,14 @@ export function useEnviarPosicao(trabalhando: boolean): { estado: EstadoPosicao;
 
     void enviar();
     const relogio = setInterval(() => void enviar(), INTERVALO_MS);
+    // Com o app em segundo plano a posição envelhece: manda uma nova assim que o motorista volta.
+    const volta = AppState.addEventListener('change', (situacao) => {
+      if (situacao === 'active') void enviar();
+    });
     return () => {
       ativo = false;
       clearInterval(relogio);
+      volta.remove();
     };
   }, [trabalhando]);
 

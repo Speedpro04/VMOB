@@ -1,5 +1,6 @@
 import { mensagemDeErro } from '@vmob/supabase';
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { supabase } from './supabase';
 
@@ -82,7 +83,14 @@ function useLeituraPeriodica<T>(funcao: 'corridas_disponiveis' | 'minha_corrida_
     if (!ativo) return;
     void ler();
     const relogio = setInterval(() => void ler(), INTERVALO_MS);
-    return () => clearInterval(relogio);
+    // Voltou do Google Maps ou de outro app: lê na hora, sem esperar o próximo intervalo.
+    const volta = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') void ler();
+    });
+    return () => {
+      clearInterval(relogio);
+      volta.remove();
+    };
   }, [ativo, ler]);
 
   return { dado, erro, carregou, ler };

@@ -8,6 +8,38 @@ import { AppState, Platform } from 'react-native';
 export const PROJETO_VMOB = 'perrnmuiqrgcsomsebzx';
 
 /**
+ * Aparelho com o relógio atrasado acha que o acesso ainda vale quando o servidor já o recusa (401): no
+ * teste de 26/12/2026 o app ficou 70 segundos sem ler nada, e isso se repetiria a cada hora. Aqui a
+ * primeira recusa renova o acesso e repete o pedido, uma vez só.
+ */
+function buscarRenovando(acessoAtual: () => Promise<string | null>, renovar: () => Promise<string | null>): typeof fetch {
+  let renovando: Promise<string | null> | null = null;
+  let ultima = 0;
+  return async (entrada, opcoes) => {
+    const resposta = await fetch(entrada, opcoes);
+    if (resposta.status !== 401) return resposta;
+    const endereco = typeof entrada === 'string' ? entrada : 'href' in entrada ? entrada.href : entrada.url;
+    const cabecalhos = new Headers(opcoes?.headers);
+    const usado = cabecalhos.get('Authorization') ?? '';
+    // Sem login, o pedido leva a chave do app, que não se renova. As telas de entrar cuidam do próprio erro.
+    if (endereco.includes('/auth/v1/') || !usado.startsWith('Bearer ey')) return resposta;
+    // Pedidos recusados juntos esperam a mesma renovação, e há no máximo uma a cada 30 segundos.
+    if (!renovando && Math.abs(Date.now() - ultima) > 30_000) {
+      ultima = Date.now();
+      renovando = renovar()
+        .catch(() => null)
+        .finally(() => {
+          renovando = null;
+        });
+    }
+    const novo = await (renovando ?? acessoAtual());
+    if (!novo || usado === `Bearer ${novo}`) return resposta;
+    cabecalhos.set('Authorization', `Bearer ${novo}`);
+    return fetch(entrada, { ...opcoes, headers: cabecalhos });
+  };
+}
+
+/**
  * Cria o cliente do app. Recebe só a URL e a chave publishable (`sb_publishable_`).
  * A chave secreta (`sb_secret_`) nunca entra no app.
  */
@@ -24,7 +56,13 @@ export function criarCliente(url: string | undefined, chave: string | undefined)
     throw new Error('A chave secreta do Supabase não pode ir para o app. Use a chave publishable.');
   }
 
-  const cliente = createClient(url, chave, {
+  const cliente: SupabaseClient = createClient(url, chave, {
+    global: {
+      fetch: buscarRenovando(
+        async () => (await cliente.auth.getSession()).data.session?.access_token ?? null,
+        async () => (await cliente.auth.refreshSession()).data.session?.access_token ?? null,
+      ),
+    },
     auth: {
       // No web, o supabase-js usa o localStorage do navegador.
       storage: Platform.OS === 'web' ? undefined : AsyncStorage,

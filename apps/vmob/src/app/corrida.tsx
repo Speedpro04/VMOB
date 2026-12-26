@@ -1,27 +1,12 @@
 import { CENTRO_TAUBATE, Mapa } from '@vmob/mapa';
 import { formatarReais, limparEndereco, linksDoCelular, mensagemDeErro, useSessao } from '@vmob/supabase';
-import {
-  Aviso,
-  Botao,
-  Cabecalho,
-  Campo,
-  Estrelas,
-  limiteDeLargura,
-  margemLateral,
-  Marcar,
-  Opcoes,
-  Tela,
-  Texto,
-  tokens,
-  useModoTela,
-  usePaleta,
-} from '@vmob/tema';
+import { Aviso, Botao, Campo, Estrelas, Marcar, Opcoes, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AguardandoPagamento } from '../components/AguardandoPagamento';
+import { MapaComFolha } from '../components/MapaComFolha';
 import { avaliacoesAdiadas, type CorridaDoPassageiro, useAcompanhamento } from '../lib/acompanhamento';
 import { MAPBOX_TOKEN } from '../lib/mapbox';
 import { supabase } from '../lib/supabase';
@@ -30,6 +15,9 @@ const MOTIVOS = ['Demorou demais', 'Mudei de planos', 'Pedi por engano', 'Outro 
 
 /** Prazo do cancelamento grátis depois do aceite (política de cancelamento, 13/11/2026). */
 const CANCELAMENTO_GRATIS_S = 120;
+
+/** Taxa de cancelamento da política. No Pix ela nunca passa do valor da corrida, como no servidor. */
+const TAXA_DE_CANCELAMENTO = 500;
 
 /** Motivo que o banco grava quando ninguém aceita em 15 minutos (`pay_encerrar_vencidos`). */
 const SEM_MOTORISTA = 'sistema: nenhum motorista aceitou';
@@ -57,12 +45,6 @@ export default function TelaCorrida() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const sessao = useSessao(supabase);
   const { corrida, erro, recarregar } = useAcompanhamento(id);
-  const p = usePaleta();
-  const modo = useModoTela();
-  const margem = margemLateral[modo];
-  // No tablet e no computador o mapa fica com a mesma margem da folha, alinhado à busca.
-  // No celular ele vai de ponta a ponta, como nos apps de mobilidade.
-  const mapaAlinhado = modo === 'celular' ? null : { marginHorizontal: margem, marginTop: tokens.space.s4, borderRadius: tokens.radius.bloco, overflow: 'hidden' as const };
 
   if (sessao === null) return <Redirect href="/" />;
   if (!id) return <Redirect href="/inicio" />;
@@ -85,31 +67,11 @@ export default function TelaCorrida() {
   if (corrida.status === 'cancelled') return <Cancelada corrida={corrida} />;
   if (corrida.status === 'awaiting_payment') return <AguardandoPagamento corrida={corrida} aoMudar={recarregar} />;
 
-  return (
-    <View style={[styles.tela, { backgroundColor: p.fundo }]}>
-      <Cabecalho />
-      <View style={[styles.coluna, limiteDeLargura]}>
-        <View style={[styles.areaMapa, mapaAlinhado]}>
-          <Mapa
-            token={MAPBOX_TOKEN}
-            centro={corrida.origem_coord ?? CENTRO_TAUBATE}
-            origem={corrida.origem_coord}
-            destino={corrida.destino_coord}
-          />
-        </View>
-        <SafeAreaView edges={['bottom']} style={[styles.folha, { backgroundColor: p.fundo, paddingHorizontal: margem }]}>
-          <Texto variante="titleM" accessibilityRole="header" accessibilityLiveRegion="polite">
-            {TITULO[corrida.status]}
-          </Texto>
-          {erro ? <Aviso tipo="info" mensagem="Sem conexão agora. A situação da corrida atualiza quando voltar." /> : null}
-          <EmAndamento corrida={corrida} />
-        </SafeAreaView>
-      </View>
-    </View>
-  );
+  return <EmAndamento corrida={corrida} semConexao={!!erro} aoMudar={recarregar} />;
 }
 
-function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
+/** Corrida pedida, aceita ou em viagem: mapa em cima e a situação na folha de baixo. */
+function EmAndamento({ corrida, semConexao, aoMudar }: { corrida: CorridaDoPassageiro; semConexao: boolean; aoMudar: () => void }) {
   const p = usePaleta();
   const [cancelando, setCancelando] = useState(false);
   const [motivo, setMotivo] = useState<string | null>(null);
@@ -120,12 +82,18 @@ function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
     corrida.aceita_em ? (new Date(corrida.agora).getTime() - new Date(corrida.aceita_em).getTime()) / 1000 : 0;
   // Mesma regra do servidor (política de cancelamento): grátis antes do aceite e até 2 minutos
   // depois dele, desde que o motorista ainda não tenha chegado ao embarque.
+  const noPix = corrida.pagamento === 'pix';
+  const preco = corrida.preco_cents ?? 0;
+  const taxa = noPix ? Math.min(TAXA_DE_CANCELAMENTO, preco) : TAXA_DE_CANCELAMENTO;
+  const voltaTudo = noPix ? ' O valor da corrida volta para a sua conta.' : '';
   const avisoTaxa =
     corrida.status === 'requested'
-      ? 'Cancelar agora é grátis.'
+      ? `Cancelar agora é grátis.${voltaTudo}`
       : !corrida.chegou_em && segundosDesdeAceite <= CANCELAMENTO_GRATIS_S
-        ? 'Cancelar é grátis até 2 minutos depois do aceite.'
-        : `Cancelar agora tem taxa de ${formatarReais(500)}, conforme a política de cancelamento.`;
+        ? `Cancelar é grátis até 2 minutos depois do aceite.${voltaTudo}`
+        : `Cancelar agora tem taxa de ${formatarReais(taxa)}, conforme a política de cancelamento.${
+            noPix && preco > taxa ? ` Os outros ${formatarReais(preco - taxa)} voltam para a sua conta.` : ''
+          }${corrida.pagamento === 'cash' ? ' Ela entra na sua próxima corrida.' : ''}`;
 
   async function cancelar() {
     if (!motivo) {
@@ -137,84 +105,108 @@ function EmAndamento({ corrida }: { corrida: CorridaDoPassageiro }) {
     const { error } = await supabase.rpc('cancelar_corrida', { p_corrida: corrida.id, p_motivo: motivo });
     setEnviando(false);
     if (error) setErro(mensagemDeErro(error));
+    // Pix pago: a tela fica aqui e mostra a devolução. Sem Pix não há o que acompanhar.
+    else if (corrida.pagamento === 'pix') aoMudar();
     else router.replace('/inicio');
   }
 
+  const escolhendoMotivo = cancelando && corrida.status !== 'in_progress';
+  const acoes = escolhendoMotivo ? (
+    <>
+      {erro ? <Aviso tipo="erro" mensagem={erro} /> : null}
+      <Botao variante="secundario" rotulo="Cancelar corrida" carregando={enviando} onPress={cancelar} />
+      <Botao variante="secundario" rotulo="Voltar" disabled={enviando} onPress={() => setCancelando(false)} />
+    </>
+  ) : corrida.status !== 'in_progress' ? (
+    <Botao variante="secundario" rotulo="Cancelar corrida" onPress={() => setCancelando(true)} />
+  ) : null;
+
   return (
-    <View style={styles.bloco}>
-      {corrida.status === 'requested' ? (
-        <Texto variante="bodyM" cor="textMuted">
-          Seu pedido foi enviado aos motoristas da VMob perto de você. Esta tela atualiza sozinha.
-        </Texto>
-      ) : null}
+    <MapaComFolha
+      mapa={
+        <Mapa
+          token={MAPBOX_TOKEN}
+          centro={corrida.origem_coord ?? CENTRO_TAUBATE}
+          origem={corrida.origem_coord}
+          destino={corrida.destino_coord}
+        />
+      }
+      acoes={acoes}
+    >
+      <Texto variante="titleM" accessibilityRole="header" accessibilityLiveRegion="polite">
+        {TITULO[corrida.status]}
+      </Texto>
+      {semConexao ? <Aviso tipo="info" mensagem="Sem conexão agora. A situação da corrida atualiza quando voltar." /> : null}
 
-      {corrida.status === 'accepted' && corrida.chegou_em ? (
-        <Texto variante="titleS" cor="success" accessibilityLiveRegion="assertive">
-          Seu motorista chegou ao embarque.
-        </Texto>
-      ) : null}
-
-      {corrida.motorista && corrida.status !== 'requested' ? (
-        <View style={[styles.cartao, { backgroundColor: p.surface }]}>
-          <Texto variante="titleS">{corrida.motorista.nome}</Texto>
-          <Texto variante="bodyM" cor="textMuted">
-            {[corrida.motorista.modelo, corrida.motorista.cor].filter(Boolean).join(' · ')}
+      {/* Ao cancelar, a folha fica só com o motivo e a taxa: em celular pequeno o resto empurrava os motivos para fora. */}
+      {escolhendoMotivo ? (
+        <View style={styles.bloco}>
+          <Opcoes tamanho="motorista" rotulo="Por que você quer cancelar?" opcoes={MOTIVOS.map((m) => ({ valor: m, rotulo: m }))} valor={motivo} aoEscolher={setMotivo} />
+          <Texto variante="bodyS" cor="textMuted">
+            {avisoTaxa}
           </Texto>
-          {corrida.motorista.placa ? (
-            <Texto variante="titleM" tabular accessibilityLabel={`Placa ${corrida.motorista.placa.split('').join(' ')}`}>
-              {corrida.motorista.placa}
+        </View>
+      ) : (
+        <View style={styles.bloco}>
+          {corrida.status === 'requested' ? (
+            <Texto variante="bodyM" cor="textMuted">
+              Seu pedido foi enviado aos motoristas da VMob perto de você. Esta tela atualiza sozinha.
             </Texto>
           ) : null}
-          <Texto variante="bodyS" cor="textMuted">
-            Confira a placa antes de entrar no carro.
-          </Texto>
-          <Contato corrida={corrida} />
-        </View>
-      ) : null}
 
-      <View style={styles.trecho}>
-        <Texto variante="labelS" cor="textMuted">
-          {corrida.status === 'in_progress' ? 'Destino' : 'Embarque'}
-        </Texto>
-        <Texto variante="bodyM" numberOfLines={2}>
-          {limparEndereco(corrida.status === 'in_progress' ? corrida.destino : corrida.origem)}
-        </Texto>
-      </View>
-
-      {corrida.preco_cents ? (
-        <View style={styles.linhaValor}>
-          <Texto variante="bodyM" cor="textMuted">
-            Valor da corrida
-          </Texto>
-          <Texto variante="titleS" tabular>
-            {formatarReais(corrida.preco_cents)}
-          </Texto>
-        </View>
-      ) : null}
-      {corrida.pagamento ? (
-        <Texto variante="bodyS" cor="textMuted">
-          {corrida.pagamento === 'pix'
-            ? 'Pago com Pix pelo app. Não pague nada ao motorista.'
-            : `Pague ${corrida.preco_cents ? formatarReais(corrida.preco_cents) : 'o valor'} em dinheiro ao motorista no fim da corrida.`}
-        </Texto>
-      ) : null}
-
-      {corrida.status !== 'in_progress' ? (
-        cancelando ? (
-          <View style={styles.bloco}>
-            <Opcoes tamanho="motorista" rotulo="Por que você quer cancelar?" opcoes={MOTIVOS.map((m) => ({ valor: m, rotulo: m }))} valor={motivo} aoEscolher={setMotivo} />
-            <Texto variante="bodyS" cor="textMuted">
-              {avisoTaxa}
+          {corrida.status === 'accepted' && corrida.chegou_em ? (
+            <Texto variante="titleS" cor="success" accessibilityLiveRegion="assertive">
+              Seu motorista chegou ao embarque.
             </Texto>
-            {erro ? <Aviso tipo="erro" mensagem={erro} /> : null}
-            <Botao variante="secundario" rotulo="Cancelar corrida" carregando={enviando} onPress={cancelar} />
-            <Botao variante="secundario" rotulo="Voltar" disabled={enviando} onPress={() => setCancelando(false)} />
+          ) : null}
+
+          {corrida.motorista && corrida.status !== 'requested' ? (
+            <View style={[styles.cartao, { backgroundColor: p.surface }]}>
+              <Texto variante="titleS">{corrida.motorista.nome}</Texto>
+              <Texto variante="bodyM" cor="textMuted">
+                {[corrida.motorista.modelo, corrida.motorista.cor].filter(Boolean).join(' · ')}
+              </Texto>
+              {corrida.motorista.placa ? (
+                <Texto variante="titleM" tabular accessibilityLabel={`Placa ${corrida.motorista.placa.split('').join(' ')}`}>
+                  {corrida.motorista.placa}
+                </Texto>
+              ) : null}
+              <Texto variante="bodyS" cor="textMuted">
+                Confira a placa antes de entrar no carro.
+              </Texto>
+              <Contato corrida={corrida} />
+            </View>
+          ) : null}
+
+          <View style={styles.trecho}>
+            <Texto variante="labelS" cor="textMuted">
+              {corrida.status === 'in_progress' ? 'Destino' : 'Embarque'}
+            </Texto>
+            <Texto variante="bodyM" numberOfLines={2}>
+              {limparEndereco(corrida.status === 'in_progress' ? corrida.destino : corrida.origem)}
+            </Texto>
           </View>
-        ) : (
-          <Botao variante="secundario" rotulo="Cancelar corrida" onPress={() => setCancelando(true)} />
-        )
-      ) : null}
-    </View>
+
+          {corrida.preco_cents ? (
+            <View style={styles.linhaValor}>
+              <Texto variante="bodyM" cor="textMuted">
+                Valor da corrida
+              </Texto>
+              <Texto variante="titleS" tabular>
+                {formatarReais(corrida.preco_cents)}
+              </Texto>
+            </View>
+          ) : null}
+          {corrida.pagamento ? (
+            <Texto variante="bodyS" cor="textMuted">
+              {corrida.pagamento === 'pix'
+                ? 'Pago com Pix pelo app. Não pague nada ao motorista.'
+                : `Pague ${corrida.preco_cents ? formatarReais(corrida.preco_cents) : 'o valor'} em dinheiro ao motorista no fim da corrida.`}
+            </Texto>
+          ) : null}
+        </View>
+      )}
+    </MapaComFolha>
   );
 }
 
@@ -276,24 +268,34 @@ function Cancelada({ corrida }: { corrida: CorridaDoPassageiro }) {
           Motivo: {corrida.motivo_cancelamento.replace(/^(passageiro|motorista|sistema): /, '')}
         </Texto>
       ) : null}
-      {corrida.pagamento === 'pix' ? <SituacaoDoPix status={corrida.pagamento_status} /> : null}
+      {corrida.pagamento === 'pix' ? <SituacaoDoPix corrida={corrida} /> : null}
+      {corrida.pagamento === 'cash' && corrida.taxa_cents ? (
+        <Aviso tipo="info" mensagem={`A taxa de ${formatarReais(corrida.taxa_cents)} entra na sua próxima corrida.`} />
+      ) : null}
     </Tela>
   );
 }
 
 /** O que aconteceu com o Pix de uma corrida cancelada, pelo estado que o VMob Pay informou. */
-function SituacaoDoPix({ status }: { status: string | null }) {
+function SituacaoDoPix({ corrida }: { corrida: CorridaDoPassageiro }) {
+  const { pagamento_status: status, preco_cents: preco, taxa_cents: taxa } = corrida;
+  // Fechada com taxa: diz quanto ficou e quanto voltou, quando o servidor informa a taxa.
+  const comTaxa =
+    !taxa || !preco
+      ? 'Cobramos a taxa de cancelamento e devolvemos o restante do Pix.'
+      : preco > taxa
+        ? `Cobramos a taxa de ${formatarReais(taxa)} e devolvemos ${formatarReais(preco - taxa)} do seu Pix.`
+        : `A taxa de ${formatarReais(taxa)} usou todo o valor da corrida. Não há o que devolver.`;
   const texto: Record<string, string> = {
+    held: 'Estamos processando a devolução do seu Pix. Esta tela atualiza sozinha.',
     expired: 'O Pix não foi pago no prazo. Nada foi cobrado.',
     cancelled: 'O Pix foi cancelado. Nada foi cobrado.',
     refunded: 'O valor do Pix foi devolvido para a sua conta.',
-    partially_refunded: 'Cobramos a taxa de cancelamento e devolvemos o restante do Pix.',
-    settled: 'Cobramos a taxa de cancelamento e devolvemos o restante do Pix.',
+    partially_refunded: comTaxa,
+    settled: comTaxa,
   };
   const mensagem = status ? texto[status] : null;
-  if (mensagem) return <Aviso tipo="info" mensagem={mensagem} />;
-  if (status === 'held') return <Aviso tipo="info" mensagem="Estamos processando a devolução do seu Pix." />;
-  return null;
+  return mensagem ? <Aviso tipo="info" mensagem={mensagem} /> : null;
 }
 
 /** Corrida concluída e já avaliada, aberta pelo histórico. Dá para bloquear o motorista (PRD 8.2). */
@@ -496,22 +498,6 @@ function Avaliacao({ corrida }: { corrida: CorridaDoPassageiro }) {
 }
 
 const styles = StyleSheet.create({
-  tela: {
-    flex: 1,
-  },
-  coluna: {
-    flex: 1,
-  },
-  areaMapa: {
-    flex: 1,
-  },
-  folha: {
-    borderTopLeftRadius: tokens.radius.bloco,
-    borderTopRightRadius: tokens.radius.bloco,
-    paddingTop: tokens.space.s4,
-    paddingBottom: tokens.space.s4,
-    gap: tokens.space.s3,
-  },
   bloco: {
     gap: tokens.space.s3,
   },

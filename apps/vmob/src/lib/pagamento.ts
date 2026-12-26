@@ -10,6 +10,8 @@ export type Formas = {
   ativo: boolean;
   pix: boolean;
   dinheiro: boolean;
+  /** Valor em aberto de uma corrida anterior: só o Pix fica liberado, e ele cobra junto. */
+  pendencia?: boolean;
   /** Conta do piloto do pagamento: corridas com preço de teste. */
   piloto: boolean;
   preco_de_teste_cents: number | null;

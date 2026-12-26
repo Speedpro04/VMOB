@@ -1,13 +1,16 @@
 import { tokens, usePaleta } from '@vmob/tema';
 import mapboxgl from 'mapbox-gl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 
-import { ESTILO_MAPA, ESTILO_MAPA_ESCURO } from './config';
+import { type Coordenada, ESTILO_MAPA, ESTILO_MAPA_ESCURO } from './config';
 import type { MapaProps } from './tipos';
 
 /** As mesmas opções do `Mapa`, já com o token conferido. */
 export type MapaGLProps = MapaProps & { token: string };
+
+/** Menor lado, em pixels, em que vale a pena mexer a câmera. Escondido ou quase sem altura, o mapa espera. */
+const MENOR_LADO_PX = 40;
 
 /** Quanto o mapa espera pelo estilo da Mapbox antes de abrir mesmo sem ele. */
 const ESPERA_DO_ESTILO_MS = 6000;
@@ -32,11 +35,16 @@ export const estiloPronto = new Promise<void>((pronto) => {
  * Mapa no navegador com o Mapbox GL JS, que sozinho pesa mais que o resto do app. Por isso este arquivo
  * só é baixado quando um mapa aparece: quem o usa é `Mapa.web.tsx`, que também confere o token.
  */
-export function MapaGL({ token, centro, origem, destino, rota, estilo = 'claro', margemInferior = 0, interativo = true, style }: MapaGLProps) {
+export function MapaGL({ token, rota, estilo = 'claro', margemInferior = 0, interativo = true, style, ...pontos }: MapaGLProps) {
+  const centro = usePontoEstavel(pontos.centro);
+  const origem = usePontoEstavel(pontos.origem);
+  const destino = usePontoEstavel(pontos.destino);
   const container = useRef<HTMLDivElement | null>(null);
   const mapa = useRef<mapboxgl.Map | null>(null);
   const marcadorOrigem = useRef<mapboxgl.Marker | null>(null);
   const marcadorDestino = useRef<mapboxgl.Marker | null>(null);
+  /** O último enquadramento, para refazer quando o mapa muda de tamanho. */
+  const enquadrar = useRef<(() => void) | null>(null);
 
   // Cria o mapa uma vez por token.
   useEffect(() => {
@@ -53,7 +61,10 @@ export function MapaGL({ token, centro, origem, destino, rota, estilo = 'claro',
     mapa.current = m;
     // O GL JS 2 só se ajusta quando a janela muda. A folha de baixo muda de altura,
     // então o mapa acompanha o tamanho do próprio contêiner.
-    const observador = new ResizeObserver(() => m.resize());
+    const observador = new ResizeObserver(() => {
+      m.resize();
+      enquadrar.current?.();
+    });
     observador.observe(container.current);
     return () => {
       observador.disconnect();
@@ -65,6 +76,7 @@ export function MapaGL({ token, centro, origem, destino, rota, estilo = 'claro',
         console.warn('Mapa: falha ao fechar o mapa', e);
       }
       mapa.current = null;
+      enquadrar.current = null;
       marcadorOrigem.current = null;
       marcadorDestino.current = null;
     };
@@ -125,16 +137,8 @@ export function MapaGL({ token, centro, origem, destino, rota, estilo = 'claro',
     marcadorOrigem.current = posicionar(m, marcadorOrigem.current, origem, criarOrigem);
     marcadorDestino.current = posicionar(m, marcadorDestino.current, destino, () => criarDestino(estilo));
 
-    // Mapa pequeno (lista): respiro menor, para a rota ocupar o quadro.
-    const borda = interativo ? 48 : 28;
-    const padding = { top: borda, left: borda, right: borda, bottom: margemInferior + (interativo ? 32 : 28) };
-    if (origem && destino) {
-      const caixa = new mapboxgl.LngLatBounds(origem, origem).extend(destino);
-      for (const ponto of rota ?? []) caixa.extend(ponto);
-      m.fitBounds(caixa, { padding, duration: tokens.motion.slow, maxZoom: 16 });
-    } else {
-      m.easeTo({ center: origem ?? centro, zoom: 15, padding, duration: tokens.motion.slow });
-    }
+    enquadrar.current = () => enquadrarCamera(m, { centro, origem, destino, rota, margemInferior, interativo });
+    enquadrar.current();
   }, [origem, destino, rota, centro, margemInferior, interativo]);
 
   const fundo = usePaleta().fundo;
@@ -144,6 +148,52 @@ export function MapaGL({ token, centro, origem, destino, rota, estilo = 'claro',
       <div ref={container} style={{ position: 'absolute', inset: 0 }} />
     </View>
   );
+}
+
+/**
+ * O mesmo ponto enquanto as coordenadas não mudam. As telas leem o servidor a cada 5 segundos e recebem
+ * um ponto novo com o mesmo valor; sem isto, a câmera voltava ao lugar no meio do gesto de quem arrasta.
+ */
+function usePontoEstavel<P extends Coordenada | null | undefined>(ponto: P): P {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => ponto, [ponto?.[0], ponto?.[1]]);
+}
+
+type Enquadramento = Pick<MapaProps, 'centro' | 'origem' | 'destino' | 'rota'> & { margemInferior: number; interativo: boolean };
+
+/**
+ * Aponta a câmera para o embarque, o destino e a rota.
+ *
+ * As margens encolhem junto com o mapa. Com margem maior que o mapa (a folha de baixo cresce e sobra pouco),
+ * o Mapbox calcula uma posição inválida e lança "Invalid LngLat object: (NaN, NaN)", o que derrubava a tela
+ * inteira ao escolher o destino em celular comum (26/12/2026).
+ */
+function enquadrarCamera(m: mapboxgl.Map, { centro, origem, destino, rota, margemInferior, interativo }: Enquadramento) {
+  // A folha pode ter mudado de altura neste mesmo instante: acerta o tamanho antes de calcular.
+  m.resize();
+  const { clientWidth: largura, clientHeight: altura } = m.getContainer();
+  if (largura < MENOR_LADO_PX || altura < MENOR_LADO_PX) return;
+
+  // Mapa pequeno (lista): respiro menor, para a rota ocupar o quadro.
+  const borda = interativo ? 48 : 28;
+  const embaixo = margemInferior + (interativo ? 32 : 28);
+  // Pelo menos metade do mapa fica para o trajeto.
+  const cabe = Math.min(1, altura / 2 / (borda + embaixo), largura / 2 / (borda * 2));
+  const margem = { top: borda * cabe, left: borda * cabe, right: borda * cabe, bottom: embaixo * cabe };
+
+  if (origem && destino) {
+    const caixa = new mapboxgl.LngLatBounds(origem, origem).extend(destino);
+    for (const ponto of rota ?? []) caixa.extend(ponto);
+    m.fitBounds(caixa, { padding: margem, duration: tokens.motion.slow, maxZoom: 16 });
+  } else {
+    // `offset`, e não `padding`: o mapa guarda o `padding` do easeTo e o somaria ao do fitBounds.
+    m.easeTo({
+      center: origem ?? centro,
+      zoom: 15,
+      offset: [0, (margem.top - margem.bottom) / 2],
+      duration: tokens.motion.slow,
+    });
+  }
 }
 
 function posicionar(

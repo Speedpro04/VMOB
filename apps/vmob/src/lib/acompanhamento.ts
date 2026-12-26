@@ -28,6 +28,8 @@ export type CorridaDoPassageiro = {
   /** Forma escolhida no pedido; vazio quando o pagamento pelo VMob Pay não vale para a conta. */
   pagamento: 'pix' | 'cash' | null;
   pagamento_status: string | null;
+  /** Taxa que o servidor calculou ao encerrar (cancelamento, não comparecimento e espera). */
+  taxa_cents?: number | null;
   motorista: { id: string; nome: string; modelo: string | null; cor: string | null; placa: string | null } | null;
   avaliou: boolean;
   /** Hora do servidor na leitura: prazos são contados por ela, não pelo relógio do celular. */
@@ -37,7 +39,13 @@ export type CorridaDoPassageiro = {
 const FINAIS: StatusCorrida[] = ['completed', 'cancelled'];
 const INTERVALO_MS = 5000;
 
-/** Acompanha a corrida lendo o servidor a cada 5 segundos enquanto ela está em andamento. */
+/** Ainda vai mudar: corrida em andamento, ou cancelada com o Pix guardado, que a devolução tira daí. */
+function aindaMuda(corrida: CorridaDoPassageiro): boolean {
+  if (!FINAIS.includes(corrida.status)) return true;
+  return corrida.status === 'cancelled' && corrida.pagamento === 'pix' && corrida.pagamento_status === 'held';
+}
+
+/** Acompanha a corrida lendo o servidor a cada 5 segundos enquanto ela ainda pode mudar. */
 export function useAcompanhamento(id: string | undefined) {
   const [corrida, setCorrida] = useState<CorridaDoPassageiro | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -57,12 +65,12 @@ export function useAcompanhamento(id: string | undefined) {
     void ler();
   }, [ler, vez]);
 
-  const status = corrida?.status;
+  const acompanhar = !!corrida && aindaMuda(corrida);
   useEffect(() => {
-    if (!status || FINAIS.includes(status)) return;
+    if (!acompanhar) return;
     const relogio = setInterval(() => void ler(), INTERVALO_MS);
     return () => clearInterval(relogio);
-  }, [status, ler]);
+  }, [acompanhar, ler]);
 
   return { corrida, erro, recarregar: () => setVez((n) => n + 1) };
 }

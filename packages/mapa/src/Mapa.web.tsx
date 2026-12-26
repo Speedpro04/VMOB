@@ -1,5 +1,5 @@
 import { recarregarSeMudou, Texto, tokens, usePaleta } from '@vmob/tema';
-import { type ComponentType, useCallback, useEffect, useState } from 'react';
+import { Component, type ComponentType, type ReactNode, useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { tokenValido } from './config';
@@ -44,9 +44,30 @@ function adiantarConexao() {
 }
 
 /**
+ * Se o mapa falhar ao desenhar (aparelho sem WebGL, erro do Mapbox), só o lugar dele muda. Sem isto o erro
+ * subia e trocava a tela inteira por "Algo deu errado", e a pessoa não conseguia pedir a corrida.
+ */
+class ProtecaoDoMapa extends Component<{ aoFalhar: () => void; children: ReactNode }, { falhou: boolean }> {
+  state = { falhou: false };
+
+  static getDerivedStateFromError() {
+    return { falhou: true };
+  }
+
+  componentDidCatch(erro: Error) {
+    console.error('Mapa: erro ao desenhar', erro);
+    this.props.aoFalhar();
+  }
+
+  render() {
+    return this.state.falhou ? null : this.props.children;
+  }
+}
+
+/**
  * Mapa no navegador. O código do Mapbox pesa mais que o resto do app, então ele só é baixado quando a
  * primeira tela com mapa abre; as outras telas aparecem sem esperar por ele (26/12/2026).
- * Se o mapa não vier, o aviso fica só no lugar dele e a tela continua funcionando.
+ * Se o mapa não vier ou falhar, o aviso fica só no lugar dele e a tela continua funcionando.
  * O app das lojas usa a versão nativa (Mapa.tsx).
  */
 export function Mapa(props: MapaProps) {
@@ -70,7 +91,13 @@ export function Mapa(props: MapaProps) {
 
   const fundo = usePaleta().fundo;
   if (!valido) return <SemMapa style={style} />;
-  if (MapaPronto) return <MapaPronto {...props} token={token} />;
+  if (MapaPronto && !falhou) {
+    return (
+      <ProtecaoDoMapa aoFalhar={() => setFalhou(true)}>
+        <MapaPronto {...props} token={token} />
+      </ProtecaoDoMapa>
+    );
+  }
   return (
     <Pressable
       accessibilityRole={falhou ? 'button' : undefined}

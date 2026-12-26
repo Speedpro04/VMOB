@@ -12,8 +12,8 @@ const SECOES: { titulo: string; itens: string[] }[] = [
     titulo: 'Cancelar a corrida',
     itens: [
       'Antes de um motorista aceitar: grátis.',
-      'Até 2 minutos depois do aceite: grátis.',
-      `Depois disso: taxa de ${formatarReais(500)}.`,
+      'Até 2 minutos depois do aceite, se o motorista ainda não chegou: grátis.',
+      `Depois disso, ou com o motorista já no embarque: taxa de ${formatarReais(500)}.`,
       'Se o motorista cancelar, você recebe todo o valor de volta.',
     ],
   },
@@ -36,6 +36,7 @@ const SECOES: { titulo: string; itens: string[] }[] = [
     itens: [
       'O pagamento por Pix é feito antes da corrida.',
       'Quando há devolução no Pix, ela é automática e cai na hora.',
+      'No Pix, a taxa nunca passa do valor da corrida.',
       'Em corrida paga em dinheiro, uma taxa devida entra na sua próxima corrida.',
     ],
   },

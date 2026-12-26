@@ -1,23 +1,11 @@
 import { CENTRO_TAUBATE, enderecoDe, Mapa } from '@vmob/mapa';
 import { formatarReais, useCidades, useSessao } from '@vmob/supabase';
-import {
-  Aviso,
-  Botao,
-  Cabecalho,
-  limiteDeLargura,
-  margemLateral,
-  Opcoes,
-  TelaCarregando,
-  Texto,
-  tokens,
-  useModoTela,
-  usePaleta,
-} from '@vmob/tema';
+import { Aviso, Botao, Opcoes, TelaCarregando, Texto, tokens, usePaleta } from '@vmob/tema';
 import { type Href, Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { MapaComFolha } from '../components/MapaComFolha';
 import { situacaoDoEmbarque } from '../lib/area';
 import { avaliacoesAdiadas } from '../lib/acompanhamento';
 import { mensagemDaCotacao, NOME_DA_FAIXA, useCotacao } from '../lib/cotacao';
@@ -32,11 +20,6 @@ import { supabase } from '../lib/supabase';
 export default function Inicio() {
   const sessao = useSessao(supabase);
   const { perfil } = usePerfil();
-  const modo = useModoTela();
-  const margem = margemLateral[modo];
-  // No tablet e no computador o mapa fica com a mesma margem da folha, alinhado à busca.
-  // No celular ele vai de ponta a ponta, como nos apps de mobilidade.
-  const mapaAlinhado = modo === 'celular' ? null : { marginHorizontal: margem, marginTop: tokens.space.s4, borderRadius: tokens.radius.bloco, overflow: 'hidden' as const };
   const p = usePaleta();
   const { estado: localizacao, tentarDeNovo } = useLocalizacao();
   const { origem, destino, definirOrigem, definirDestino } = useCorrida();
@@ -156,10 +139,8 @@ export default function Inicio() {
   if (corridaAtual && !avaliacoesAdiadas.has(corridaAtual)) return <Redirect href={{ pathname: '/corrida', params: { id: corridaAtual } } as unknown as Href} />;
 
   return (
-    <View style={[styles.tela, { backgroundColor: p.fundo }]}>
-      <Cabecalho />
-      <View style={[styles.coluna, limiteDeLargura]}>
-      <View style={[styles.areaMapa, mapaAlinhado]}>
+    <MapaComFolha
+      mapa={
         <Mapa
           token={MAPBOX_TOKEN}
           centro={origem?.coordenada ?? CENTRO_TAUBATE}
@@ -168,85 +149,80 @@ export default function Inicio() {
           rota={cotacao.tipo === 'pronto' ? cotacao.rota.linha : null}
           mostrarLocalizacao={localizacao.tipo === 'ok'}
         />
-      </View>
-
-      <SafeAreaView edges={['bottom']} style={[styles.folha, { backgroundColor: p.fundo, paddingHorizontal: margem }]}>
-        <AvisoLocalizacao
-          estado={localizacao}
-          temOrigem={!!origem}
-          recusa={recusaLocalizacao}
-          mensagemForaDaArea={
-            localizacao.tipo === 'fora-da-area'
-              ? situacaoDoEmbarque({ coordenada: localizacao.coordenada }, cidades)
-              : null
-          }
-          aoTentarDeNovo={tentarDeNovo}
-        />
-
-        {destino ? (
-          <View style={styles.bloco}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Corrigir o embarque"
-              onPress={corrigirEmbarque}
-            >
-              <Trecho rotulo="Embarque" nome={origem?.nome ?? 'Escolha o embarque'} detalhe={origem?.detalhe} />
-            </Pressable>
-            <AvisoGps visivel={origem?.id === ID_MINHA_LOCALIZACAO} aoCorrigir={corrigirEmbarque} />
-            <Trecho rotulo="Destino" nome={destino.nome} detalhe={destino.detalhe} />
-            <Valor estado={cotacao} aoTentarDeNovo={cotarDeNovo} />
-            {formas?.ativo ? <EscolhaDoPagamento formas={formas} forma={forma} aoEscolher={setForma} /> : null}
+      }
+      acoes={
+        destino ? (
+          <>
             {erroPedido ? <Aviso tipo="erro" mensagem={erroPedido} /> : null}
-            <View style={styles.acoes}>
-              <Botao
-                rotulo={formas?.ativo && forma === 'pix' ? 'Confirmar e pagar com Pix' : 'Confirmar corrida'}
-                carregando={pedindo}
-                disabled={cotacao.tipo !== 'pronto' || (!!destino && formas === undefined) || !formaValida}
-                onPress={confirmarCorrida}
-              />
-              <Botao
-                variante="secundario"
-                rotulo="Trocar destino"
-                disabled={pedindo}
-                onPress={() => {
-                  definirDestino(null);
-                  router.push('/destino');
-                }}
-              />
-            </View>
-          </View>
-        ) : (
-          <View style={styles.bloco}>
-            <Texto variante="titleM" accessibilityRole="header">
-              Para onde?
+            <Botao
+              rotulo={formas?.ativo && forma === 'pix' ? 'Confirmar e pagar com Pix' : 'Confirmar corrida'}
+              carregando={pedindo}
+              disabled={cotacao.tipo !== 'pronto' || (!!destino && formas === undefined) || !formaValida}
+              onPress={confirmarCorrida}
+            />
+            <Botao
+              variante="secundario"
+              rotulo="Trocar destino"
+              disabled={pedindo}
+              onPress={() => {
+                definirDestino(null);
+                router.push('/destino');
+              }}
+            />
+          </>
+        ) : null
+      }
+    >
+      <AvisoLocalizacao
+        estado={localizacao}
+        temOrigem={!!origem}
+        recusa={recusaLocalizacao}
+        mensagemForaDaArea={
+          localizacao.tipo === 'fora-da-area' ? situacaoDoEmbarque({ coordenada: localizacao.coordenada }, cidades) : null
+        }
+        aoTentarDeNovo={tentarDeNovo}
+      />
+
+      {destino ? (
+        <View style={styles.bloco}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Corrigir o embarque" onPress={corrigirEmbarque}>
+            <Trecho rotulo="Embarque" nome={origem?.nome ?? 'Escolha o embarque'} detalhe={origem?.detalhe} />
+          </Pressable>
+          <AvisoGps visivel={origem?.id === ID_MINHA_LOCALIZACAO} aoCorrigir={corrigirEmbarque} />
+          <Trecho rotulo="Destino" nome={destino.nome} detalhe={destino.detalhe} />
+          <Valor estado={cotacao} aoTentarDeNovo={cotarDeNovo} />
+          {formas?.ativo ? <EscolhaDoPagamento formas={formas} forma={forma} aoEscolher={setForma} /> : null}
+        </View>
+      ) : (
+        <View style={styles.bloco}>
+          <Texto variante="titleM" accessibilityRole="header">
+            Para onde?
+          </Texto>
+          <Pressable
+            accessibilityRole="search"
+            accessibilityLabel="Buscar destino"
+            onPress={() => router.push('/destino')}
+            style={({ pressed }) => [
+              styles.campoBusca,
+              { backgroundColor: p.surface, borderColor: p.borderStrong },
+              pressed && { backgroundColor: p.surfaceRaised },
+            ]}
+          >
+            <Texto variante="bodyM" cor="textMuted">
+              Digite o endereço ou o lugar
             </Texto>
-            <Pressable
-              accessibilityRole="search"
-              accessibilityLabel="Buscar destino"
-              onPress={() => router.push('/destino')}
-              style={({ pressed }) => [
-                styles.campoBusca,
-                { backgroundColor: p.surface, borderColor: p.borderStrong },
-                pressed && { backgroundColor: p.surfaceRaised },
-              ]}
-            >
-              <Texto variante="bodyM" cor="textMuted">
-                Digite o endereço ou o lugar
+          </Pressable>
+          {origem ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Corrigir o embarque" onPress={corrigirEmbarque}>
+              <Texto variante="bodyS" cor="textMuted" numberOfLines={1}>
+                Embarque: {origem.id === ID_MINHA_LOCALIZACAO && origem.detalhe ? origem.detalhe : origem.nome}
               </Texto>
             </Pressable>
-            {origem ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Corrigir o embarque" onPress={corrigirEmbarque}>
-                <Texto variante="bodyS" cor="textMuted" numberOfLines={1}>
-                  Embarque: {origem.id === ID_MINHA_LOCALIZACAO && origem.detalhe ? origem.detalhe : origem.nome}
-                </Texto>
-              </Pressable>
-            ) : null}
-            <AvisoGps visivel={origem?.id === ID_MINHA_LOCALIZACAO} aoCorrigir={corrigirEmbarque} />
-          </View>
-        )}
-      </SafeAreaView>
-      </View>
-    </View>
+          ) : null}
+          <AvisoGps visivel={origem?.id === ID_MINHA_LOCALIZACAO} aoCorrigir={corrigirEmbarque} />
+        </View>
+      )}
+    </MapaComFolha>
   );
 }
 
@@ -344,10 +320,19 @@ function EscolhaDoPagamento({
   if (opcoes.length === 0) {
     return <Aviso tipo="info" mensagem="Nenhuma forma de pagamento disponível agora. Tente de novo em alguns minutos." />;
   }
+  // Sem o campo (servidor anterior a 26/12/2026), Pix sem dinheiro só acontecia com pendência.
+  const pendencia = formas.pendencia ?? (formas.pix && !formas.dinheiro);
   return (
     <View style={styles.bloco}>
-      <Opcoes tamanho="motorista" rotulo="Como você vai pagar?" opcoes={opcoes} valor={forma} aoEscolher={aoEscolher} />
-      {formas.pix && !formas.dinheiro ? (
+      <Opcoes
+        tamanho="motorista"
+        dividir={opcoes.length > 1}
+        rotulo="Como você vai pagar?"
+        opcoes={opcoes}
+        valor={forma}
+        aoEscolher={aoEscolher}
+      />
+      {pendencia ? (
         <Texto variante="bodyS" cor="textMuted">
           Você tem um valor em aberto de uma corrida anterior. Ele entra neste Pix e, depois de pago, o dinheiro volta a
           ficar disponível.
@@ -428,23 +413,6 @@ function Trecho({ rotulo, nome, detalhe }: { rotulo: string; nome: string; detal
 }
 
 const styles = StyleSheet.create({
-  tela: {
-    flex: 1,
-  },
-  coluna: {
-    flex: 1,
-  },
-  areaMapa: {
-    flex: 1,
-  },
-  folha: {
-    borderTopLeftRadius: tokens.radius.bloco,
-    borderTopRightRadius: tokens.radius.bloco,
-    paddingHorizontal: tokens.space.s4,
-    paddingTop: tokens.space.s4,
-    paddingBottom: tokens.space.s4,
-    gap: tokens.space.s4,
-  },
   bloco: {
     gap: tokens.space.s3,
   },
@@ -454,9 +422,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: tokens.space.s4,
     borderWidth: 1,
     borderRadius: tokens.radius.item,
-  },
-  acoes: {
-    gap: tokens.space.s3,
   },
   valor: {
     gap: tokens.space.s1,

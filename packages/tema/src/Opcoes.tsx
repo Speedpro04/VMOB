@@ -10,10 +10,19 @@ type OpcoesProps<T extends string | number> = {
   valor: T | null | undefined;
   aoEscolher: (valor: T) => void;
   tamanho?: 'padrao' | 'motorista';
+  /** Divide a linha por igual entre as opções, e o rótulo quebra se precisar. Para 2 ou 3 opções. */
+  dividir?: boolean;
 };
 
 /** Escolha única em botões. O item escolhido ganha borda dupla e texto mais pesado, não só cor. */
-export function Opcoes<T extends string | number>({ rotulo, opcoes, valor, aoEscolher, tamanho = 'padrao' }: OpcoesProps<T>) {
+export function Opcoes<T extends string | number>({
+  rotulo,
+  opcoes,
+  valor,
+  aoEscolher,
+  tamanho = 'padrao',
+  dividir = false,
+}: OpcoesProps<T>) {
   const p = usePaleta();
   return (
     <View style={styles.grupo} accessibilityRole="radiogroup" accessibilityLabel={rotulo}>
@@ -33,10 +42,11 @@ export function Opcoes<T extends string | number>({ rotulo, opcoes, valor, aoEsc
                 styles.opcao,
                 { borderColor: p.border, backgroundColor: p.surfaceRaised },
                 { minHeight: tamanho === 'motorista' ? tokens.size.touchDriver : tokens.size.touchMin },
+                dividir && styles.dividida,
                 ativo && [styles.ativa, { borderColor: p.borderStrong, backgroundColor: p.surface }],
               ]}
             >
-              <Texto variante="labelM" peso={ativo ? 'semibold' : 'medium'}>
+              <Texto variante="labelM" peso={ativo ? 'semibold' : 'medium'} style={styles.rotulo}>
                 {o.rotulo}
               </Texto>
             </Pressable>
@@ -66,5 +76,12 @@ const styles = StyleSheet.create({
   },
   ativa: {
     borderWidth: 2,
+  },
+  dividida: {
+    flex: 1,
+    paddingHorizontal: tokens.space.s2,
+  },
+  rotulo: {
+    textAlign: 'center',
   },
 });

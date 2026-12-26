@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useFicha } from '../lib/ficha';
 import { NOME_DO_LANCAMENTO, useSaldoDoPay } from '../lib/pagamento';
-import { useGanhos } from '../lib/servidor';
+import { type Ganhos, useGanhos } from '../lib/servidor';
 
 /** Parte do motorista em cada corrida (PRD 3.1). O repasse oficial é calculado pelo VMob Pay. */
 const PARTE_DO_MOTORISTA = 0.75;
@@ -44,8 +44,8 @@ export default function TelaGanhos() {
 
       {dado ? (
         <>
-          <Periodo titulo="Hoje" corridas={dado.hoje.corridas} valorCents={dado.hoje.valor_cents} />
-          <Periodo titulo="Últimos 7 dias" corridas={dado.semana.corridas} valorCents={dado.semana.valor_cents} />
+          <Periodo titulo="Hoje" {...dado.hoje} />
+          <Periodo titulo="Últimos 7 dias" {...dado.semana} />
         </>
       ) : !erro ? (
         <Texto variante="bodyS" cor="textMuted">
@@ -125,9 +125,10 @@ function SaldoOficial({ saldo, extrato, erro }: ReturnType<typeof useSaldoDoPay>
   );
 }
 
-function Periodo({ titulo, corridas, valorCents }: { titulo: string; corridas: number; valorCents: number }) {
+function Periodo({ titulo, corridas, valor_cents: valorCents, parte_cents }: { titulo: string } & Ganhos['hoje']) {
   const p = usePaleta();
-  const suaParte = Math.round(valorCents * PARTE_DO_MOTORISTA);
+  // O servidor soma corrida por corrida, com o arredondamento do Pay. A conta daqui é só para servidor anterior.
+  const suaParte = parte_cents ?? Math.round(valorCents * PARTE_DO_MOTORISTA);
   return (
     <View style={[styles.bloco, { backgroundColor: p.surface }]}>
       <Texto variante="labelM" cor="textMuted">

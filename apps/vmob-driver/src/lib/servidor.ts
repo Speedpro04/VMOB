@@ -14,10 +14,13 @@ export type Jornada = {
   alertas: ('dez_horas' | 'onze_e_meia' | 'programar_folga')[];
 };
 
+/** `parte_cents`: os 75% do motorista, somados corrida por corrida no servidor. */
+type GanhosDoPeriodo = { corridas: number; valor_cents: number; parte_cents?: number };
+
 export type Ganhos = {
   agora: string;
-  hoje: { corridas: number; valor_cents: number };
-  semana: { corridas: number; valor_cents: number };
+  hoje: GanhosDoPeriodo;
+  semana: GanhosDoPeriodo;
 };
 
 /** Semana de segunda a domingo e a folga escolhida (fundador, 25/11/2026). Datas em AAAA-MM-DD. */

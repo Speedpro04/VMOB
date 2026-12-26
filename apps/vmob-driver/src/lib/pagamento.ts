@@ -23,6 +23,8 @@ export const NOME_DO_LANCAMENTO: Record<string, string> = {
   ride_settled: 'Corrida paga com Pix',
   extras_settled: 'Extras da corrida',
   cancel_fee_settled: 'Taxa de cancelamento ou de espera',
+  // Taxa que ficou em aberto numa corrida sua e o passageiro pagou no Pix de uma corrida seguinte.
+  ride_pix_received: 'Valor em aberto pago pelo passageiro',
   cash_debit: 'Taxa da VMob em corrida em dinheiro',
   refund: 'Estorno',
 };

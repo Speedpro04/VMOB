@@ -24,3 +24,11 @@ export const ESTILO_MAPA_ESCURO = 'mapbox://styles/mapbox/dark-v11';
 export function tokenValido(token: string | undefined): token is string {
   return typeof token === 'string' && token.startsWith('pk.');
 }
+
+/** Distância em linha reta, em metros. Boa para distâncias dentro do Vale. */
+export function metrosEntre([lngA, latA]: Coordenada, [lngB, latB]: Coordenada): number {
+  const rad = Math.PI / 180;
+  const x = (lngB - lngA) * rad * Math.cos(((latA + latB) / 2) * rad);
+  const y = (latB - latA) * rad;
+  return Math.hypot(x, y) * 6_371_000;
+}

@@ -104,6 +104,60 @@ export function useCorridaDoMotorista(ativo = true) {
   return useLeituraPeriodica<CorridaDoMotorista | null>('minha_corrida_motorista', ativo);
 }
 
+/** Cancelamento grátis até 2 minutos depois do aceite, se o motorista ainda não chegou (política, 13/11/2026). */
+const CANCELAMENTO_GRATIS_MS = 120_000;
+
+type UltimaCorrida = {
+  id: string;
+  status: string;
+  cancelled_by: 'passenger' | 'driver' | 'system' | null;
+  payment_method: 'pix' | 'cash' | null;
+  accepted_at: string;
+  driver_arrived_at: string | null;
+  finished_at: string | null;
+};
+
+function textoDoCancelamento(c: UltimaCorrida): string {
+  if (c.cancelled_by === 'system') return 'A VMob encerrou a corrida que você tinha aceitado.';
+  const comTaxa =
+    !!c.payment_method &&
+    (!!c.driver_arrived_at || Date.parse(c.finished_at!) - Date.parse(c.accepted_at) > CANCELAMENTO_GRATIS_MS);
+  if (!comTaxa) return 'O passageiro cancelou a corrida dentro do prazo grátis. Você já pode aceitar outra.';
+  return c.payment_method === 'pix'
+    ? 'O passageiro cancelou a corrida e pagou a taxa de cancelamento. A sua parte aparece em Ganhos em cerca de 1 minuto.'
+    : 'O passageiro cancelou a corrida. A taxa de cancelamento entra na próxima corrida dele, e a sua parte vai para Ganhos quando ele pagar.';
+}
+
+/**
+ * A última corrida do motorista, quando foi o passageiro (ou a VMob) que encerrou. A corrida some da tela
+ * sem ele tocar em nada, e o início precisa dizer por quê (26/12/2026).
+ */
+export function useCancelamentoRecebido(usuarioId: string | null | undefined): { id: string; em: string; texto: string } | null {
+  const [recebido, setRecebido] = useState<{ id: string; em: string; texto: string } | null>(null);
+
+  useEffect(() => {
+    if (!usuarioId) return;
+    let ativo = true;
+    supabase
+      .from('rides')
+      .select('id, status, cancelled_by, payment_method, accepted_at, driver_arrived_at, finished_at')
+      .eq('driver_id', usuarioId)
+      .order('requested_at', { ascending: false })
+      .limit(1)
+      .then(({ data }) => {
+        const ultima = (data as UltimaCorrida[] | null)?.[0];
+        if (!ativo || !ultima?.finished_at || ultima.status !== 'cancelled') return;
+        if (ultima.cancelled_by !== 'passenger' && ultima.cancelled_by !== 'system') return;
+        setRecebido({ id: ultima.id, em: ultima.finished_at, texto: textoDoCancelamento(ultima) });
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [usuarioId]);
+
+  return recebido;
+}
+
 /** Abre a rota no Google Maps (ou no app de mapas do celular) até o ponto. */
 export function urlDaRota(coord: [number, number] | null, endereco: string | null): string | null {
   if (coord) return `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${coord[1]},${coord[0]}`;

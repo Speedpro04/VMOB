@@ -287,7 +287,13 @@ function SituacaoDoPix({ corrida }: { corrida: CorridaDoPassageiro }) {
         ? `Cobramos a taxa de ${formatarReais(taxa)} e devolvemos ${formatarReais(preco - taxa)} do seu Pix.`
         : `A taxa de ${formatarReais(taxa)} usou todo o valor da corrida. Não há o que devolver.`;
   const texto: Record<string, string> = {
-    held: 'Estamos processando a devolução do seu Pix. Esta tela atualiza sozinha.',
+    // Até o Pay fechar (perto de 1 minuto). Com taxa, falar só em devolução confundiu no teste de 26/12/2026.
+    held:
+      !taxa || !preco
+        ? 'Estamos processando a devolução do seu Pix. Esta tela atualiza sozinha.'
+        : preco > taxa
+          ? `Fica a taxa de ${formatarReais(taxa)} e voltam ${formatarReais(preco - taxa)} para a sua conta. Estamos processando a devolução, e esta tela atualiza sozinha.`
+          : comTaxa,
     expired: 'O Pix não foi pago no prazo. Nada foi cobrado.',
     cancelled: 'O Pix foi cancelado. Nada foi cobrado.',
     refunded: 'O valor do Pix foi devolvido para a sua conta.',

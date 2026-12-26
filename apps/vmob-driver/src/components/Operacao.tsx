@@ -5,13 +5,26 @@ import { type Href, Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useFicha } from '../lib/ficha';
 import { MAPBOX_TOKEN } from '../lib/mapbox';
-import { mensagemDaOperacao, type CorridaDisponivel, useCorridaDoMotorista, useCorridasDisponiveis } from '../lib/operacao';
+import {
+  type CorridaDisponivel,
+  mensagemDaOperacao,
+  useCancelamentoRecebido,
+  useCorridaDoMotorista,
+  useCorridasDisponiveis,
+} from '../lib/operacao';
 import { useEnviarPosicao } from '../lib/posicao';
 import { useJornada } from '../lib/servidor';
 import { supabase } from '../lib/supabase';
 
 const ROTA_CORRIDA = '/corrida' as Href;
+
+/** Por quanto tempo o início ainda explica uma corrida cancelada pelo passageiro. */
+const AVISO_DE_CANCELAMENTO_MS = 30 * 60_000;
+
+/** Avisos de cancelamento que o motorista já leu, nesta abertura do app. */
+const cancelamentosLidos = new Set<string>();
 
 /**
  * Início do motorista aprovado: Ficar online ou offline, a jornada e as corridas
@@ -24,6 +37,9 @@ export function Operacao() {
   const { dado: atual, carregou: leuAtual } = useCorridaDoMotorista();
   const { dado: corridas, erro: erroLista } = useCorridasDisponiveis(online);
   const { estado: posicao } = useEnviarPosicao(online);
+  const { usuarioId } = useFicha();
+  const cancelamento = useCancelamentoRecebido(usuarioId);
+  const [lido, setLido] = useState(false);
   const [mudando, setMudando] = useState(false);
   const [aceitando, setAceitando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -49,6 +65,13 @@ export function Operacao() {
   }
 
   const lista = corridas ?? [];
+  // A hora é a do servidor: o relógio do celular pode estar errado.
+  const avisarCancelamento =
+    !!cancelamento &&
+    !!jornada &&
+    !lido &&
+    !cancelamentosLidos.has(cancelamento.id) &&
+    Date.parse(jornada.agora) - Date.parse(cancelamento.em) < AVISO_DE_CANCELAMENTO_MS;
 
   return (
     <Tela
@@ -63,6 +86,20 @@ export function Operacao() {
         />
       }
     >
+      {avisarCancelamento ? (
+        <Aviso
+          tipo="info"
+          mensagem={cancelamento.texto}
+          acao={{
+            rotulo: 'Entendi',
+            aoTocar: () => {
+              cancelamentosLidos.add(cancelamento.id);
+              setLido(true);
+            },
+          }}
+        />
+      ) : null}
+
       <View style={[styles.estado, { backgroundColor: p.surface }]}>
         <Texto variante="titleM" accessibilityLiveRegion="polite">
           {online ? 'Você está online' : 'Você está offline'}

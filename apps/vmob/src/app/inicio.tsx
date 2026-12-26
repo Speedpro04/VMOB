@@ -1,4 +1,4 @@
-import { CENTRO_TAUBATE, enderecoDe, Mapa } from '@vmob/mapa';
+import { CENTRO_TAUBATE, type Coordenada, enderecoDe, Mapa, metrosEntre } from '@vmob/mapa';
 import { formatarReais, useCidades, useSessao } from '@vmob/supabase';
 import { Aviso, Botao, Opcoes, TelaCarregando, Texto, tokens, usePaleta } from '@vmob/tema';
 import { type Href, Redirect, router } from 'expo-router';
@@ -16,6 +16,9 @@ import { type FormaDePagamento, type Formas, pedirAoPay, useFormasDePagamento } 
 import { perfilCompleto, usePerfil } from '../lib/perfil';
 import { supabase } from '../lib/supabase';
 
+/** A partir desta distância, o embarque pela localização acompanha a pessoa. Menos que isso é oscilação do GPS. */
+const SAIU_DO_LUGAR_M = 100;
+
 /** Início do passageiro: o mapa ocupa a tela e a folha de baixo pergunta para onde ir. */
 export default function Inicio() {
   const sessao = useSessao(supabase);
@@ -25,8 +28,8 @@ export default function Inicio() {
   const { origem, destino, definirOrigem, definirDestino } = useCorrida();
   const { estado: estadoCidades } = useCidades(supabase);
   const cidades = estadoCidades.tipo === 'pronto' ? estadoCidades.cidades : null;
-  /** Motivo de a localização não servir de embarque (cidade bloqueada ou fora da área). */
-  const [recusaLocalizacao, setRecusaLocalizacao] = useState<string | null>(null);
+  /** Lugar que não serve de embarque (cidade bloqueada ou fora da área) e o motivo. */
+  const [recusa, setRecusa] = useState<{ mensagem: string; coordenada: Coordenada } | null>(null);
   const { estado: cotacao, tentarDeNovo: cotarDeNovo } = useCotacao(origem, destino);
   const [pedindo, setPedindo] = useState(false);
   const [erroPedido, setErroPedido] = useState<string | null>(null);
@@ -87,14 +90,26 @@ export default function Inicio() {
       return;
     }
     definirDestino(null);
+    // A próxima corrida pode sair de outro lugar: o embarque digitado não fica para ela.
+    if (origem.id !== ID_MINHA_LOCALIZACAO) definirOrigem(null);
     router.replace({ pathname: '/corrida', params: { id: data as string } } as unknown as Href);
   }
 
-  // Com a localização em mãos, ela vira o embarque, a menos que a pessoa já tenha escolhido outro.
+  // Com a localização em mãos, ela vira o embarque, a menos que a pessoa já tenha escolhido outro. O embarque
+  // pela localização acompanha a pessoa: o da corrida anterior não pode servir para quem já está em outro lugar.
   useEffect(() => {
-    if (localizacao.tipo !== 'ok' || origem || recusaLocalizacao) return;
-    definirOrigem({ id: ID_MINHA_LOCALIZACAO, nome: 'Minha localização', detalhe: '', coordenada: localizacao.coordenada });
-  }, [localizacao, origem, recusaLocalizacao, definirOrigem]);
+    if (localizacao.tipo === 'buscando' || (origem && origem.id !== ID_MINHA_LOCALIZACAO)) return;
+    if (localizacao.tipo !== 'ok') {
+      if (origem) definirOrigem(null);
+      return;
+    }
+    const aqui = localizacao.coordenada;
+    const minimo = Math.max(SAIU_DO_LUGAR_M, localizacao.precisao);
+    if (origem && metrosEntre(origem.coordenada, aqui) < minimo) return;
+    if (recusa && metrosEntre(recusa.coordenada, aqui) < minimo) return;
+    setRecusa(null);
+    definirOrigem({ id: ID_MINHA_LOCALIZACAO, nome: 'Minha localização', detalhe: '', coordenada: aqui });
+  }, [localizacao, origem, recusa, definirOrigem]);
 
   // Mostra o endereço da localização, para a pessoa conferir onde vai embarcar.
   const precisaEndereco = origem?.id === ID_MINHA_LOCALIZACAO && !origem.detalhe;
@@ -109,7 +124,7 @@ export default function Inicio() {
         const situacao = situacaoDoEmbarque({ coordenada: coordenadaOrigem, cidade: lugar?.cidade }, cidades);
         if (situacao.tipo === 'bloqueado') {
           definirOrigem(null);
-          setRecusaLocalizacao(situacao.mensagem);
+          setRecusa({ mensagem: situacao.mensagem, coordenada: coordenadaOrigem });
           return;
         }
         if (lugar) {
@@ -172,7 +187,7 @@ export default function Inicio() {
       <AvisoLocalizacao
         estado={localizacao}
         temOrigem={!!origem}
-        recusa={recusaLocalizacao}
+        recusa={recusa?.mensagem ?? null}
         mensagemForaDaArea={
           localizacao.tipo === 'fora-da-area' ? situacaoDoEmbarque({ coordenada: localizacao.coordenada }, cidades) : null
         }

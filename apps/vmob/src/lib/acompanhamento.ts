@@ -1,6 +1,8 @@
 import type { Coordenada } from '@vmob/mapa';
-import { mensagemDeErro } from '@vmob/supabase';
+import { mensagemDeErro, useSessao } from '@vmob/supabase';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { supabase } from './supabase';
 
@@ -69,11 +71,53 @@ export function useAcompanhamento(id: string | undefined) {
   useEffect(() => {
     if (!acompanhar) return;
     const relogio = setInterval(() => void ler(), INTERVALO_MS);
-    return () => clearInterval(relogio);
+    // Voltou do app do banco ou de outra aba: lê na hora, sem esperar o próximo intervalo.
+    const volta = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') void ler();
+    });
+    return () => {
+      clearInterval(relogio);
+      volta.remove();
+    };
   }, [acompanhar, ler]);
 
-  return { corrida, erro, recarregar: () => setVez((n) => n + 1) };
+  // Sempre a mesma função: se ela mudasse a cada leitura, a tela do Pix pediria a cobrança de novo
+  // a cada 5 segundos e jogaria fora a resposta que ainda estava a caminho (26/12/2026).
+  const recarregar = useCallback(() => setVez((n) => n + 1), []);
+
+  return { corrida, erro, recarregar };
 }
 
 /** Corridas concluídas que o passageiro preferiu avaliar depois, nesta abertura do app. */
 export const avaliacoesAdiadas = new Set<string>();
+
+/**
+ * Corrida que o passageiro já tem: em andamento, ou a última sem avaliação. Pergunta ao abrir a tela, ao
+ * voltar para ela e ao voltar para a aba, porque a corrida pode ter sido pedida em outro aparelho.
+ */
+export function useCorridaAtual(): string | null {
+  const uid = useSessao(supabase)?.user.id;
+  const [atual, setAtual] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!uid) return;
+      let ativo = true;
+      const perguntar = () => {
+        void supabase.rpc('minha_corrida_atual').then(({ data }) => {
+          if (ativo) setAtual((data as string | null) ?? null);
+        });
+      };
+      perguntar();
+      const volta = AppState.addEventListener('change', (estado) => {
+        if (estado === 'active') perguntar();
+      });
+      return () => {
+        ativo = false;
+        volta.remove();
+      };
+    }, [uid]),
+  );
+
+  return atual && !avaliacoesAdiadas.has(atual) ? atual : null;
+}

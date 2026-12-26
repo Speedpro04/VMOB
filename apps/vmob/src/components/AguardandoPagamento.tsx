@@ -3,7 +3,7 @@ import { Aviso, Botao, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
 
 import type { CorridaDoPassageiro } from '../lib/acompanhamento';
 import { type EstadoDoPagamento, formatarRelogio, pedirAoPay, segundosAte } from '../lib/pagamento';
@@ -63,12 +63,20 @@ export function AguardandoPagamento({ corrida, aoMudar }: { corrida: CorridaDoPa
   const esperando = !!estado && !erro && (estado.pay_status === 'pending' || estado.pay_status === null);
   useEffect(() => {
     if (!esperando) return;
-    const relogio = setInterval(() => {
+    const consultar = () => {
       void pedirAoPay<EstadoDoPagamento>({ acao: 'estado', corrida: corrida.id }).then((r) => {
         if (r.erro === null) aplicar(r.dado);
       });
-    }, CONSULTA_MS);
-    return () => clearInterval(relogio);
+    };
+    const relogio = setInterval(consultar, CONSULTA_MS);
+    // Quem paga vai ao app do banco e volta: confere o Pix na hora da volta.
+    const volta = AppState.addEventListener('change', (situacao) => {
+      if (situacao === 'active') consultar();
+    });
+    return () => {
+      clearInterval(relogio);
+      volta.remove();
+    };
   }, [esperando, corrida.id, aplicar]);
 
   // Relógio do prazo do Pix.
@@ -159,9 +167,12 @@ export function AguardandoPagamento({ corrida, aoMudar }: { corrida: CorridaDoPa
       ) : null}
 
       {!estado && !erro ? (
-        <Texto variante="bodyM" cor="textMuted" accessibilityLiveRegion="polite">
-          {dinheiro ? 'Registrando o pedido...' : 'Preparando o Pix...'}
-        </Texto>
+        <View style={[styles.cartao, styles.espera, { backgroundColor: p.surface }]}>
+          <ActivityIndicator color={p.acaoTexto} accessibilityLabel="Aguarde" />
+          <Texto variante="bodyM" cor="textMuted" accessibilityLiveRegion="polite">
+            {dinheiro ? 'Registrando o pedido...' : 'Gerando seu código Pix. Leva alguns segundos.'}
+          </Texto>
+        </View>
       ) : null}
 
       {erroCancelar ? <Aviso tipo="erro" mensagem={erroCancelar} /> : null}
@@ -184,6 +195,10 @@ const styles = StyleSheet.create({
     borderRadius: tokens.radius.bloco,
     padding: tokens.space.s4,
     gap: tokens.space.s3,
+  },
+  espera: {
+    alignItems: 'center',
+    paddingVertical: tokens.space.s8,
   },
   linha: {
     flexDirection: 'row',

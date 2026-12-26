@@ -9,15 +9,23 @@ type Estado =
   | { tipo: 'pronto'; cidades: Cidade[] }
   | { tipo: 'erro'; mensagem: string };
 
+/** Última lista lida nesta abertura do app: a tela seguinte mostra na hora e confere por trás. */
+let guardadas: Cidade[] | null = null;
+
 export function useCidades(cliente: SupabaseClient) {
-  const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' });
+  const [estado, setEstado] = useState<Estado>(() =>
+    guardadas ? { tipo: 'pronto', cidades: guardadas } : { tipo: 'carregando' },
+  );
 
   const carregar = useCallback(async () => {
-    setEstado({ tipo: 'carregando' });
+    if (!guardadas) setEstado({ tipo: 'carregando' });
     try {
-      setEstado({ tipo: 'pronto', cidades: await listarCidades(cliente) });
+      const novas = await listarCidades(cliente);
+      // Lista igual não troca de objeto: quem depende dela não refaz o trabalho à toa.
+      if (JSON.stringify(novas) !== JSON.stringify(guardadas)) guardadas = novas;
+      setEstado((atual) => (atual.tipo === 'pronto' && atual.cidades === guardadas ? atual : { tipo: 'pronto', cidades: guardadas! }));
     } catch (erro) {
-      setEstado({ tipo: 'erro', mensagem: mensagemDeErro(erro) });
+      if (!guardadas) setEstado({ tipo: 'erro', mensagem: mensagemDeErro(erro) });
     }
   }, [cliente]);
 

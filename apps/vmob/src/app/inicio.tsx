@@ -7,12 +7,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { MapaComFolha } from '../components/MapaComFolha';
 import { situacaoDoEmbarque } from '../lib/area';
-import { avaliacoesAdiadas } from '../lib/acompanhamento';
+import { useCorridaAtual } from '../lib/acompanhamento';
 import { mensagemDaCotacao, NOME_DA_FAIXA, useCotacao } from '../lib/cotacao';
 import { ID_MINHA_LOCALIZACAO, useCorrida } from '../lib/corrida';
 import { type EstadoLocalizacao, useLocalizacao } from '../lib/localizacao';
 import { MAPBOX_TOKEN } from '../lib/mapbox';
-import { type FormaDePagamento, type Formas, useFormasDePagamento } from '../lib/pagamento';
+import { type FormaDePagamento, type Formas, pedirAoPay, useFormasDePagamento } from '../lib/pagamento';
 import { perfilCompleto, usePerfil } from '../lib/perfil';
 import { supabase } from '../lib/supabase';
 
@@ -31,7 +31,7 @@ export default function Inicio() {
   const [pedindo, setPedindo] = useState(false);
   const [erroPedido, setErroPedido] = useState<string | null>(null);
   /** Corrida em andamento (ou a última sem avaliação): o app volta direto para ela. */
-  const [corridaAtual, setCorridaAtual] = useState<string | null | undefined>(undefined);
+  const corridaAtual = useCorridaAtual();
   /** Pagamento pelo VMob Pay: só aparece quando o servidor diz que vale para esta conta. */
   const formas = useFormasDePagamento(!!sessao && !!destino);
   const [forma, setForma] = useState<FormaDePagamento | null>(null);
@@ -46,16 +46,12 @@ export default function Inicio() {
     });
   }, [formas]);
 
+  // O pagamento demora para acordar no servidor. Chama antes, enquanto a pessoa confere o valor, para o
+  // código Pix sair mais rápido depois do "Confirmar" (26/12/2026: levou 9 segundos).
+  const vaiPagarNoPix = !!formas?.ativo && forma === 'pix';
   useEffect(() => {
-    if (!sessao) return;
-    let ativo = true;
-    supabase.rpc('minha_corrida_atual').then(({ data }) => {
-      if (ativo) setCorridaAtual((data as string | null) ?? null);
-    });
-    return () => {
-      ativo = false;
-    };
-  }, [sessao]);
+    if (vaiPagarNoPix) void pedirAoPay({ acao: 'pendencias' });
+  }, [vaiPagarNoPix]);
 
   function corrigirEmbarque() {
     router.push({ pathname: '/destino', params: { campo: 'origem' } } as unknown as Href);
@@ -136,7 +132,7 @@ export default function Inicio() {
   if (sessao === null) return <Redirect href="/" />;
   // Primeiro acesso: nome e celular antes de pedir corrida.
   if (perfil !== undefined && !perfilCompleto(perfil)) return <Redirect href="/cadastro" />;
-  if (corridaAtual && !avaliacoesAdiadas.has(corridaAtual)) return <Redirect href={{ pathname: '/corrida', params: { id: corridaAtual } } as unknown as Href} />;
+  if (corridaAtual) return <Redirect href={{ pathname: '/corrida', params: { id: corridaAtual } } as unknown as Href} />;
 
   return (
     <MapaComFolha

@@ -9,13 +9,14 @@ import {
 } from '@vmob/mapa';
 import { useCidades } from '@vmob/supabase';
 import { Aviso, Botao, Cabecalho, Campo, limiteDeLargura, margemLateral, Texto, tokens, useModoTela, usePaleta } from '@vmob/tema';
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, type TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { situacaoDoEmbarque } from '../lib/area';
-import { ID_MINHA_LOCALIZACAO, useCorrida } from '../lib/corrida';
+import { useCorridaAtual } from '../lib/acompanhamento';
+import { normalizar, situacaoDoEmbarque } from '../lib/area';
+import { useCorrida } from '../lib/corrida';
 import { MAPBOX_TOKEN } from '../lib/mapbox';
 import { supabase } from '../lib/supabase';
 
@@ -23,6 +24,8 @@ type CampoAtivo = 'origem' | 'destino';
 
 type EstadoBusca =
   | { tipo: 'curto' }
+  /** O campo mostra o endereço que já vale: não há o que buscar. */
+  | { tipo: 'escolhido' }
   | { tipo: 'carregando' }
   | { tipo: 'pronto'; sugestoes: Sugestao[] }
   | { tipo: 'erro'; mensagem: string };
@@ -35,6 +38,11 @@ function voltar() {
   else router.replace('/inicio');
 }
 const ESPERA_DIGITACAO_MS = 300;
+
+/** Para comparar o que foi digitado com o nome do lugar: sem acento, pontuação nem maiúscula. */
+function semPontuacao(texto: string): string {
+  return normalizar(texto).replace(/[^a-z0-9]+/g, ' ').trim();
+}
 
 /** Busca de embarque e destino. Abre com o foco no destino. */
 export default function Destino() {
@@ -55,22 +63,34 @@ export default function Destino() {
   const [textoDestino, setTextoDestino] = useState(destino?.nome ?? '');
   const [busca, setBusca] = useState<EstadoBusca>({ tipo: 'curto' });
   const [tentativa, setTentativa] = useState(0);
-  const [escolhendo, setEscolhendo] = useState(false);
+  /** Id do resultado tocado, enquanto o endereço completo não chega. */
+  const [escolhendo, setEscolhendo] = useState<string | null>(null);
   const [erroEscolha, setErroEscolha] = useState<string | null>(null);
   /** Embarque recusado porque a cidade está bloqueada ou fora da área: é aviso, não erro. */
   const [avisoEmbarque, setAvisoEmbarque] = useState<string | null>(null);
 
   const texto = (ativo === 'origem' ? textoOrigem : textoDestino).trim();
   const temToken = tokenValido(MAPBOX_TOKEN);
+  const lugarDoCampo = ativo === 'origem' ? origem : destino;
+  const escolhido = !!lugarDoCampo && texto === lugarDoCampo.nome;
+
+  // Já existe uma corrida, pedida em outro aparelho ou antes de recarregar a página: vai para ela, em vez
+  // de deixar a pessoa montar outra e só avisar no fim (26/12/2026).
+  const corridaAtual = useCorridaAtual();
+  useEffect(() => {
+    if (!corridaAtual) return;
+    if (router.canGoBack()) router.back(); // o mapa, embaixo desta tela, leva para a corrida
+    else router.replace({ pathname: '/corrida', params: { id: corridaAtual } } as unknown as Href);
+  }, [corridaAtual]);
 
   // Sugestões enquanto a pessoa digita, com uma pequena espera para não buscar a cada letra.
   useEffect(() => {
-    if (!temToken || texto.length < MINIMO_LETRAS) {
-      setBusca({ tipo: 'curto' });
+    // O endereço que já vale não é uma busca: repetir a lista fazia parecer que ele não tinha sido aceito.
+    if (escolhido) {
+      setBusca({ tipo: 'escolhido' });
       return;
     }
-    // O texto do embarque automático não é uma busca.
-    if (ativo === 'origem' && origem?.id === ID_MINHA_LOCALIZACAO && texto === origem.nome) {
+    if (!temToken || texto.length < MINIMO_LETRAS) {
       setBusca({ tipo: 'curto' });
       return;
     }
@@ -88,7 +108,7 @@ export default function Destino() {
       clearTimeout(espera);
       controle.abort();
     };
-  }, [texto, ativo, sessao, temToken, tentativa, origem]);
+  }, [texto, escolhido, sessao, temToken, tentativa, origem?.coordenada]);
 
   function aplicar(lugar: Lugar) {
     if (ativo === 'origem') {
@@ -116,8 +136,16 @@ export default function Destino() {
     }
   }
 
+  /** Enter escolhe quando não há dúvida: um resultado só, ou um com o nome igual ao digitado. */
+  function confirmarDigitado() {
+    if (busca.tipo !== 'pronto' || escolhendo) return;
+    const { sugestoes } = busca;
+    const certa = sugestoes.length === 1 ? sugestoes[0] : sugestoes.find((s) => semPontuacao(s.nome) === semPontuacao(texto));
+    if (certa) void escolher(certa);
+  }
+
   async function escolher(sugestao: Sugestao) {
-    setEscolhendo(true);
+    setEscolhendo(sugestao.id);
     setErroEscolha(null);
     try {
       const lugar = await detalhar(sugestao.id, { token: MAPBOX_TOKEN!, sessao });
@@ -126,7 +154,7 @@ export default function Destino() {
     } catch (erro) {
       setErroEscolha(erro instanceof ErroBusca ? erro.message : 'Não foi possível abrir esse lugar. Tente de novo.');
     } finally {
-      setEscolhendo(false);
+      setEscolhendo(null);
     }
   }
 
@@ -136,7 +164,7 @@ export default function Destino() {
       <SafeAreaView style={[styles.coluna, limiteDeLargura]} edges={['bottom']}>
       <View style={[styles.cabecalho, { paddingHorizontal: margem }]}>
         <Texto variante="titleL" accessibilityRole="header">
-          Para onde?
+          {ativo === 'origem' ? 'De onde você sai?' : 'Para onde?'}
         </Texto>
         <Botao variante="secundario" rotulo="Fechar" onPress={() => voltar()} />
       </View>
@@ -156,6 +184,7 @@ export default function Destino() {
           autoFocus={corrigirEmbarque}
           selectTextOnFocus
           returnKeyType="search"
+          onSubmitEditing={confirmarDigitado}
           autoCorrect={false}
         />
         <Campo
@@ -170,7 +199,9 @@ export default function Destino() {
           }}
           onFocus={() => setAtivo('destino')}
           autoFocus={!corrigirEmbarque}
+          selectTextOnFocus
           returnKeyType="search"
+          onSubmitEditing={confirmarDigitado}
           autoCorrect={false}
         />
       </View>
@@ -183,8 +214,9 @@ export default function Destino() {
         ) : (
           <Resultados
             busca={busca}
+            campo={ativo}
             texto={texto}
-            ocupado={escolhendo}
+            escolhendo={escolhendo}
             aoEscolher={escolher}
             aoTentarDeNovo={() => setTentativa((n) => n + 1)}
           />
@@ -197,19 +229,27 @@ export default function Destino() {
 
 function Resultados({
   busca,
+  campo,
   texto,
-  ocupado,
+  escolhendo,
   aoEscolher,
   aoTentarDeNovo,
 }: {
   busca: EstadoBusca;
+  campo: CampoAtivo;
   texto: string;
-  ocupado: boolean;
+  escolhendo: string | null;
   aoEscolher: (s: Sugestao) => void;
   aoTentarDeNovo: () => void;
 }) {
   const p = usePaleta();
   switch (busca.tipo) {
+    case 'escolhido':
+      return (
+        <Texto variante="bodyS" cor="textMuted">
+          {campo === 'origem' ? 'Embarque escolhido.' : 'Destino escolhido.'} Para trocar, digite outro endereço.
+        </Texto>
+      );
     case 'curto':
       return (
         <Texto variante="bodyS" cor="textMuted">
@@ -240,21 +280,30 @@ function Resultados({
       }
       return (
         <View>
+          <Texto variante="labelM" cor="textMuted">
+            Toque no endereço certo
+          </Texto>
           {busca.sugestoes.map((s) => (
             <Pressable
               key={s.id}
               accessibilityRole="button"
               accessibilityLabel={`${s.nome}, ${s.detalhe}`}
-              disabled={ocupado}
+              accessibilityState={{ busy: escolhendo === s.id, disabled: !!escolhendo }}
+              disabled={!!escolhendo}
               onPress={() => aoEscolher(s)}
-              style={({ pressed }) => [styles.linha, { borderBottomColor: p.border }, pressed && { backgroundColor: p.surface }]}
+              style={(toque) => [
+                styles.linha,
+                { borderBottomColor: p.border },
+                // `hovered` só existe na web: no computador, mostra que a linha é para tocar.
+                (toque.pressed || (toque as { hovered?: boolean }).hovered || escolhendo === s.id) && { backgroundColor: p.surface },
+              ]}
             >
               <Texto variante="bodyM" numberOfLines={1}>
                 {s.nome}
               </Texto>
-              {s.detalhe ? (
+              {escolhendo === s.id || s.detalhe ? (
                 <Texto variante="bodyS" cor="textMuted" numberOfLines={1}>
-                  {s.detalhe}
+                  {escolhendo === s.id ? 'Escolhendo este endereço...' : s.detalhe}
                 </Texto>
               ) : null}
             </Pressable>

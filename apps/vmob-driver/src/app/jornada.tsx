@@ -1,4 +1,4 @@
-import { Aviso, Botao, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
+import { Aviso, Botao, Tela, TelaCarregando, Texto, tokens, usePaleta } from '@vmob/tema';
 import { formatarDuracao, formatarHora, formatarHorario } from '@vmob/supabase';
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
@@ -40,7 +40,7 @@ export default function TelaJornada() {
   };
   const p = usePaleta();
 
-  if (carregandoFicha) return null;
+  if (carregandoFicha) return <TelaCarregando />;
   if (!usuarioId) return <Redirect href="/" />;
 
   return (

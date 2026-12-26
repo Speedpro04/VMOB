@@ -4,7 +4,7 @@ import {
   MENSAGENS_RAPIDAS_DO_MOTORISTA,
   useChatDaCorrida,
 } from '@vmob/supabase';
-import { Aviso, Botao, Campo, Conversa, Tela, Texto, tokens } from '@vmob/tema';
+import { Aviso, Botao, Campo, Conversa, Tela, TelaCarregando, Texto, tokens } from '@vmob/tema';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -25,7 +25,7 @@ export default function ChatDoMotorista() {
   const [texto, setTexto] = useState('');
   const [mandou, setMandou] = useState<string | null>(null);
 
-  if (carregando) return null;
+  if (carregando) return <TelaCarregando />;
   if (!usuarioId) return <Redirect href="/" />;
   // Corrida terminada ou cancelada: o chat fecha e o motorista volta ao início.
   if (carregou && !corrida) return <Redirect href="/inicio" />;

@@ -1,176 +1,102 @@
-import 'mapbox-gl/dist/mapbox-gl.css';
+import { recarregarSeMudou, Texto, tokens, usePaleta } from '@vmob/tema';
+import { type ComponentType, useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
 
-import { tokens, usePaleta } from '@vmob/tema';
-import mapboxgl from 'mapbox-gl';
-import { useEffect, useRef } from 'react';
-import { View } from 'react-native';
-
-import { ESTILO_MAPA, ESTILO_MAPA_ESCURO, tokenValido } from './config';
+import { tokenValido } from './config';
+import type { MapaGLProps } from './MapaGL';
 import { SemMapa } from './SemMapa';
 import type { MapaProps } from './tipos';
 
+/** O mapa já baixado nesta aba. As telas seguintes abrem com ele direto, sem piscar. */
+let baixado: ComponentType<MapaGLProps> | null = null;
+let pedido: Promise<void> | null = null;
+
+/** Baixa o mapa uma vez só, mesmo com vários na tela. Se falhar, o próximo pedido tenta de novo. */
+function baixarMapa(): Promise<void> {
+  pedido ??= baixar().catch((erro) => {
+    pedido = null;
+    throw erro;
+  });
+  return pedido;
+}
+
+async function baixar(): Promise<void> {
+  adiantarConexao();
+  try {
+    const { MapaGL, estiloPronto } = await import('./MapaGL');
+    await estiloPronto;
+    baixado = MapaGL;
+  } catch (erro) {
+    // Aba aberta antes de um deploy: o arquivo do mapa mudou de nome no servidor. Com versão nova no ar,
+    // a página recarrega sozinha, e não há mais o que mostrar aqui.
+    if (await recarregarSeMudou()) await new Promise(() => {});
+    throw erro;
+  }
+}
+
+/** Abre a conexão com a Mapbox enquanto o código do mapa ainda está chegando. */
+function adiantarConexao() {
+  const link = document.createElement('link');
+  link.rel = 'preconnect';
+  link.crossOrigin = 'anonymous';
+  link.href = 'https://api.mapbox.com';
+  document.head.appendChild(link);
+}
+
 /**
- * Mapa no navegador com o Mapbox GL JS. Serve para desenvolver e testar no computador;
- * o app de verdade usa a versão nativa (Mapa.tsx).
+ * Mapa no navegador. O código do Mapbox pesa mais que o resto do app, então ele só é baixado quando a
+ * primeira tela com mapa abre; as outras telas aparecem sem esperar por ele (26/12/2026).
+ * Se o mapa não vier, o aviso fica só no lugar dele e a tela continua funcionando.
+ * O app das lojas usa a versão nativa (Mapa.tsx).
  */
-export function Mapa({ token, centro, origem, destino, rota, estilo = 'claro', margemInferior = 0, interativo = true, style }: MapaProps) {
-  const container = useRef<HTMLDivElement | null>(null);
-  const mapa = useRef<mapboxgl.Map | null>(null);
-  const marcadorOrigem = useRef<mapboxgl.Marker | null>(null);
-  const marcadorDestino = useRef<mapboxgl.Marker | null>(null);
+export function Mapa(props: MapaProps) {
+  const { token, style } = props;
   const valido = tokenValido(token);
+  const [MapaPronto, setMapaPronto] = useState(() => baixado);
+  const [falhou, setFalhou] = useState(false);
 
-  // Cria o mapa uma vez por token.
+  const carregar = useCallback(() => {
+    setFalhou(false);
+    baixarMapa().then(
+      () => setMapaPronto(() => baixado),
+      () => setFalhou(true),
+    );
+  }, []);
+
+  const esperando = valido && !MapaPronto;
   useEffect(() => {
-    if (!valido || !container.current) return;
-    mapboxgl.accessToken = token;
-    const m = new mapboxgl.Map({
-      container: container.current,
-      style: estilo === 'escuro' ? ESTILO_MAPA_ESCURO : ESTILO_MAPA,
-      center: centro,
-      zoom: 14,
-      attributionControl: true,
-      interactive: interativo,
-    });
-    mapa.current = m;
-    // O GL JS 2 só se ajusta quando a janela muda. A folha de baixo muda de altura,
-    // então o mapa acompanha o tamanho do próprio contêiner.
-    const observador = new ResizeObserver(() => m.resize());
-    observador.observe(container.current);
-    return () => {
-      observador.disconnect();
-      // Sair da tela com o mapa ainda carregando (ex.: o início pula para a corrida em andamento)
-      // não pode derrubar o app: um erro aqui apagava tudo e deixava só o fundo azul.
-      try {
-        m.remove();
-      } catch (e) {
-        console.warn('Mapa: falha ao fechar o mapa', e);
-      }
-      mapa.current = null;
-      marcadorOrigem.current = null;
-      marcadorDestino.current = null;
-    };
-    // O centro inicial só vale na criação; depois a câmera segue origem e destino.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, valido, estilo, interativo]);
-
-  // Rota: linha verde (escura no mapa claro, viva no escuro) com contorno, para aparecer sobre as ruas.
-  useEffect(() => {
-    const m = mapa.current;
-    if (!m) return;
-    const aplicar = () => {
-      const dados = {
-        type: 'Feature' as const,
-        properties: {},
-        geometry: { type: 'LineString' as const, coordinates: rota ?? [] },
-      };
-      const fonte = m.getSource('rota') as mapboxgl.GeoJSONSource | undefined;
-      if (fonte) {
-        fonte.setData(dados);
-        return;
-      }
-      m.addSource('rota', { type: 'geojson', data: dados });
-      m.addLayer({
-        id: 'rota-contorno',
-        type: 'line',
-        source: 'rota',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': estilo === 'escuro' ? tokens.color.bg : tokens.color.brandWhite, 'line-width': 8 },
-      });
-      m.addLayer({
-        id: 'rota',
-        type: 'line',
-        source: 'rota',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': estilo === 'escuro' ? tokens.color.actionText : tokens.color.claroActionText, 'line-width': 5 },
-      });
-    };
-    // O evento 'load' só dispara uma vez; se a rota chega com os blocos do mapa ainda
-    // carregando, espera o mapa ficar parado ('idle') e tenta de novo.
-    let cancelado = false;
-    const tentar = () => {
-      if (cancelado) return;
-      if (m.isStyleLoaded()) aplicar();
-      else m.once('idle', tentar);
-    };
-    tentar();
-    return () => {
-      cancelado = true;
-    };
-  }, [rota]);
-
-  // Marcadores e câmera.
-  useEffect(() => {
-    const m = mapa.current;
-    if (!m) return;
-
-    marcadorOrigem.current = posicionar(m, marcadorOrigem.current, origem, criarOrigem);
-    marcadorDestino.current = posicionar(m, marcadorDestino.current, destino, () => criarDestino(estilo));
-
-    // Mapa pequeno (lista): respiro menor, para a rota ocupar o quadro.
-    const borda = interativo ? 48 : 28;
-    const padding = { top: borda, left: borda, right: borda, bottom: margemInferior + (interativo ? 32 : 28) };
-    if (origem && destino) {
-      const caixa = new mapboxgl.LngLatBounds(origem, origem).extend(destino);
-      for (const ponto of rota ?? []) caixa.extend(ponto);
-      m.fitBounds(caixa, { padding, duration: tokens.motion.slow, maxZoom: 16 });
-    } else {
-      m.easeTo({ center: origem ?? centro, zoom: 15, padding, duration: tokens.motion.slow });
-    }
-  }, [origem, destino, rota, centro, margemInferior, interativo]);
+    if (esperando) carregar();
+  }, [esperando, carregar]);
 
   const fundo = usePaleta().fundo;
   if (!valido) return <SemMapa style={style} />;
-
+  if (MapaPronto) return <MapaPronto {...props} token={token} />;
   return (
-    <View style={[{ flex: 1, backgroundColor: fundo }, style]}>
-      <div ref={container} style={{ position: 'absolute', inset: 0 }} />
-    </View>
+    <Pressable
+      accessibilityRole={falhou ? 'button' : undefined}
+      disabled={!falhou}
+      onPress={carregar}
+      style={[styles.espera, { backgroundColor: fundo }, style]}
+    >
+      <Texto
+        variante="bodyS"
+        cor={falhou ? 'action' : 'textMuted'}
+        style={styles.texto}
+        accessibilityLiveRegion="polite"
+      >
+        {falhou ? 'O mapa não carregou. Toque aqui para tentar de novo.' : 'Carregando o mapa...'}
+      </Texto>
+    </Pressable>
   );
 }
 
-function posicionar(
-  m: mapboxgl.Map,
-  atual: mapboxgl.Marker | null,
-  ponto: [number, number] | null | undefined,
-  criar: () => HTMLElement,
-): mapboxgl.Marker | null {
-  if (!ponto) {
-    atual?.remove();
-    return null;
-  }
-  if (atual) return atual.setLngLat(ponto);
-  return new mapboxgl.Marker({ element: criar() }).setLngLat(ponto).addTo(m);
-}
-
-function criarOrigem(): HTMLElement {
-  const el = document.createElement('div');
-  el.setAttribute('aria-label', 'Embarque');
-  Object.assign(el.style, {
-    width: '18px',
-    height: '18px',
-    borderRadius: '50%',
-    background: tokens.color.text,
-    border: `4px solid ${tokens.color.bg}`,
-    boxSizing: 'border-box',
-  });
-  return el;
-}
-
-function criarDestino(estilo: 'claro' | 'escuro'): HTMLElement {
-  const el = document.createElement('div');
-  el.setAttribute('aria-label', 'Destino');
-  Object.assign(el.style, {
-    width: '22px',
-    height: '22px',
-    borderRadius: `${tokens.radius.item}px`,
-    background: estilo === 'escuro' ? tokens.color.actionText : tokens.color.claroActionText,
-    display: 'flex',
-    alignItems: 'center',
+const styles = StyleSheet.create({
+  espera: {
+    flex: 1,
     justifyContent: 'center',
-  });
-  const miolo = document.createElement('div');
-  Object.assign(miolo.style, { width: '8px', height: '8px', background: estilo === 'escuro' ? tokens.color.onBrand : tokens.color.brandWhite });
-  el.appendChild(miolo);
-  return el;
-}
+    padding: tokens.space.s4,
+  },
+  texto: {
+    textAlign: 'center',
+  },
+});

@@ -1,4 +1,4 @@
-import { Aviso, Botao, Tela, Texto, tokens } from '@vmob/tema';
+import { Aviso, Botao, Tela, TelaCarregando, Texto, tokens } from '@vmob/tema';
 import { type Href, Redirect } from 'expo-router';
 
 // O gerador de rotas tipadas lista o índice da pasta como /cadastro/index; o endereço é /cadastro.
@@ -12,7 +12,7 @@ import { useFicha } from '../lib/ficha';
 export default function Inicio() {
   const { usuarioId, carregando, erro, ficha, recarregar } = useFicha();
 
-  if (carregando) return null;
+  if (carregando) return <TelaCarregando />;
   if (!usuarioId) return <Redirect href="/" />;
 
   if (erro) {

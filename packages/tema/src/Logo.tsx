@@ -1,5 +1,6 @@
 import { Image, type ImageStyle, type StyleProp } from 'react-native';
 
+import { imagensDaLogo } from './imagensDaLogo';
 import { type ModoTela, useModoTela } from './layout';
 import { useZonaCentral } from './zona';
 
@@ -24,11 +25,7 @@ export function Logo({ largura, style }: { largura?: number; style?: StyleProp<I
   const final = largura ?? LARGURA_POR_MODO[modo];
   return (
     <Image
-      source={
-        motorista
-          ? require('../assets/vmob-motorista-transparente.png')
-          : require('../assets/vmob-passageiro-transparente.png')
-      }
+      {...imagensDaLogo[motorista ? 'motorista' : 'passageiro']}
       accessibilityRole="image"
       accessibilityLabel={`VMob, Vale Mobilidade Urbana, ${motorista ? 'motorista' : 'passageiro'}`}
       resizeMode="contain"

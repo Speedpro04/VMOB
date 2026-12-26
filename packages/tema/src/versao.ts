@@ -9,6 +9,27 @@ function pacoteDe(texto: string): string | null {
 }
 
 /**
+ * Confere a página publicada e recarrega o app se ele já não é o mesmo desta aba. Devolve `true` quando
+ * vai recarregar. Sem conexão, fora da web ou no servidor de desenvolvimento, não faz nada.
+ */
+export async function recarregarSeMudou(): Promise<boolean> {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return false;
+  const atual = Array.from(document.scripts)
+    .map((s) => pacoteDe(s.src))
+    .find(Boolean);
+  if (!atual) return false; // servidor de desenvolvimento: sem pacote com hash
+  try {
+    const resposta = await fetch('/', { cache: 'no-store' });
+    const publicado = pacoteDe(await resposta.text());
+    if (!publicado || publicado === atual) return false;
+  } catch {
+    return false; // sem conexão: confere de novo na próxima vez
+  }
+  window.location.reload();
+  return true;
+}
+
+/**
  * Recarrega o app na web quando sai versão nova (03/12/2026).
  *
  * Uma aba aberta antes do deploy continuava com o código antigo: no celular, o app antigo pedia
@@ -19,24 +40,13 @@ function pacoteDe(texto: string): string | null {
 export function useVersaoNova() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const atual = Array.from(document.scripts)
-      .map((s) => pacoteDe(s.src))
-      .find(Boolean);
-    if (!atual) return; // servidor de desenvolvimento: sem pacote com hash
 
     let conferindo = false;
     async function conferir() {
       if (conferindo || document.visibilityState !== 'visible') return;
       conferindo = true;
-      try {
-        const resposta = await fetch('/', { cache: 'no-store' });
-        const publicado = pacoteDe(await resposta.text());
-        if (publicado && publicado !== atual) window.location.reload();
-      } catch {
-        // Sem conexão: confere de novo na próxima vez.
-      } finally {
-        conferindo = false;
-      }
+      await recarregarSeMudou();
+      conferindo = false;
     }
 
     document.addEventListener('visibilitychange', conferir);

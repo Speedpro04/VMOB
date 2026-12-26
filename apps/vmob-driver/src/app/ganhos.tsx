@@ -1,4 +1,4 @@
-import { Aviso, Botao, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
+import { Aviso, Botao, Tela, TelaCarregando, Texto, tokens, usePaleta } from '@vmob/tema';
 import { formatarHora, formatarHorario, formatarReais } from '@vmob/supabase';
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
@@ -21,7 +21,7 @@ export default function TelaGanhos() {
   const [vezDoPay, setVezDoPay] = useState(0);
   const pay = useSaldoDoPay(vezDoPay);
 
-  if (carregandoFicha) return null;
+  if (carregandoFicha) return <TelaCarregando />;
   if (!usuarioId) return <Redirect href="/" />;
 
   function atualizar() {

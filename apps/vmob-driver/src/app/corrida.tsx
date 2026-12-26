@@ -1,6 +1,6 @@
 import { Mapa, tracarRota, type Coordenada } from '@vmob/mapa';
 import { formatarReais, limparEndereco } from '@vmob/supabase';
-import { Aviso, Botao, Opcoes, Tela, Texto, tokens, usePaleta } from '@vmob/tema';
+import { Aviso, Botao, Opcoes, Tela, TelaCarregando, Texto, tokens, usePaleta } from '@vmob/tema';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
@@ -49,7 +49,7 @@ export default function CorridaDoMotorista() {
   const [motivo, setMotivo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
-  if (carregando) return null;
+  if (carregando) return <TelaCarregando />;
   if (!usuarioId) return <Redirect href="/" />;
   if (carregou && !corrida) return <Redirect href="/inicio" />;
   if (!corrida) {

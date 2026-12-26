@@ -1,5 +1,5 @@
-import { useCidades, useSessao } from '@vmob/supabase';
-import { Botao, ListaCidades, Tela, Texto, tokens } from '@vmob/tema';
+import { temSessaoGuardada, useCidades, useSessao } from '@vmob/supabase';
+import { Botao, ListaCidades, Tela, TelaCarregando, Texto, tokens } from '@vmob/tema';
 import { Redirect, router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -9,7 +9,15 @@ export default function BoasVindas() {
   const sessao = useSessao(supabase);
   const { estado, tentarDeNovo } = useCidades(supabase);
 
-  if (sessao) return <Redirect href="/inicio" />;
+  // Quem já entrou vai para o início, sem ver as boas-vindas nem o cabeçalho sumir no caminho.
+  if (sessao || (sessao === undefined && temSessaoGuardada())) {
+    return (
+      <>
+        {sessao ? <Redirect href="/inicio" /> : null}
+        <TelaCarregando />
+      </>
+    );
+  }
 
   return (
     <Tela rodape={<Botao rotulo="Entrar ou criar conta" onPress={() => router.push('/entrar')} />}>

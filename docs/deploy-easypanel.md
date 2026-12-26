@@ -64,3 +64,9 @@ Em account.mapbox.com > Tokens, restrinja o token público às URLs `https://vmo
 ## Atualizar
 
 Cada push na branch do serviço pode publicar sozinho (Auto Deploy no EasyPanel) ou pelo botão Deploy.
+Mudança em `packages/` vale para os dois apps: publique os dois serviços, o do passageiro e o do motorista.
+O valor de `APP` é o nome da pasta em `apps/` (`vmob` ou `vmob-driver`), não o nome do serviço no EasyPanel.
+
+Quem está com o app aberto na hora do deploy não precisa fazer nada: ao voltar para a aba, o app confere a
+versão publicada e recarrega sozinho. Para conferir se a versão nova entrou, compare a data do cabeçalho
+`Last-Modified` da página: é a hora em que o EasyPanel montou o app.

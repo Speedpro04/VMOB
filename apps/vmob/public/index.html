@@ -5,6 +5,12 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
 
+    <!-- Abertura rápida (26/12/2026): a marca aparece junto com a página, antes de o app chegar.
+         Os arquivos de /marca ficam guardados por um ano no navegador: ao trocar um deles, mude o nome (v1, v2...). -->
+    <link rel="preconnect" href="https://perrnmuiqrgcsomsebzx.supabase.co" crossorigin />
+    <link rel="preload" href="/marca/inter-500-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/marca/inter-600-v1.woff2" as="font" type="font/woff2" crossorigin />
+
     <!-- SEO do VMob (passageiro). Descrição com até 160 caracteres. -->
     <title>VMob: peça seu carro em Taubaté | Corridas no Vale do Paraíba</title>
     <meta name="description" content="Peça seu carro em Taubaté pela VMob, o app de corridas do Vale do Paraíba. Valor calculado antes de embarcar, chat com o motorista e suporte humano de verdade." />
@@ -87,6 +93,7 @@
       }
       body {
         overflow: hidden;
+        margin: 0;
       }
       #root {
         display: flex;
@@ -98,6 +105,119 @@
         outline: 2px solid #00703C;
       }
     </style>
+
+    <!-- A Inter da marca, só com o alfabeto latino. Os nomes são os de packages/tema/src/fontes.web.ts. -->
+    <style id="letra-da-marca">
+      @font-face {
+        font-family: 'Inter_400Regular';
+        src: url('/marca/inter-400-v1.woff2') format('woff2');
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Inter_500Medium';
+        src: url('/marca/inter-500-v1.woff2') format('woff2');
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'Inter_600SemiBold';
+        src: url('/marca/inter-600-v1.woff2') format('woff2');
+        font-display: swap;
+      }
+    </style>
+
+    <!-- Abertura: o desenho de TelaCarregando (packages/tema), com as medidas do Cabecalho e da Tela.
+         O app apaga este trecho sozinho quando abre. -->
+    <style id="estilo-da-abertura">
+      #abertura {
+        --margem: 16px;
+        --logo: 116px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background-color: #E5EBF1;
+      }
+      @media (min-width: 768px) {
+        #abertura {
+          --margem: 24px;
+          --logo: 136px;
+        }
+      }
+      @media (min-width: 1140px) {
+        #abertura {
+          --margem: 32px;
+        }
+      }
+      #abertura header {
+        padding-top: env(safe-area-inset-top, 0px);
+        background-color: #051642;
+      }
+      #abertura header div,
+      #abertura p {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 12px var(--margem);
+      }
+      #abertura img {
+        display: block;
+        width: var(--logo);
+        height: calc(var(--logo) * 920 / 1330);
+      }
+      #abertura p {
+        padding-top: 24px;
+        color: #465063;
+        font: 17px/24px Inter_500Medium, Arial, sans-serif;
+      }
+      #abertura button {
+        align-self: center;
+        width: 75%;
+        max-width: 270px;
+        min-height: 47px;
+        margin-top: 12px;
+        border: 0;
+        border-radius: 999px;
+        background-color: #04D26E;
+        color: #051642;
+        font: 16px/22px Inter_600SemiBold, Arial, sans-serif;
+        cursor: pointer;
+      }
+      #abertura button[hidden] {
+        display: none;
+      }
+    </style>
+    <script>
+      // O app não chegou (internet caiu, ou a versão mudou no servidor bem na hora). Busca os arquivos de novo,
+      // sem usar a cópia guardada no navegador, e recarrega a página. Se já tentou uma vez, mostra o botão.
+      window.addEventListener('error', function (e) {
+        var aviso = document.querySelector('#abertura p');
+        var botao = document.querySelector('#abertura button');
+        if (!aviso || !e.target || e.target.tagName !== 'SCRIPT' || window.vmobTentando) return;
+        window.vmobTentando = true;
+        function tentar() {
+          botao.hidden = true;
+          aviso.textContent = 'Carregando...';
+          var arquivos = Array.from(document.scripts).filter(function (s) { return s.src; });
+          Promise.all(arquivos.map(function (s) { return fetch(s.src, { cache: 'reload' }); }))
+            .then(function () { location.reload(); }, avisar);
+        }
+        function avisar() {
+          aviso.textContent = 'O app não carregou. Confira sua internet e tente de novo.';
+          botao.hidden = false;
+          botao.onclick = tentar;
+        }
+        var visita = performance.getEntriesByType('navigation')[0];
+        if (visita && visita.type === 'reload') avisar();
+        else tentar();
+      }, true);
+    </script>
+    <noscript>
+      <style>
+        #abertura {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
 
   <body>
@@ -106,6 +226,14 @@
       <p>Peça seu carro pela VMob. Valor calculado antes de embarcar, chat com o motorista e suporte humano de verdade.</p>
       <p>Para usar o app, ative o JavaScript no seu navegador.</p>
     </noscript>
-    <div id="root"></div>
+    <div id="root">
+      <div id="abertura">
+        <header>
+          <div><img src="/marca/logo-passageiro-v1.png" alt="VMob, Vale Mobilidade Urbana, passageiro" /></div>
+        </header>
+        <p role="status">Carregando...</p>
+        <button type="button" hidden>Tentar de novo</button>
+      </div>
+    </div>
   </body>
 </html>

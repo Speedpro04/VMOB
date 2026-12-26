@@ -1,6 +1,18 @@
 import { CENTRO_TAUBATE, enderecoDe, Mapa } from '@vmob/mapa';
 import { formatarReais, useCidades, useSessao } from '@vmob/supabase';
-import { Aviso, Botao, Cabecalho, limiteDeLargura, margemLateral, Opcoes, Texto, tokens, useModoTela, usePaleta } from '@vmob/tema';
+import {
+  Aviso,
+  Botao,
+  Cabecalho,
+  limiteDeLargura,
+  margemLateral,
+  Opcoes,
+  TelaCarregando,
+  Texto,
+  tokens,
+  useModoTela,
+  usePaleta,
+} from '@vmob/tema';
 import { type Href, Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -137,7 +149,7 @@ export default function Inicio() {
     return () => controle.abort();
   }, [precisaEndereco, coordenadaOrigem, cidadesCarregando, cidades, definirOrigem]);
 
-  if (sessao === undefined) return null;
+  if (sessao === undefined) return <TelaCarregando />;
   if (sessao === null) return <Redirect href="/" />;
   // Primeiro acesso: nome e celular antes de pedir corrida.
   if (perfil !== undefined && !perfilCompleto(perfil)) return <Redirect href="/cadastro" />;

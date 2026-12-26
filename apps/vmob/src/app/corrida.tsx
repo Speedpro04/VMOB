@@ -31,6 +31,9 @@ const MOTIVOS = ['Demorou demais', 'Mudei de planos', 'Pedi por engano', 'Outro 
 /** Prazo do cancelamento grátis depois do aceite (política de cancelamento, 13/11/2026). */
 const CANCELAMENTO_GRATIS_S = 120;
 
+/** Motivo que o banco grava quando ninguém aceita em 15 minutos (`pay_encerrar_vencidos`). */
+const SEM_MOTORISTA = 'sistema: nenhum motorista aceitou';
+
 /** Etiquetas de avaliação do PRD 8.1. */
 const ETIQUETAS_BOAS = ['Carro limpo e confortável', 'Simpatia e respeito', 'Boa condução', 'Música e clima agradável'];
 const ETIQUETAS_RUINS = [
@@ -257,12 +260,18 @@ function Contato({ corrida }: { corrida: CorridaDoPassageiro }) {
 }
 
 function Cancelada({ corrida }: { corrida: CorridaDoPassageiro }) {
+  const semMotorista = corrida.motivo_cancelamento === SEM_MOTORISTA;
   return (
-    <Tela rodape={<Botao rotulo="Voltar ao início" onPress={() => router.replace('/inicio')} />}>
+    <Tela rodape={<Botao rotulo={semMotorista ? 'Pedir de novo' : 'Voltar ao início'} onPress={() => router.replace('/inicio')} />}>
       <Texto variante="titleL" accessibilityRole="header">
-        Corrida cancelada
+        {semMotorista ? 'Nenhum motorista aceitou' : 'Corrida cancelada'}
       </Texto>
-      {corrida.motivo_cancelamento ? (
+      {semMotorista ? (
+        <Texto variante="bodyM" cor="textMuted">
+          Seu pedido ficou 15 minutos com os motoristas perto de você e se encerrou.
+          {corrida.pagamento === 'pix' ? null : ' Nada foi cobrado.'}
+        </Texto>
+      ) : corrida.motivo_cancelamento ? (
         <Texto variante="bodyM" cor="textMuted">
           Motivo: {corrida.motivo_cancelamento.replace(/^(passageiro|motorista|sistema): /, '')}
         </Texto>

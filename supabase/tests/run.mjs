@@ -1907,12 +1907,14 @@ await test('pagamento: pedido vencido é encerrado e entra na conferência', asy
 
   await asUser(null, 'service_role');
   const [{ n }] = await rows(`select public.pay_encerrar_vencidos() n`);
-  if (n !== 2) throw new Error(`encerrou ${n}`);
+  if (n !== 3) throw new Error(`encerrou ${n}`);
   await asAdmin();
   const st = Object.fromEntries((await rows(`select id, status, cancel_reason from public.rides`)).map(r => [r.id, r]));
   if (st[sem_pix].status !== 'cancelled' || !st[sem_pix].cancel_reason.includes('pagamento')
       || st[sem_motorista].status !== 'cancelled' || !st[sem_motorista].cancel_reason.includes('nenhum motorista')
-      || st[antiga].status !== 'requested' || st[recente].status !== 'awaiting_payment') throw new Error(JSON.stringify(st));
+      || st[antiga].status !== 'cancelled' || !st[antiga].cancel_reason.includes('nenhum motorista')
+      || st[recente].status !== 'awaiting_payment') throw new Error(JSON.stringify(st));
+  // A antiga não tem pagamento: encerra igual, mas não vai ao Pay nem à conferência.
   const [{ c }] = await rows(`select count(*)::int c from public.pay_outbox where op = 'cancel'`);
   if (c !== 2) throw new Error(`${c} cancelamentos na fila`);
 
@@ -1925,6 +1927,55 @@ await test('pagamento: pedido vencido é encerrado e entra na conferência', asy
     await rows(`select public.pay_fila_resultado($1, 404, '{"error":"ride_not_found"}')`, [f.fila_id]);
   }
   if ((await rows(`select * from public.pay_para_conferir()`)).length !== 0) throw new Error('404 continuou na conferência');
+});
+
+await test('sem motorista: pedido sem pagamento se encerra em 15 minutos e libera outro', async () => {
+  await seed();
+  await cadastrarPassageiro();
+  await asUser(P);
+  const [{ id }] = await rows(pedido());
+  const encerrarComEspera = async (minutos) => {
+    await asAdmin();
+    await rows(`update public.rides set offered_at = now() - make_interval(mins => $2) where id = $1`, [id, minutos]);
+    await asUser(null, 'service_role');
+    const [{ n }] = await rows(`select public.pay_encerrar_vencidos() n`);
+    await asUser(P);
+    return n;
+  };
+
+  if (await encerrarComEspera(14) !== 0) throw new Error('encerrou antes do prazo');
+  await expectError(pedido(), /em andamento/);
+  if (await encerrarComEspera(16) !== 1) throw new Error('pedido vencido continuou aberto');
+
+  const [{ c }] = await rows(`select public.minha_corrida($1) as c`, [id]);
+  // Texto exato: a tela do passageiro (apps/vmob/src/app/corrida.tsx) o reconhece.
+  if (c.status !== 'cancelled' || c.cancelada_por !== 'system'
+      || c.motivo_cancelamento !== 'sistema: nenhum motorista aceitou') throw new Error(JSON.stringify(c));
+  const [{ atual }] = await rows(`select public.minha_corrida_atual() as atual`);
+  if (atual !== null) throw new Error('corrida encerrada continuou como atual');
+  const [{ id: outra }] = await rows(pedido());
+  if (!outra || outra === id) throw new Error('passageiro não conseguiu pedir de novo');
+
+  await asAdmin();
+  const [{ n }] = await rows(`select count(*)::int n from public.pay_outbox`);
+  if (n !== 0) throw new Error('corrida sem pagamento avisou o Pay');
+  const [log] = await rows(`select reason, new_data ->> 'status' status from audit.log
+    where table_name = 'rides' and operation = 'UPDATE' and record_id = $1 order by id desc limit 1`, [id]);
+  if (log.status !== 'cancelled' || !log.reason?.includes('sem motorista')) throw new Error(JSON.stringify(log));
+});
+
+await test('sem motorista: corrida aceita ou em andamento não se encerra', async () => {
+  await seed();
+  const id = await newRide('accepted');
+  await rows(`update public.rides set offered_at = now() - interval '2 hours' where id = $1`, [id]);
+  for (const status of ['accepted', 'in_progress']) {
+    if (status !== 'accepted') await rows(`update public.rides set status = $2 where id = $1`, [id, status]);
+    await asUser(null, 'service_role');
+    const [{ n }] = await rows(`select public.pay_encerrar_vencidos() n`);
+    await asAdmin();
+    const [r] = await rows(`select status from public.rides where id = $1`, [id]);
+    if (n !== 0 || r.status !== status) throw new Error(`${status}: encerrou ${n}, ficou ${r.status}`);
+  }
 });
 
 await test('pagamento: só o robô chama o Pay e app nenhum lê as tabelas do pagamento', async () => {

@@ -93,6 +93,35 @@ export type Sistema = {
   auditoria: { registros_24h: number; ultimo_selo: string | null; selos_nao_exportados: number };
 };
 
+type Fechamento = 'complete' | 'cancel';
+type Envio = 'pendente' | 'enviando' | 'feito' | 'erro';
+
+/** Ligação com o VMob Pay. Só o estado: valores e gráficos financeiros ficam no painel do Pay. */
+export type IntegracaoPagamento = {
+  ligada: boolean;
+  pix: boolean;
+  dinheiro: boolean;
+  /** Vale só para as contas de teste. */
+  so_piloto?: boolean;
+  atualizada_em: string;
+  aguardando_pagamento: number;
+  fila_30_dias: Record<Envio, number>;
+  erros: { id: number; corrida: string; operacao: Fechamento; tentativas: number; http: number | null; erro: string | null; quando: string }[];
+  /** Encerradas há mais de 10 minutos sem o Pay fechar. Os campos faltam no banco anterior a 26/12/2026. */
+  paradas?: {
+    corrida: string;
+    situacao: 'completed' | 'cancelled';
+    forma: 'pix' | 'cash';
+    encerrada_em: string;
+    envio: Envio | null;
+    tentativas: number | null;
+    http: number | null;
+    erro: string | null;
+  }[];
+  total_paradas?: number;
+  ultimo_aviso: string | null;
+};
+
 /** "3,5" para números com vírgula. */
 export function decimal(n: number | null | undefined, casas = 1): string {
   if (n == null) return '–';

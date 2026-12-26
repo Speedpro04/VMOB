@@ -1,11 +1,13 @@
-import { formatarHora, formatarHorario } from '@vmob/supabase';
+import { formatarHora, formatarHorario, mensagemDeErro } from '@vmob/supabase';
 import { Texto, tokens } from '@vmob/tema';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Cartao, Colunas, Etiqueta, Grade, Indicador, Linha, Secao } from '../components/blocos';
 import { Painel } from '../components/Painel';
-import { Aviso } from '../components/ui';
-import { dataCurta, type Sistema, useFuncaoDoPainel } from '../lib/painel';
+import { Aviso, Botao } from '../components/ui';
+import { dataCurta, haQuanto, type IntegracaoPagamento, type Sistema, useFuncaoDoPainel } from '../lib/painel';
+import { supabase } from '../lib/supabase';
 
 /** O clima é lido a cada 10 minutos; mais de 30 sem leitura quer dizer que a tarefa parou. */
 const CLIMA_ATRASADO_MIN = 30;
@@ -19,9 +21,142 @@ export default function TelaSistema() {
       {dados ? (
         <Texto variante="bodyS" cor="textMuted">Atualizado às {formatarHora(dados.agora)} · a cada 30 s</Texto>
       ) : null}
+      <Pagamento />
       {erro ? <Aviso tipo="erro" mensagem={erro} /> : null}
       {dados ? <Conteudo s={dados} /> : null}
     </Painel>
+  );
+}
+
+/** Recusas do Pay (contrato, seção 9) em português. Código novo aparece como veio. */
+const RECUSAS: Record<string, string> = {
+  driver_cancel_with_fee: 'Taxa em corrida cancelada pelo motorista',
+  driver_required: 'Taxa sem motorista na corrida',
+  fare_mismatch: 'Valor final diferente do combinado',
+  fee_exceeds_fare: 'Taxa maior que o valor da corrida',
+  fee_without_payment: 'Taxa sem o Pix pago',
+  payment_not_held: 'Corrida concluída sem o Pix pago',
+  ride_closed: 'A corrida já estava fechada no Pay',
+  ride_not_found: 'A corrida nunca chegou ao Pay',
+};
+
+function motivoDoPay(envio: string | null, http: number | null, erro: string | null): string {
+  if (envio === 'feito') return 'Fechada no Pay, falta a confirmação';
+  if (envio === 'pendente' || envio === 'enviando') return http || erro ? 'Pay sem resposta, tentando de novo sozinho' : 'Na fila de envio';
+  if (erro && RECUSAS[erro]) return RECUSAS[erro];
+  if (http && http >= 400 && http < 500) return `Recusado pelo Pay: ${erro ?? http}`;
+  return envio === 'erro' ? 'Pay sem resposta por 24 horas' : 'Sem envio na fila';
+}
+
+/**
+ * Dinheiro parado entre a VMob e o Pay: corrida encerrada que o Pay ainda não fechou, com o Pix do
+ * passageiro guardado. Mostra o estado, sem valores.
+ */
+function Pagamento() {
+  const { dados, erro, recarregar } = useFuncaoDoPainel<IntegracaoPagamento>('painel_integracao_pagamento');
+  const [reenviando, setReenviando] = useState(false);
+  const [aviso, setAviso] = useState<{ tipo: 'info' | 'erro'; mensagem: string } | null>(null);
+  if (erro) return <Aviso tipo="erro" mensagem={`Pagamento: ${erro}`} />;
+  if (!dados) return null;
+
+  const paradas = dados.paradas ?? [];
+  const total = dados.total_paradas ?? paradas.length;
+  const recusados = dados.erros.filter((e) => !paradas.some((p) => p.corrida === e.corrida));
+  const linhas = [
+    ...paradas.map((p) => ({
+      chave: p.corrida,
+      quando: p.encerrada_em,
+      corrida: p.corrida,
+      situacao: `${p.situacao === 'completed' ? 'Concluída' : 'Cancelada'}, ${p.forma === 'pix' ? 'Pix' : 'dinheiro'}`,
+      motivo: motivoDoPay(p.envio, p.http, p.erro),
+    })),
+    ...recusados.map((e) => ({
+      chave: `fila-${e.id}`,
+      quando: e.quando,
+      corrida: e.corrida,
+      situacao: e.operacao === 'complete' ? 'Concluída' : 'Cancelada',
+      motivo: motivoDoPay('erro', e.http, e.erro),
+    })),
+  ];
+  const comErro = dados.erros.length > 0;
+
+  async function reenviar() {
+    setReenviando(true);
+    const { data, error } = await supabase.rpc('pay_reenviar_erros');
+    setReenviando(false);
+    if (error) {
+      setAviso({ tipo: 'erro', mensagem: error.code === '42501' ? 'Só quem é ops ou admin pode reenviar ao Pay.' : mensagemDeErro(error) });
+    } else {
+      setAviso({ tipo: 'info', mensagem: `${data} ${data === 1 ? 'fechamento voltou' : 'fechamentos voltaram'} para a fila. O envio sai em até 1 minuto.` });
+    }
+    void recarregar();
+  }
+
+  return (
+    <Secao
+      titulo="Pagamento pelo VMob Pay"
+      apoio="Quando uma corrida encerra, o Pay fecha o dinheiro em cerca de 1 minuto: divide o valor ou devolve o Pix. O que ficar parado aparece aqui."
+    >
+      <Grade>
+        <Indicador
+          rotulo="Pagamento"
+          valor={dados.ligada ? 'Ligado' : 'Desligado'}
+          detalhe={dados.ligada ? (dados.so_piloto ? 'Só nas contas de teste' : 'Para todas as contas') : 'As corridas seguem sem o Pay'}
+          tom={dados.ligada ? 'bom' : 'atencao'}
+        />
+        <Indicador
+          rotulo="Corridas com o dinheiro parado"
+          valor={total}
+          detalhe="Encerradas há mais de 10 min"
+          tom={total ? 'perigo' : 'bom'}
+        />
+        <Indicador
+          rotulo="Fechamentos recusados"
+          valor={dados.fila_30_dias.erro}
+          detalhe={`30 dias · ${dados.fila_30_dias.feito} fechados`}
+          tom={dados.fila_30_dias.erro ? 'perigo' : 'neutro'}
+        />
+        <Indicador rotulo="Último aviso do Pay" valor={haQuanto(dados.ultimo_aviso)} detalhe={`${dados.aguardando_pagamento} esperando o Pix agora`} />
+      </Grade>
+      {aviso ? <Aviso tipo={aviso.tipo} mensagem={aviso.mensagem} /> : null}
+      {linhas.length ? (
+        <Cartao tom="perigo">
+          <Linha
+            cabecalho
+            colunas={[
+              { conteudo: 'Encerrada em', peso: 2 },
+              { conteudo: 'Corrida', peso: 4 },
+              { conteudo: 'Situação', peso: 2 },
+              { conteudo: 'Motivo', peso: 4 },
+            ]}
+          />
+          {linhas.map((l) => (
+            <Linha
+              key={l.chave}
+              colunas={[
+                { conteudo: formatarHorario(l.quando), peso: 2 },
+                { conteudo: l.corrida, peso: 4 },
+                { conteudo: l.situacao, peso: 2 },
+                { conteudo: l.motivo, peso: 4 },
+              ]}
+            />
+          ))}
+          {total > paradas.length ? (
+            <Texto variante="bodyS" cor="textMuted">Mostrando as {paradas.length} mais recentes de {total}.</Texto>
+          ) : null}
+          {comErro ? (
+            <>
+              <Texto variante="bodyS" cor="textMuted">
+                Tentar de novo resolve quando o Pay ficou fora do ar. Se voltar com o mesmo motivo, o conserto é técnico.
+              </Texto>
+              <View style={{ maxWidth: 270 }}>
+                <Botao rotulo="Tentar de novo" onPress={() => void reenviar()} carregando={reenviando} />
+              </View>
+            </>
+          ) : null}
+        </Cartao>
+      ) : null}
+    </Secao>
   );
 }
 
